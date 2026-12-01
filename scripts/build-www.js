@@ -43,13 +43,32 @@ const KATEX_BASE = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/';
 async function vendorize(htmlFiles) {
   const replacements = new Map(); // CDN URL -> lokální cesta
 
+  // KaTeX: přednostně z node_modules (npm install), CDN jen jako záloha
+  const KATEX_LOCAL = path.join(ROOT, 'node_modules', 'katex', 'dist');
+  let katexLocal = false;
+  if (fs.existsSync(path.join(KATEX_LOCAL, 'katex.min.js'))) {
+    const dst = path.join(OUT, 'vendor/katex');
+    fs.mkdirSync(path.join(dst, 'fonts'), { recursive: true });
+    fs.copyFileSync(path.join(KATEX_LOCAL, 'katex.min.js'), path.join(dst, 'katex.min.js'));
+    let css = fs.readFileSync(path.join(KATEX_LOCAL, 'katex.min.css'), 'utf8');
+    css = css.replace(/,\s*url\(fonts\/[^)]+?\.(?:woff|ttf)\)\s*format\("[^"]+"\)/g, '');
+    fs.writeFileSync(path.join(dst, 'katex.min.css'), css);
+    for (const f of fs.readdirSync(path.join(KATEX_LOCAL, 'fonts')).filter(f => f.endsWith('.woff2')))
+      fs.copyFileSync(path.join(KATEX_LOCAL, 'fonts', f), path.join(dst, 'fonts', f));
+    replacements.set('https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js', '/vendor/katex/katex.min.js');
+    replacements.set(KATEX_CSS, '/vendor/katex/katex.min.css');
+    katexLocal = true;
+    log('OK KaTeX z node_modules');
+  }
+
   for (const [url, rel] of LIBS) {
+    if (katexLocal && rel.startsWith('vendor/katex/')) continue;
     try { await download(url, path.join(OUT, rel)); replacements.set(url, '/' + rel); log('OK', rel); }
     catch (e) { warn('nepodařilo se stáhnout', url, '-', e.message); }
   }
 
-  // KaTeX CSS + jeho písma
-  try {
+  // KaTeX CSS + jeho písma (jen když není v node_modules)
+  if (!katexLocal) try {
     let css = await download(KATEX_CSS, null, true);
     const fonts = [...new Set([...css.matchAll(/url\((fonts\/[^)]+?\.woff2)\)/g)].map(m => m[1]))];
     for (const f of fonts) await download(KATEX_BASE + f, path.join(OUT, 'vendor/katex', f));

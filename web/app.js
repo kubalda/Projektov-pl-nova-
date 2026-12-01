@@ -140,7 +140,10 @@ document.addEventListener('DOMContentLoaded', () => {
         projects.forEach(p => {
             if (p.status === 'done') {
                 if (!p.completedAt) {
-                    p.completedAt = now - (14 * 24 * 60 * 60 * 1000); 
+                    // Projekt bez data dokončení (starší data): 7denní lhůta začíná teď,
+                    // dřív se datum posouvalo o 14 dní zpět a projekt šel rovnou do archivu.
+                    p.completedAt = now;
+                    modified = true;
                 }
                 if (now - p.completedAt > oneWeekMs) {
                     p.status = 'archive';
@@ -267,13 +270,43 @@ document.addEventListener('DOMContentLoaded', () => {
         return false; // Žádná data k migraci
     }
 
+    // Píše uživatel právě do textového pole (detail projektu / modální okno)?
+    let pendingRemoteDoc = null;
+    function isUserEditing() {
+        const a = document.activeElement;
+        if (!a) return false;
+        const textual = a.tagName === 'TEXTAREA' ||
+            (a.tagName === 'INPUT' && !['checkbox', 'radio', 'file', 'button', 'submit'].includes(a.type));
+        return textual && !!(a.closest('#lv-detail-panel') || a.closest('.modal'));
+    }
+    // Po opuštění pole doplnit změnu, která mezitím přišla z jiného zařízení
+    document.addEventListener('focusout', () => {
+        setTimeout(() => {
+            if (pendingRemoteDoc && !isUserEditing()) handleProjectsSnapshot(pendingRemoteDoc);
+        }, 0);
+    });
+
     // Real-time listener - synchronizuje projekty ze serveru na VŠECHNA zařízení
     if (sessionStorage.getItem('planner_logged_in') === 'true') {
         // Nejdřív zkusíme migrovat localStorage data
         migrateLocalStorageToFirestore();
 
         // Nastavíme real-time listener
-        userProjectsRef.onSnapshot(doc => {
+        userProjectsRef.onSnapshot(doc => handleProjectsSnapshot(doc), err => {
+            console.error('[SYNC] Chyba Firestore listeneru:', err);
+            // Fallback na localStorage pokud Firestore selže
+            projects = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            firestoreReady = true;
+            checkAutoArchive();
+            refreshActiveView();
+        });
+    } else {
+        // Nepřihlášen - načteme z localStorage jako fallback
+        projects = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        firestoreReady = true;
+    }
+
+    function handleProjectsSnapshot(doc) {
             // Offline a v zařízení zatím nic uložené není: nevíme, co je v cloudu.
             // Nic neseedujeme a zápis zůstává zablokovaný (firestoreReady = false),
             // aby se po připojení nepřepsala skutečná data prázdným polem.
@@ -281,6 +314,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.log('[SYNC] Offline a bez místní kopie – čekám na připojení');
                 return;
             }
+            // Ozvěna vlastního zápisu: data už v aplikaci máme, nepřekreslovat
+            // (překreslení bralo kurzor z rozepsaného textu po každém písmenu).
+            if (firestoreReady && doc.metadata.hasPendingWrites) return;
+            // Změna z jiného zařízení, zatímco uživatel píše: překreslit až po dopsání
+            if (firestoreReady && isUserEditing()) {
+                pendingRemoteDoc = doc;
+                return;
+            }
+            pendingRemoteDoc = null;
             if (doc.exists && doc.data().projects) {
                 projects = doc.data().projects;
                 console.log(`[SYNC] Načteno ${projects.length} projektů z cloudu pro ${currentUser}`);
@@ -303,18 +345,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 window._dangerChecked = true;
                 checkDangerProjects();
             }
-        }, err => {
-            console.error('[SYNC] Chyba Firestore listeneru:', err);
-            // Fallback na localStorage pokud Firestore selže
-            projects = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-            firestoreReady = true;
-            checkAutoArchive();
-            refreshActiveView();
-        });
-    } else {
-        // Nepřihlášen - načteme z localStorage jako fallback
-        projects = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-        firestoreReady = true;
     }
 
     // Inicializace pohledu
@@ -387,57 +417,39 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
         
-        const maxCount = Math.max(...counts, 1);
         container.innerHTML = '';
-        
+
+        // Každý projekt = jeden čtvereček stejné velikosti; víc projektů v měsíci = čtverečky nad sebou
         counts.forEach((count, index) => {
-            // Každý blok (čtvereček) dostane fixní poměrnou výšku z celkového maxima (matematicky čisté bloky)
-            let heightPerc = 0;
-            if (maxCount > 0) {
-                heightPerc = (count / maxCount) * 100;
-            }
-            
             // Barevné semaforové mapování
-            let gradientTop = 'rgba(88,166,255,0.7)';
+            let fill = 'rgba(88,166,255,0.7)';
             let borderColor = 'rgba(88,166,255,1)';
             let glow = 'rgba(88,166,255,0.4)';
             let valueColor = '#fff';
 
             if (count >= 5) {
-                gradientTop = 'rgba(248,81,73,0.7)'; 
+                fill = 'rgba(248,81,73,0.7)';
                 borderColor = 'rgba(248,81,73,1)';
                 glow = 'rgba(248,81,73,0.5)';
                 valueColor = '#ff7b72';
             } else if (count >= 3) {
-                gradientTop = 'rgba(210,153,34,0.7)'; 
+                fill = 'rgba(210,153,34,0.7)';
                 borderColor = 'rgba(210,153,34,1)';
                 glow = 'rgba(210,153,34,0.4)';
                 valueColor = '#e3b341';
             }
 
-            // Vygenerujeme `count` počet HTML bloků
             let blocksHTML = '';
-            for(let i = 0; i < count; i++) {
-                blocksHTML += `<div style="
-                    width: 100%; 
-                    flex: 1; 
-                    background: ${gradientTop}; 
-                    border: 1px solid ${borderColor}; 
-                    border-radius: 4px;
-                    box-shadow: 0 0 8px ${glow} inset;
-                    margin-top: 4px;
-                    transition: all 0.3s;
-                " class="hover-block"></div>`;
+            for (let i = 0; i < count; i++) {
+                blocksHTML += `<div class="tl-block" style="background:${fill}; border-color:${borderColor}; box-shadow:0 0 8px ${glow} inset;"></div>`;
             }
 
             const wrapper = document.createElement('div');
             wrapper.className = 'chart-bar-wrapper';
             wrapper.innerHTML = `
-                <div style="height: 100%; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;">
-                    <div style="display: flex; flex-direction: column; justify-content: flex-end; width: 60%; min-width: 30px; max-width: 50px; height: ${heightPerc}%; position: relative; transition: height 0.6s cubic-bezier(0.4, 0, 0.2, 1);">
-                        ${count > 0 ? `<div class="chart-value" style="color: ${valueColor}; border-color: ${borderColor}; z-index: 10;">${count}</div>` : ''}
-                        ${blocksHTML}
-                    </div>
+                <div class="tl-stack">
+                    ${count > 0 ? `<div class="tl-count" style="color:${valueColor}; border-color:${borderColor};">${count}</div>` : ''}
+                    ${blocksHTML}
                 </div>
                 <div class="chart-label">${months[index]}</div>
             `;
@@ -1044,6 +1056,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function saveProjects() {
+        // Datum dokončení: nastaví se při přesunu do "Dokončeno" (jakoukoli cestou),
+        // po 7 dnech projekt přesune checkAutoArchive do archivu. Při vrácení zpět se maže.
+        const nowTs = Date.now();
+        projects.forEach(p => {
+            if (p.status === 'done') { if (!p.completedAt) p.completedAt = nowTs; }
+            else if (p.status !== 'archive' && p.completedAt) delete p.completedAt;
+        });
         // Uložit do Firestore (cloud sync) + localStorage jako zálohu
         localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
         if (sessionStorage.getItem('planner_logged_in') === 'true' && firestoreReady) {
@@ -1439,7 +1458,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
             });
-            if(el.tagName === 'TEXTAREA') el.addEventListener('input', () => lvAutoSave(cardWrapper, project.id));
+            if(el.tagName === 'TEXTAREA') {
+                // Uložit až po krátké pauze v psaní (ne po každém písmenu); při opuštění pole uloží 'change'
+                let typingTimer = null;
+                el.addEventListener('input', () => {
+                    clearTimeout(typingTimer);
+                    typingTimer = setTimeout(() => lvAutoSave(cardWrapper, project.id), 700);
+                });
+                el.addEventListener('change', () => clearTimeout(typingTimer));
+            }
         });
         cardWrapper.querySelectorAll(`input[name="lv-phase-${project.id}"]`).forEach(cb => {
             cb.addEventListener('change', () => lvAutoSave(cardWrapper, project.id));

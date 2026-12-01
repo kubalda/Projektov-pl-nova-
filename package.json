@@ -21,15 +21,26 @@
   "devDependencies": {
     "@capacitor/cli": "^8.0.0",
     "electron": "^41.0.0",
-    "electron-builder": "^26.0.0"
+    "electron-builder": "^26.0.0",
+    "katex": "^0.16.9"
   },
   "build": {
     "appId": "cz.sbprojekt.planner",
     "productName": "SB projekt",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["electron/**", "www/**", "package.json"],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**",
+      "www/**",
+      "package.json"
+    ],
     "win": {
-      "target": ["nsis", "portable"],
+      "target": [
+        "nsis",
+        "portable"
+      ],
       "icon": "build/icon.ico",
       "artifactName": "SB-projekt-${version}-${target}.${ext}"
     },

@@ -203,6 +203,18 @@ a{color:var(--accent);text-decoration:none}
   .print-footer-wrap { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 3mm; font-size: 7pt; }
   .print-footer-text { flex: 1; border-top: 1px solid #000; padding-top: 2px;}
 }
+
+/* Telefon: hlavička na více řádků, formulář do jednoho sloupce, nic nepřetéká do strany */
+@media (max-width: 700px) {
+  .app-header { flex-wrap: wrap; height: auto; padding: 10px 14px; gap: 8px 12px; }
+  .app-header h1 { font-size: 15px; flex: 1 1 140px; min-width: 0; }
+  .nav-tabs { width: 100%; }
+  .nav-tab { flex: 1; padding: 8px 10px; }
+  .form-grid, .form-grid.three { grid-template-columns: 1fr; }
+  .form-grid > *, .device-header > * { min-width: 0; }
+  .device-header select { min-width: 0; width: 100%; }
+  input, select, textarea { max-width: 100%; }
+}
 </style>
 </head>
 <body>

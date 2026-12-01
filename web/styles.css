@@ -55,7 +55,7 @@ h1 { font-weight: 700; font-size: 1.5rem; background: linear-gradient(90deg, #ff
     font-weight: 500; cursor: pointer; transition: var(--transition); white-space: nowrap;
 }
 .nav-btn:hover { background: rgba(255,255,255,0.05); color: #fff; }
-.nav-btn.active { background: var(--accent-color); color: #fff; border-color: var(--accent-color); box-shadow: 0 0 10px var(--accent-glow); }
+.nav-btn.active { background: var(--accent-color); color: #fff !important; border-color: var(--accent-color); box-shadow: 0 0 10px var(--accent-glow); }
 
 /* Tlacitka */
 .primary-btn {
@@ -444,4 +444,16 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); curso
     .top-nav { flex-direction: row; overflow-x: auto; overflow-y: hidden; }
     .header-actions { flex-direction: row; flex-wrap: wrap; margin-top: 1rem; }
     .board, .list-view, .portals-view, .timeline-view { overflow: visible; }
+}
+
+/* Časová osa: 1 projekt = 1 čtvereček, čtverečky se skládají nad sebe */
+.chart-container { min-height: 260px; gap: 4px; min-width: 0; }
+.chart-bar-wrapper { min-width: 0; }
+.tl-stack { display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; width: 100%; }
+.tl-block { width: 26px; height: 26px; max-width: 100%; border: 1px solid; border-radius: 5px; flex: none; transition: transform 0.2s; }
+.tl-block:hover { transform: scale(1.12); }
+.tl-count { order: 99; margin-bottom: 4px; font-weight: 700; font-size: 0.85rem; background: rgba(0,0,0,0.5); padding: 0.1rem 0.45rem; border-radius: 4px; border: 1px solid; }
+@media (max-width: 600px) {
+  .tl-block { width: 18px; height: 18px; }
+  .chart-label { font-size: 0.65rem; letter-spacing: 0; }
 }
