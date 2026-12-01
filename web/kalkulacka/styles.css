@@ -1,0 +1,225 @@
+:root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --border: #30363d;
+    --text: #c9d1d9;
+    --muted: #8b949e;
+    --blue: #58a6ff;
+    --yellow: #e3b341;
+    --green: #2ea043;
+    --red: #f85149;
+    --input-bg: #010409;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+body { background: var(--bg); color: var(--text); }
+
+/* ─── INPUT SCREEN ─────────────────────────── */
+.input-wrapper { max-width: 900px; margin: 0 auto; padding: 2rem; }
+header { text-align: center; margin-bottom: 2rem; }
+.brand { font-size: 2.2rem; font-weight: 800; }
+.brand-blue { color: var(--blue); }
+.brand-yellow { color: var(--yellow); }
+.brand-text { color: #fff; }
+.brand-logo { height: 52px; width: auto; object-fit: contain; }
+.subtitle { color: var(--muted); margin-top: 0.3rem; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+@media(max-width:700px){.form-grid{grid-template-columns:1fr;}}
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; }
+h2 { font-size: 1rem; font-weight: 700; color:#fff; margin-bottom:1.2rem; }
+.fg { margin-bottom: 0.9rem; }
+.form-row { display: flex; gap: 0.8rem; }
+.form-row .fg { flex: 1; }
+label, .fg > label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 0.3rem; font-weight: 500; }
+input[type="text"], input[type="number"], input[type="date"], select {
+    width: 100%; padding: 0.65rem 0.85rem;
+    background: var(--input-bg); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text); font-size: 0.9rem; outline: none;
+}
+input:focus, select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(88,166,255,0.15); }
+
+.radio-group { display: flex; gap: 0.6rem; }
+.radio-btn { flex:1; display:flex; align-items:center; justify-content:center; gap:0.4rem;
+    background:var(--input-bg); border:1px solid var(--border); border-radius:6px;
+    padding:0.6rem; cursor:pointer; font-size:0.85rem; transition:0.1s; }
+.radio-btn input { display: none; }
+.radio-btn:has(input:checked) { border-color:var(--blue); background:rgba(88,166,255,0.1); color:var(--blue); }
+
+.live-result { display:flex; gap:0.8rem; margin:0.8rem 0; }
+.lr-item { flex:1; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:6px; padding:0.6rem 0.8rem; font-size:0.85rem; }
+.lr-item span { color:var(--muted); display:block; margin-bottom:0.2rem; font-size:0.75rem; }
+.yellow { color: var(--yellow) !important; }
+
+.primary-btn { width:100%; padding:0.85rem; background:var(--blue); color:#0d1117;
+    border:none; border-radius:6px; font-size:1rem; font-weight:700; cursor:pointer; margin-top:0.8rem; transition:0.15s; }
+.primary-btn:hover { background:#79b8ff; }
+.sec-btn { padding:0.7rem 1.5rem; background:transparent; border:1px solid var(--border); color:var(--text); border-radius:6px; cursor:pointer; font-size:0.9rem; }
+.sec-btn:hover { border-color: var(--blue); }
+
+.form-single { max-width: 800px; margin: 0 auto; }
+
+/* Image picker grid */
+.image-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 0.7rem;
+    margin-top: 0.4rem;
+}
+.picker-card {
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: 0.5rem;
+    cursor: pointer;
+    background: var(--input-bg);
+    text-align: center;
+    transition: 0.15s;
+}
+.picker-card:hover { border-color: var(--blue); background: rgba(88,166,255,0.06); }
+.picker-card.selected { border-color: var(--blue); background: rgba(88,166,255,0.12); box-shadow: 0 0 0 3px rgba(88,166,255,0.25); }
+.picker-card img { width: 100%; height: 110px; object-fit: contain; display: block; }
+.picker-card span { display: block; font-size: 0.72rem; color: var(--muted); margin-top: 0.3rem; line-height: 1.3; }
+
+/* Dim inputs (appear after image selection) */
+.dim-inputs { background: rgba(88,166,255,0.06); border: 1px solid rgba(88,166,255,0.25); border-radius: 8px; padding: 1rem; margin-top: 0.6rem; }
+.dim-inputs h3 { font-size: 0.85rem; color: var(--blue); margin-bottom: 0.8rem; }
+.dim-row { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+.dim-row .fg { flex: 1; min-width: 120px; }
+
+/* Rect-pair groups for DTS kiosková */
+.rect-pair-group {
+    border: 1px solid rgba(88,166,255,0.3);
+    border-radius: 8px;
+    padding: 0.75rem 1rem 0.5rem;
+    margin-bottom: 0.7rem;
+    background: rgba(88,166,255,0.04);
+}
+.rect-pair-note {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+    line-height: 1.5;
+}
+.rect-pair-note strong {
+    color: var(--blue);
+    font-weight: 600;
+}
+
+.hidden { display: none !important; }
+
+/* ─── PROTOCOL OUTPUT ───────────────────────── */
+.protocol-wrapper {
+    max-width: 1280px; margin: 0 auto;
+    padding: 1.5rem 2rem;
+    background: white; color: #111;
+    min-height: 100vh;
+}
+
+.doc-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    border-bottom: 2px solid #000; padding-bottom: 0.8rem; margin-bottom: 1.2rem;
+}
+.doc-title { font-size: 1.1rem; font-weight: 700; color: #000; margin-bottom: 0.3rem; }
+.doc-meta-row { font-size: 0.8rem; color: #444; display: flex; gap: 2rem; flex-wrap: wrap; }
+
+.proto-2col { display: flex; gap: 2rem; align-items: flex-start; }
+
+/* SLOUPEC 1 – Výpočet */
+.calc-col { flex: 2; min-width: 0; font-size: 0.82rem; color: #111; line-height: 1.55; }
+.calc-results-grid { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.calc-section { 
+    margin-bottom: 0.5rem; 
+    flex: 1 1 calc(50% - 1rem); 
+    min-width: 320px; 
+    background: #fff;
+}
+.calc-section h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.5rem; color: #000; }
+.calc-intro { margin-bottom: 1.5rem; }
+.calc-intro p { margin-bottom: 0.4rem; color: #000; }
+.calc-intro strong { font-weight: 700; }
+.formula-block { 
+    background: #fdfdfd; 
+    border: 1px solid #e0e0e0; 
+    border-radius: 6px; 
+    padding: 0.8rem 1rem; 
+    margin: 0.6rem 0; 
+    font-family: inherit;
+    font-size: 0.88rem; 
+    color: #111;
+    line-height: 1.6;
+}
+.f-sym, .f-num, .f-res { display: flex; gap: 0.4rem; }
+.f-num, .f-res { margin-left: 2.1rem; } /* Align '=' perfectly */
+.result-bold { font-weight: 700; font-size: 0.92rem; }
+.legend-note { font-size: 0.75rem; color: #555; margin-top: 0.5rem; }
+.final-result-box { border: 2px solid #000; border-radius: 4px; padding: 0.6rem 1rem; text-align: center; font-weight: 700; font-size: 1rem; margin-top: 1rem; }
+.final-result-box.ok { border-color: #2ea043; color: #2ea043; background: #f0fff4; }
+.final-result-box.fail { border-color: #c00; color: #c00; background: #fff0f0; }
+
+/* SLOUPEC 2 – Schéma */
+.schema-col { flex: 0 0 420px; text-align: center; }
+.schema-title { font-size: 0.9rem; font-weight: 700; color: #000; margin-bottom: 0.5rem; text-align: center; }
+
+/* Akce */
+.proto-actions { display: flex; gap: 1rem; justify-content: flex-end; margin-top: 1.5rem; }
+.proto-actions .primary-btn { width: auto; padding: 0.7rem 2rem; background: var(--blue); color: #fff; }
+
+/* ── Logo v protokolu ─────────────────────────────── */
+.doc-logo { display: flex; align-items: center; }
+.doc-logo-img { height: 44px; width: auto; object-fit: contain; }
+
+/* PRINT */
+@media print {
+    body { background: white; }
+    .protocol-wrapper { padding: 0.5cm 1cm; }
+    .no-print { display: none !important; }
+    .proto-3col { break-inside: avoid; }
+}
+
+/* ── Výkopy & vegetace ───────────────────────────────────── */
+.trench-box {
+    background: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 0.8rem 1rem;
+    font-size: 0.82rem;
+    color: #111;
+    margin-top: 1rem;
+}
+.trench-box h4 {
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 0.6rem;
+    color: #000;
+}
+.trench-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.80rem;
+}
+.trench-table th {
+    font-size: 0.72rem;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 0.25rem 0.4rem;
+    border-bottom: 1px solid #ccc;
+    font-weight: 600;
+}
+.trench-table td {
+    padding: 0.28rem 0.4rem;
+    border-bottom: 1px solid #eee;
+}
+.trench-table tfoot td {
+    border-top: 1px solid #bbb;
+    border-bottom: none;
+}
+.trench-num    { text-align: right; }
+.trench-center { text-align: center; }
+.trench-note {
+    font-size: 0.71rem;
+    color: #777;
+    margin-top: 0.5rem;
+    line-height: 1.4;
+}
+

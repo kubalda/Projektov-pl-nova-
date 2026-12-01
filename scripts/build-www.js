@@ -1,0 +1,120 @@
+#!/usr/bin/env node
+/* Sestaví složku www/ z web/ – tu pak používá Electron i Capacitor (Android).
+ *  - zkopíruje webové soubory
+ *  - vloží native-shim.js do každé stránky
+ *  - stáhne Firebase SDK, KaTeX a písmo Inter a přepíše odkazy na lokální kopie (aby appka běžela bez internetu)
+ * Spuštění:  node scripts/build-www.js          (se stahováním knihoven)
+ *            node scripts/build-www.js --no-vendor   (bez stahování, knihovny zůstanou na CDN) */
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const SRC = path.join(ROOT, 'web');
+const OUT = path.join(ROOT, 'www');
+const NO_VENDOR = process.argv.includes('--no-vendor');
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
+
+const log = (...a) => console.log('[build-www]', ...a);
+const warn = (...a) => console.warn('[build-www] POZOR:', ...a);
+
+function walk(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e =>
+    e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
+}
+
+async function download(url, dest, asText) {
+  const res = await fetch(url, { headers: { 'User-Agent': UA } });
+  if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
+  if (asText) return res.text();
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.writeFileSync(dest, Buffer.from(await res.arrayBuffer()));
+}
+
+// Jedna knihovna = skript/styl z CDN → soubor ve www/vendor/
+const LIBS = [
+  ['https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js',       'vendor/firebase/firebase-app-compat.js'],
+  ['https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js', 'vendor/firebase/firebase-firestore-compat.js'],
+  ['https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js',      'vendor/firebase/firebase-auth-compat.js'],
+  ['https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js',            'vendor/katex/katex.min.js'],
+];
+const KATEX_CSS = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css';
+const KATEX_BASE = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/';
+
+async function vendorize(htmlFiles) {
+  const replacements = new Map(); // CDN URL -> lokální cesta
+
+  for (const [url, rel] of LIBS) {
+    try { await download(url, path.join(OUT, rel)); replacements.set(url, '/' + rel); log('OK', rel); }
+    catch (e) { warn('nepodařilo se stáhnout', url, '-', e.message); }
+  }
+
+  // KaTeX CSS + jeho písma
+  try {
+    let css = await download(KATEX_CSS, null, true);
+    const fonts = [...new Set([...css.matchAll(/url\((fonts\/[^)]+?\.woff2)\)/g)].map(m => m[1]))];
+    for (const f of fonts) await download(KATEX_BASE + f, path.join(OUT, 'vendor/katex', f));
+    // staré formáty (woff, ttf) už nepotřebujeme, woff2 umí Chromium i Android WebView
+    css = css.replace(/,\s*url\(fonts\/[^)]+?\.(?:woff|ttf)\)\s*format\("[^"]+"\)/g, '');
+    fs.writeFileSync(path.join(OUT, 'vendor/katex/katex.min.css'), css);
+    replacements.set(KATEX_CSS, '/vendor/katex/katex.min.css');
+    log('OK katex.css +', fonts.length, 'písem');
+  } catch (e) { warn('KaTeX CSS se nepodařilo stáhnout -', e.message); }
+
+  // Google Fonts (Inter) – každá stránka má trochu jiný požadavek, proto se řeší podle URL
+  const fontUrls = new Set();
+  for (const f of htmlFiles) {
+    const h = fs.readFileSync(f, 'utf8');
+    for (const m of h.matchAll(/https:\/\/fonts\.googleapis\.com\/css2\?[^"'\s)]+/g)) fontUrls.add(m[0]);
+  }
+  let n = 0;
+  for (const raw of fontUrls) {
+    const url = raw.replace(/&amp;/g, '&');
+    try {
+      let css = await download(url, null, true);
+      const files = [...css.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)].map(m => m[1]);
+      for (const u of new Set(files)) {
+        const name = 'vendor/fonts/' + u.split('/').slice(-1)[0].replace(/[^\w.\-]/g, '_');
+        await download(u, path.join(OUT, name));
+        css = css.split(u).join('/' + name);
+      }
+      const cssName = `vendor/fonts/inter-${++n}.css`;
+      fs.writeFileSync(path.join(OUT, cssName), css);
+      replacements.set(raw, '/' + cssName);
+      log('OK písmo', cssName, `(${files.length} souborů)`);
+    } catch (e) { warn('písmo se nepodařilo stáhnout -', e.message); }
+  }
+
+  for (const f of htmlFiles) {
+    let h = fs.readFileSync(f, 'utf8');
+    for (const [from, to] of replacements) h = h.split(from).join(to);
+    fs.writeFileSync(f, h);
+  }
+  log(`Odkazy přepsány na lokální kopie: ${replacements.size}`);
+}
+
+(async () => {
+  fs.rmSync(OUT, { recursive: true, force: true });
+  fs.cpSync(SRC, OUT, { recursive: true });
+
+  const htmlFiles = walk(OUT).filter(f => f.endsWith('.html'));
+  for (const f of htmlFiles) {
+    let h = fs.readFileSync(f, 'utf8');
+    if (!h.includes('native-shim.js')) {
+      const tag = '\n<script src="/native-shim.js"></script>';
+      if (/<meta\s+charset[^>]*>/i.test(h)) h = h.replace(/<meta\s+charset[^>]*>/i, m => m + tag);
+      else if (/<head[^>]*>/i.test(h)) h = h.replace(/<head[^>]*>/i, m => m + tag);
+      else h = tag + '\n' + h;
+    }
+    // odkaz na manifest je v nativní appce zbytečný
+    h = h.replace(/<link[^>]+rel="manifest"[^>]*>\s*/i, '');
+    fs.writeFileSync(f, h);
+  }
+  log('Zkopírováno, stránek:', htmlFiles.length);
+
+  if (NO_VENDOR) warn('--no-vendor: Firebase, KaTeX a písmo se načítají z internetu (offline start nebude fungovat).');
+  else await vendorize(htmlFiles);
+
+  const left = htmlFiles.flatMap(f => [...fs.readFileSync(f, 'utf8').matchAll(/<(?:script|link)[^>]+(?:src|href)="(https:\/\/(?:www\.gstatic\.com|cdn\.jsdelivr\.net|fonts\.googleapis\.com)[^"]+)"/g)].map(m => m[1]));
+  if (left.length) warn('Zbylé odkazy na CDN:\n  ' + [...new Set(left)].join('\n  '));
+  log('Hotovo ->', OUT);
+})().catch(e => { console.error(e); process.exit(1); });

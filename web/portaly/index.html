@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔗 Portály</title>
+    <meta name="theme-color" content="#0d1117">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="SB projekt">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <script src="/pwa.js" defer></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --text-primary: #c9d1d9;
+            --text-secondary: #8b949e;
+            --glass-bg: rgba(22, 27, 34, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent-color: #58a6ff;
+            --accent-glow: rgba(88, 166, 255, 0.4);
+            --brand-blue: #007bc4;
+            --brand-yellow: #fabd0f;
+            --transition: 0.3s ease;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(circle at 15% 50%, rgba(88, 166, 255, 0.06), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(210, 168, 255, 0.06), transparent 25%);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ---- HEADER ---- */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.2rem 2.5rem;
+            background: rgba(13, 71, 161, 0.2);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(88, 166, 255, 0.2);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-logo {
+            font-weight: 800;
+            font-size: 1.5rem;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 0.2rem;
+        }
+
+        .logo-sb { color: var(--brand-blue); }
+        .logo-bolt { color: var(--brand-yellow); }
+        .logo-text { color: var(--text-primary); font-weight: 600; }
+
+        .header-subtitle {
+            color: var(--accent-color);
+            font-size: 0.95rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .back-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(88, 166, 255, 0.1);
+            border: 1px solid rgba(88, 166, 255, 0.3);
+            color: var(--accent-color);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+        .back-btn:hover {
+            background: rgba(88, 166, 255, 0.2);
+            border-color: var(--accent-color);
+            transform: translateX(-2px);
+        }
+
+        /* ---- MAIN CONTENT ---- */
+        main {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+
+        /* ---- SEKCNI NADPIS ---- */
+        .portals-section-title {
+            color: #fff;
+            margin-bottom: 1.5rem;
+            font-size: 1.4rem;
+            padding-left: 0.5rem;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .portals-section-title::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 1.4rem;
+            background: var(--accent-color);
+            border-radius: 2px;
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+
+        /* ---- GRID ---- */
+        .portals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3.5rem;
+        }
+
+        /* ---- KARTA ---- */
+        .portal-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 2rem 1rem;
+            text-decoration: none;
+            color: var(--text-primary);
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+        }
+        .portal-card:hover {
+            transform: translateY(-6px) scale(1.02);
+            box-shadow: 0 16px 40px rgba(0,0,0,0.35), 0 0 0 1px rgba(88, 166, 255, 0.3);
+            border-color: rgba(88, 166, 255, 0.5);
+            background: rgba(88, 166, 255, 0.08);
+        }
+
+        .portal-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            background: rgba(255,255,255,0.03);
+            width: 65px;
+            height: 65px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            border: 1px solid var(--glass-border);
+            transition: var(--transition);
+        }
+        .portal-card:hover .portal-icon {
+            background: rgba(88, 166, 255, 0.1);
+            border-color: rgba(88, 166, 255, 0.4);
+            transform: rotate(-5deg) scale(1.1);
+        }
+
+        .portal-card h3 {
+            color: #fff;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+        .portal-card p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        /* ---- DIVIDER ---- */
+        .portals-divider {
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #58a6ff, transparent);
+            margin: 1rem 0 3rem 0;
+            opacity: 0.5;
+            border-radius: 2px;
+        }
+
+        /* ---- RESPONSIVE ---- */
+        @media (max-width: 768px) {
+            header { padding: 1rem 1.2rem; }
+            main { padding: 2rem 1rem; }
+            .portals-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; }
+            .header-subtitle { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-logo">
+            <span class="logo-sb">SB</span>
+            <span class="logo-bolt">⚡</span>
+            <span class="logo-text">projekt</span>
+        </div>
+        <div class="header-subtitle">
+            🔗 Portály a rychlé odkazy
+        </div>
+        <a href="/" class="no-print" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:rgba(88,166,255,0.12);border:1px solid rgba(88,166,255,0.4);border-radius:8px;color:#58a6ff;font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap;">← Projekt Manager</a>
+
+    </header>
+
+    <main>
+
+        <!-- SKUPINA 1: ČEZ a Distribuce -->
+        <h2 class="portals-section-title">ČEZ a Distribuce</h2>
+        <div class="portals-grid">
+
+            <a href="https://cas.cez.cz/cas/login?service=https%3A%2F%2Fcas.cez.cz%2Fcas%2Foauth2.0%2FcallbackAuthorize%3Fclient_id%3DVcJ1NvrBtrQYeqMS.onpremise.sup.b2b.cezd.prod%26redirect_uri%3Dhttps%253A%252F%252Fb2b.cezdistribuce.cz%252F%26response_type%3Dcode%26client_name%3DCasOAuthClient" target="_blank" class="portal-card">
+                <div class="portal-icon">⚡</div>
+                <h3>B2B Portál</h3>
+                <p>ČEZ Distribuce</p>
+            </a>
+
+            <a href="https://cas.cez.cz/cas/login?service=https%3A%2F%2Fcas.cez.cz%2Fcas%2Foauth2.0%2FcallbackAuthorize%3Fclient_id%3DdUiDpt7FFoxYj7Ui.onpremise.sup.buildary.rps.prod%26redirect_uri%3Dhttps%253A%252F%252Frps.cezdistribuce.cz%253A5000%252Faccount%252Fsignin%252Fmepas-ext%26response_type%3Dcode%26response_mode%3Dform_post%26client_name%3DCasOAuthClient" target="_blank" class="portal-card">
+                <div class="portal-icon">💰</div>
+                <h3>Rozpočty</h3>
+                <p>Buildary RPS</p>
+            </a>
+
+            <a href="https://geoportal.cezdistribuce.cz/geoportal/" target="_blank" class="portal-card">
+                <div class="portal-icon">🗺️</div>
+                <h3>Geoportál</h3>
+                <p>ČEZ Distribuce</p>
+            </a>
+
+            <a href="https://www.standardy.cezdistribuce.cz/cs/standardy/katalog" target="_blank" class="portal-card">
+                <div class="portal-icon">📖</div>
+                <h3>Standardy</h3>
+                <p>ČEZ Distribuce</p>
+            </a>
+
+            <a href="https://dip.cezdistribuce.cz/irj/portal/anonymous/pozadavek/zadost-o-vytyceni-vedeni-aa/identifikace/rozcestnik" target="_blank" class="portal-card">
+                <div class="portal-icon">📍</div>
+                <h3>Vytyčení zařízení</h3>
+                <p>DIP Portál</p>
+            </a>
+
+            <a href="https://www.csres-data.cz/Account/Login" target="_blank" class="portal-card">
+                <div class="portal-icon">📘</div>
+                <h3>Podnikové normy</h3>
+                <p>CSRES Data</p>
+            </a>
+
+            <a href="/kalkulacka/" class="portal-card" style="background: rgba(46,160,67,0.1); border: 1px solid rgba(46,160,67,0.4);">
+                <div class="portal-icon">🧮</div>
+                <h3>Výpočet uzemnění</h3>
+                <p>Kalkulačka ČEZd TST 0017</p>
+            </a>
+
+            <a href="/vnejsi-vlivy/" class="portal-card" style="background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.4);">
+                <div class="portal-icon">🌦️</div>
+                <h3>Vnější vlivy</h3>
+                <p>Protokol PNE 33 0000-2</p>
+            </a>
+
+        </div>
+
+        <div class="portals-divider"></div>
+
+        <!-- SKUPINA 2: Veřejné mapy a registry -->
+        <h2 class="portals-section-title">Veřejné mapy a registry</h2>
+        <div class="portals-grid">
+
+            <a href="https://heis.vuv.cz/data/webmap/isapi.dll?map=isvs_zapluz&lon=15.4726787&lat=49.6325909&scale=241920" target="_blank" class="portal-card">
+                <div class="portal-icon">🌊</div>
+                <h3>Záplavové území</h3>
+                <p>HEIS VÚV</p>
+            </a>
+
+            <a href="https://www.dlubal.com/cs/oblasti-zatizeni-snehem-vetrem-a-zemetresenim/zemetreseni-csn-en-1998-1.html?srsltid=AfmBOoqfnxo7iogTyRUkvOIgKsETh3ll8jZ185iaGuTcw-1Cs-JCqYuh#&center=49.81446098883944,15.476646900177217&zoom=7&marker=50.075865,14.434609" target="_blank" class="portal-card">
+                <div class="portal-icon">🌋</div>
+                <h3>Seizmické území</h3>
+                <p>Dlubal Mapy</p>
+            </a>
+
+            <a href="https://geoportal.rsd.cz/apps/silnicni_a_dalnicni_sit_cr_verejna/" target="_blank" class="portal-card">
+                <div class="portal-icon">🛣️</div>
+                <h3>Silniční síť</h3>
+                <p>Geoportál ŘSD</p>
+            </a>
+
+            <a href="https://drusop.nature.cz/ost/chrobjekty/zchru/index.php?" target="_blank" class="portal-card">
+                <div class="portal-icon">🌲</div>
+                <h3>Chráněná území</h3>
+                <p>AOPK ČR</p>
+            </a>
+
+            <a href="https://services.cuzk.cz/dgn/ku/" target="_blank" class="portal-card">
+                <div class="portal-icon">🏡</div>
+                <h3>Katastrální mapy</h3>
+                <p>Služby ČÚZK</p>
+            </a>
+
+            <a href="https://www.statnisprava.cz/rstsp/redakce.nsf/i/kraje_okresy_obce" target="_blank" class="portal-card">
+                <div class="portal-icon">🏛️</div>
+                <h3>Kraje a okresy</h3>
+                <p>Státní správa</p>
+            </a>
+
+            <a href="https://www.mesta.obce.cz/" target="_blank" class="portal-card">
+                <div class="portal-icon">🏘️</div>
+                <h3>Města a obce</h3>
+                <p>Portál samospráv</p>
+            </a>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

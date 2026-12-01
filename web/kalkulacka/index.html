@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Výpočet Uzemnění DTS – SB projekt</title>
+    <meta name="theme-color" content="#0d1117">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="SB projekt">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <script src="/pwa.js" defer></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="app.js?v=final" defer></script>
+</head>
+<body>
+    <!-- ═══════════════ VSTUPNÍ FORMULÁŘ ═══════════════ -->
+    <div class="input-wrapper" id="input-wrapper">
+        <header>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <div class="brand">
+                <img src="images/sb-projekt-logo.png" alt="SB projekt" class="brand-logo">
+            </div>
+            <a href="/" class="no-print" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:rgba(88,166,255,0.12);border:1px solid rgba(88,166,255,0.4);border-radius:8px;color:#58a6ff;font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap;">← Projekt Manager</a>
+            </div>
+            <p class="subtitle">Výpočet uzemnění DTS dle PNE 33 0000-4 · ČEZd TST 0017</p>
+        </header>
+
+        <div class="form-single">
+            <section class="card">
+                <!-- Parametry měření -->
+                <h2>🌱 Parametry měření</h2>
+                <div class="form-row">
+                    <div class="fg">
+                        <label>Datum měření rezistivity</label>
+                        <input id="measure-date" type="date">
+                    </div>
+                    <div class="fg">
+                        <label>Naměřená ρ<sub>z</sub> [Ω·m]</label>
+                        <input id="measure-rho" type="number" placeholder="Např. 35.5" step="0.1">
+                    </div>
+                </div>
+                <div class="fg">
+                    <label>Podmínky při měření</label>
+                    <div class="radio-group">
+                        <label class="radio-btn"><input type="radio" name="weather" value="dry" checked><span>☀️ Sucho (křivka 2)</span></label>
+                        <label class="radio-btn"><input type="radio" name="weather" value="rainy"><span>🌧️ Déšť / mokro (křivka 1)</span></label>
+                    </div>
+                </div>
+
+                <!-- Typ TS -->
+                <div class="fg" style="margin-top:1rem;">
+                    <label>Typ trafostanice / objektu</label>
+                    <select id="ts-typ">
+                        <option value="DTS_jednosloup">DTS – Jednosloupová</option>
+                        <option value="DTS_stoz">DTS – Stožárová</option>
+                        <option value="DTS_kiosek">DTS – Kioskový objekt</option>
+                        <option value="US_jednosloup">US – Jednosloupový</option>
+                        <option value="US_stoz">US – Stožárový</option>
+
+                    </select>
+                </div>
+
+                <!-- Výběr zemniče – obrázky -->
+                <div class="fg" style="margin-top:1rem;">
+                    <label>Typ uzemnění – klikněte na schéma</label>
+                    <div id="image-picker" class="image-picker-grid"></div>
+                </div>
+
+                <!-- Dynamické vstupy rozměrů -->
+                <div id="dim-inputs" class="dim-inputs hidden"></div>
+
+                <!-- Max R + live preview + tlačítko -->
+                <div class="form-row" style="margin-top:1rem;align-items:flex-end;">
+                    <div class="fg">
+                        <div class="live-result" style="margin:0;">
+                            <div class="lr-item"><span>Korekční k:</span><strong id="out-k">–</strong></div>
+                            <div class="lr-item"><span>ρ<sub>E</sub>:</span><strong class="yellow" id="out-rho">– Ω·m</strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="calc-btn" class="primary-btn" style="margin-top:1rem;">⚡ Vygenerovat výpočet</button>
+            </section>
+        </div>
+    </div>
+
+    <!-- ═══════════════ VÝSTUPNÍ PROTOKOL ═══════════════ -->
+    <div id="protocol-wrapper" class="protocol-wrapper hidden">
+        <div class="doc-header">
+            <div class="doc-title-block">
+                <div class="doc-title">Výpočet uzemnění dle PNE 33 0000 – 4 – 6. vydání</div>
+                <div class="doc-meta-row" id="doc-meta-row"></div>
+            </div>
+            <div class="doc-logo">
+                <img src="images/sb-projekt-logo.png" alt="SB projekt" class="doc-logo-img">
+            </div>
+        </div>
+
+        <div class="proto-2col">
+            <div class="calc-col" id="calc-col"></div>
+            <div class="schema-col">
+                <div class="schema-title" id="schema-title">Schéma uzemnění</div>
+                <svg id="earth-schema" style="display:none;"></svg>
+                <!-- real img inserted by JS -->
+                <div id="trench-info" style="margin-top: 1.4rem;"></div>
+            </div>
+        </div>
+
+        <div class="proto-actions no-print">
+            <a href="/" class="no-print" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:rgba(88,166,255,0.12);border:1px solid rgba(88,166,255,0.4);border-radius:8px;color:#58a6ff;font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap;">← Projekt Manager</a>
+            <button onclick="document.getElementById('protocol-wrapper').classList.add('hidden'); document.getElementById('input-wrapper').classList.remove('hidden');" class="sec-btn">← Upravit vstup</button>
+            <button onclick="window.print()" class="primary-btn" style="width:auto;padding:0.7rem 2rem;">🖨️ Tisk / Uložit PDF</button>
+        </div>
+    </div>
+
+</body>
+</html>

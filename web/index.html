@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projektový Plánovač</title>
+    <meta name="theme-color" content="#0d1117">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="SB projekt">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <script src="/pwa.js" defer></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <link rel="stylesheet" href="styles.css?v=10">
+</head>
+<body>
+    <!-- Auth Overlay (Firebase Login) -->
+    <div id="auth-overlay" class="auth-overlay">
+        <div class="auth-box">
+            <h2 style="margin-top:0;"><span style="color:var(--brand-blue);">SB</span><span style="color:var(--brand-yellow);">⚡</span><span style="color:var(--text-primary); font-weight:600;">projekt</span></h2>
+            <p style="color:var(--text-secondary); margin-bottom:1.5rem;">Zabezpečený cloudový přístup</p>
+            <input type="text" id="login-email" placeholder="Přihlašovací jméno" class="auto-save-input" style="width:100%; margin-bottom:1rem; padding:0.8rem; border-radius:8px;">
+            <input type="password" id="login-pass" placeholder="Heslo" class="auto-save-input" style="width:100%; margin-bottom:1rem; padding:0.8rem; border-radius:8px;">
+            <button id="login-btn" class="primary-btn" style="width:100%; font-size:1.1rem; padding:0.8rem; justify-content:center;">Přihlásit</button>
+            <button id="register-btn" class="primary-btn yellow-btn" style="width:100%; font-size:1rem; padding:0.6rem; justify-content:center; margin-top:0.5rem; background:transparent; border:1px solid #d29922;">Založit nový účet</button>
+            <div id="auth-error" style="color:#ff1111; margin-top:1rem; font-size:0.9rem; min-height:20px;"></div>
+        </div>
+    </div>
+
+    <div id="ninja-lunch-overlay" class="ninja-lunch-overlay hidden">
+        <div class="ninja-content">
+            <h1 class="ninja-title">COWABUNGA! Je čas na PIZZU! 🍕</h1>
+            <img src="img/ninja.png" id="ninja-lunch-img" alt="Ninja Turtle" class="ninja-gif" style="width: 150px; height: 150px; margin: 0 auto 1.5rem auto; display: block; border-radius: 50%; box-shadow: 0 0 20px rgba(0,0,0,0.5); cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.15) rotate(5deg)';" onmouseout="this.style.transform='scale(1) rotate(0deg)';">
+            <p>Frodo dosáhl Hory Osudu a je 10:45. Běžte jíst, práce počká!</p>
+            <button class="primary-btn" id="ninja-dismiss-btn" style="font-size: 1.2rem; margin-top: 1rem; padding: 1rem 2rem;">Zavřít a neobědvat</button>
+        </div>
+    </div>
+    <div class="app-container">
+        <header>
+            <div class="header-top">
+                <h1 style="font-weight: 800; font-size: 1.8rem; letter-spacing: -0.5px;"><span style="color: var(--brand-blue);">SB</span><span style="color: var(--brand-yellow);">⚡</span><span style="color: var(--text-primary); font-weight: 600;">projekt</span></h1>
+            </div>
+            
+            <nav class="top-nav" id="top-nav" style="margin-bottom: 2rem;">
+                <button class="nav-btn active" data-view="board" style="text-align: left;">📌 Nástěnka (Vše)</button>
+                <button class="nav-btn" data-view="todo" style="text-align: left;">⏳ K udělání</button>
+                <button class="nav-btn" data-view="contracts" style="text-align: left;">📄 Smlouvy</button>
+                <button class="nav-btn" data-view="office" style="text-align: left;">🏛️ Úřad</button>
+                <button class="nav-btn" data-view="expropriation" style="text-align: left;">⚖️ Vyvlastnění</button>
+                <button class="nav-btn" data-view="archive" style="text-align: left;">🗃️ Archív</button>
+                <button class="nav-btn" data-view="timeline" style="color: #e3b341; text-align: left;">📊 Časová osa</button>
+                <button class="nav-btn" data-view="portals" style="color: var(--accent-color); text-align: left;">🔗 Portály</button>
+            </nav>
+
+            <div class="header-actions" style="display: flex; flex-direction: column; align-items: stretch; gap: 0.8rem; margin-top: auto;">
+                <button id="add-fast-task-btn" class="primary-btn yellow-btn">+ Nový úkol</button>
+                <button id="add-project-btn" class="primary-btn yellow-btn">+ Nový projekt</button>
+                <a href="https://43420.cloud.vema.cz/login?returnURI=VemaWebBridge.dll%3fApp=ITVMainApplet&closeConn=1#133328504864532589" target="_blank" class="primary-btn nav-link-btn" style="background: rgba(88, 166, 255, 0.15); border: 1px solid rgba(88, 166, 255, 0.5); color: #fff; text-decoration: none; display: flex; justify-content: center; align-items: center; gap: 0.5rem; padding: 0.6rem;">📅 Docházka</a>
+                <button id="lunch-hub-btn" class="primary-btn" style="background: rgba(46, 160, 67, 0.2); border: 1px solid rgba(46, 160, 67, 0.5); color: #fff; display: flex; justify-content: center; align-items: center; gap: 0.5rem; padding: 0.6rem;">
+                    <img src="img/ninja.png" alt="Ninja" style="width: 24px; height: 24px; border-radius: 50%;">Kam na oběd?
+                </button>
+                <button id="logout-btn" class="danger-btn" style="background: rgba(248,81,73,0.1); border: 1px solid rgba(248,81,73,0.5); padding: 0.6rem;">Odhlásit</button>
+            </div>
+        </header>
+
+        <!-- Zobrazení 1: Kanban Board -->
+        <main class="board" id="board-view">
+            <div class="column" data-status="todo">
+                <div class="column-header"><h2>⏳ K udělání</h2><span class="task-count">0</span></div>
+                <div class="task-list" id="todo-list"></div>
+            </div>
+            <div class="column" data-status="contracts">
+                <div class="column-header"><h2>📄 Smlouvy</h2><span class="task-count">0</span></div>
+                <div class="task-list" id="contracts-list"></div>
+            </div>
+            <div class="column" data-status="office">
+                <div class="column-header"><h2>🏛️ Úřad</h2><span class="task-count">0</span></div>
+                <div class="task-list" id="office-list"></div>
+            </div>
+            <div class="column" data-status="expropriation">
+                <div class="column-header"><h2>⚖️ Vyvlastnění</h2><span class="task-count">0</span></div>
+                <div class="task-list" id="expropriation-list"></div>
+            </div>
+            <div class="column" data-status="done">
+                <div class="column-header"><h2>✅ Dokončeno</h2><span class="task-count">0</span></div>
+                <div class="task-list" id="done-list"></div>
+            </div>
+            <!-- Nový sloupec pro jednorázové úkoly napříč projekty -->
+            <div class="column" data-status="all-custom-tasks">
+                <div class="column-header" style="flex-direction: column; align-items: stretch; gap: 0.5rem; padding: 1rem 1.2rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <h2 style="color:var(--accent-color);">Všechny úkoly</h2>
+                    </div>
+                    <select id="custom-tasks-sort" class="sort-select">
+                        <option value="project">Dle projektu</option>
+                        <option value="oldest">Od nejstaršího</option>
+                    </select>
+                </div>
+                <div class="task-list" id="all-custom-tasks-list"></div>
+            </div>
+        </main>
+
+        <!-- Zobrazení 2: Rozbalený List View (Expanded Mode) -->
+        <main class="list-view hidden" id="list-view">
+            <div id="lv-cards-container" class="lv-cards-container"></div>
+            <div id="lv-detail-panel" class="lv-detail-panel"></div>
+        </main>
+
+        <!-- Zobrazení 3: Portály Hub -->
+        <main class="portals-view hidden" id="portals-view">
+            <div class="portals-container">
+                <h2 class="portals-section-title">ČEZ a Distribuce</h2>
+                <div class="portals-grid">
+                    <a href="https://cas.cez.cz/cas/login?service=https%3A%2F%2Fcas.cez.cz%2Fcas%2Foauth2.0%2FcallbackAuthorize%3Fclient_id%3DVcJ1NvrBtrQYeqMS.onpremise.sup.b2b.cezd.prod%26redirect_uri%3Dhttps%253A%252F%252Fb2b.cezdistribuce.cz%252F%26response_type%3Dcode%26client_name%3DCasOAuthClient" target="_blank" class="portal-card">
+                        <div class="portal-icon">⚡</div>
+                        <h3>B2B Portál</h3>
+                        <p>ČEZ Distribuce</p>
+                    </a>
+                    <a href="https://cas.cez.cz/cas/login?service=https%3A%2F%2Fcas.cez.cz%2Fcas%2Foauth2.0%2FcallbackAuthorize%3Fclient_id%3DdUiDpt7FFoxYj7Ui.onpremise.sup.buildary.rps.prod%26redirect_uri%3Dhttps%253A%252F%252Frps.cezdistribuce.cz%253A5000%252Faccount%252Fsignin%252Fmepas-ext%26response_type%3Dcode%26response_mode%3Dform_post%26client_name%3DCasOAuthClient" target="_blank" class="portal-card">
+                        <div class="portal-icon">💰</div>
+                        <h3>Rozpočty</h3>
+                        <p>Buildary RPS</p>
+                    </a>
+                    <a href="https://geoportal.cezdistribuce.cz/geoportal/" target="_blank" class="portal-card">
+                        <div class="portal-icon">🗺️</div>
+                        <h3>Geoportál</h3>
+                        <p>ČEZ Distribuce</p>
+                    </a>
+                    <a href="https://www.standardy.cezdistribuce.cz/cs/standardy/katalog" target="_blank" class="portal-card">
+                        <div class="portal-icon">📖</div>
+                        <h3>Standardy</h3>
+                        <p>ČEZ Distribuce</p>
+                    </a>
+                    <a href="https://dip.cezdistribuce.cz/irj/portal/anonymous/pozadavek/zadost-o-vytyceni-vedeni-aa/identifikace/rozcestnik" target="_blank" class="portal-card">
+                        <div class="portal-icon">📍</div>
+                        <h3>Vytyčení zařízení</h3>
+                        <p>DIP Portál</p>
+                    </a>
+                    <a href="https://www.csres-data.cz/Account/Login" target="_blank" class="portal-card">
+                        <div class="portal-icon">📘</div>
+                        <h3>Podnikové normy</h3>
+                        <p>CSRES Data</p>
+                    </a>
+                    <a href="/kalkulacka/" class="portal-card" style="background: rgba(46,160,67,0.1); border: 1px solid var(--accent-color);">
+                        <div class="portal-icon">🧮</div>
+                        <h3>Výpočet uzemnění</h3>
+                        <p>Kalkulačka ČEZd TST 0017</p>
+                    </a>
+                    <a href="/vnejsi-vlivy/" class="portal-card" style="background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.5);">
+                        <div class="portal-icon">⚡</div>
+                        <h3>Vnější vlivy</h3>
+                        <p>Protokol PNE 33 0000-2</p>
+                    </a>
+                </div>
+
+                <div class="portals-divider"></div>
+
+                <h2 class="portals-section-title">Veřejné mapy a registry</h2>
+                <div class="portals-grid">
+                    <a href="https://heis.vuv.cz/data/webmap/isapi.dll?map=isvs_zapluz&lon=15.4726787&lat=49.6325909&scale=241920" target="_blank" class="portal-card">
+                        <div class="portal-icon">🌊</div>
+                        <h3>Záplavové území</h3>
+                        <p>HEIS VÚV</p>
+                    </a>
+                    <a href="https://www.dlubal.com/cs/oblasti-zatizeni-snehem-vetrem-a-zemetresenim/zemetreseni-csn-en-1998-1.html?srsltid=AfmBOoqfnxo7iogTyRUkvOIgKsETh3ll8jZ185iaGuTcw-1Cs-JCqYuh#&center=49.81446098883944,15.476646900177217&zoom=7&marker=50.075865,14.434609" target="_blank" class="portal-card">
+                        <div class="portal-icon">🌋</div>
+                        <h3>Seizmické území</h3>
+                        <p>Dlubal Mapy</p>
+                    </a>
+                    <a href="https://geoportal.rsd.cz/apps/silnicni_a_dalnicni_sit_cr_verejna/" target="_blank" class="portal-card">
+                        <div class="portal-icon">🛣️</div>
+                        <h3>Silniční síť</h3>
+                        <p>Geoportál ŘSD</p>
+                    </a>
+                    <a href="https://drusop.nature.cz/ost/chrobjekty/zchru/index.php?" target="_blank" class="portal-card">
+                        <div class="portal-icon">🌲</div>
+                        <h3>Chráněná území</h3>
+                        <p>AOPK ČR</p>
+                    </a>
+                    <a href="https://services.cuzk.cz/dgn/ku/" target="_blank" class="portal-card">
+                        <div class="portal-icon">🏡</div>
+                        <h3>Katastrální mapy</h3>
+                        <p>Služby ČÚZK</p>
+                    </a>
+                    <a href="https://www.statnisprava.cz/rstsp/redakce.nsf/i/kraje_okresy_obce" target="_blank" class="portal-card">
+                        <div class="portal-icon">🏛️</div>
+                        <h3>Kraje a okresy</h3>
+                        <p>Státní správa</p>
+                    </a>
+                    <a href="https://www.mesta.obce.cz/" target="_blank" class="portal-card">
+                        <div class="portal-icon">🏘️</div>
+                        <h3>Města a obce</h3>
+                        <p>Portál samospráv</p>
+                    </a>
+                </div>
+            </div>
+        </main>
+
+        <!-- Zobrazení 4: Časová osa (Timeline) -->
+        <main class="timeline-view hidden" id="timeline-view">
+            <div class="timeline-container">
+                <div class="timeline-header">
+                    <h2>Časová Osa Projektů (Termíny)</h2>
+                    <div class="year-selector">
+                        <button id="prev-year-btn" class="icon-btn">◀</button>
+                        <h3 id="timeline-year-display">2026</h3>
+                        <button id="next-year-btn" class="icon-btn">▶</button>
+                    </div>
+                </div>
+                <div class="charts-wrapper" style="display: flex; gap: 2rem; align-items: stretch; flex-wrap: wrap;">
+                    <div class="chart-container" id="chart-container-inner" style="flex: 2; min-width: 400px;">
+                        <!-- JS barvy -->
+                    </div>
+                    <div class="pie-chart-container" style="flex: 0 0 250px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,0.2); border-radius: 12px; padding: 2rem 1rem;">
+                        <h3 style="color: #fff; margin-bottom: 1.5rem; font-size: 1.1rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem; width: 100%; text-align: center;">Podíl stavů</h3>
+                        <div id="status-pie-chart" style="width: 160px; height: 160px; border-radius: 50%; box-shadow: 0 0 20px rgba(0,0,0,0.5); transition: background 0.5s ease;"></div>
+                        <div id="status-pie-legend" style="margin-top: 1.5rem; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.5rem; width: 100%;">
+                            <!-- JS vygeneruje legendu -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seznam projektů pod grafy -->
+                <div id="timeline-projects-list" style="margin-top: 2.5rem;"></div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Modální okno pro detail projektu (Dostupné primárně z Nástěnky) -->
+    <div id="project-modal" class="modal hidden">
+        <div class="modal-content extra-large">
+            <div class="modal-header">
+                <h2 id="modal-title">Detail Projektu</h2>
+                <button id="close-modal-btn" class="close-btn">&times;</button>
+            </div>
+            <form id="project-form">
+                <input type="hidden" id="project-id">
+                
+                <!-- Informace o Místě atd. (volitelně pro budoucí rozšíření) -->
+            <div class="form-grid four-cols">
+                <!-- Sloupec 1 -->
+                <div class="form-col">
+                        <div class="form-group row">
+                            <div class="half" style="flex: 1.5;">
+                                <label for="project-name">Název projektu</label>
+                                <input type="text" id="project-name" required placeholder="Např. Papírny u Tišnova">
+                            </div>
+                            <div class="half" style="flex: 1;">
+                                <label for="project-status">Sekce (Sloupec)</label>
+                                <select id="project-status" style="border-color: var(--accent-color);">
+                                    <option value="todo">⏳ K udělání</option>
+                                    <option value="contracts">📄 Smlouvy</option>
+                                    <option value="office">🏛️ Úřad</option>
+                                    <option value="expropriation">⚖️ Vyvlastnění</option>
+                                    <option value="done">✅ Dokončeno</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="half">
+                                <label for="project-assignee">Technik</label>
+                                <select id="project-assignee">
+                                    <option value="">-- Vyberte --</option>
+                                    <option value="Lucka">Lucka</option>
+                                    <option value="Pavla">Pavla</option>
+                                    <option value="Adél">Adél</option>
+                                    <option value="Janalík">Janalík</option>
+                                </select>
+                            </div>
+                            <div class="half">
+                                <label for="project-deadline">Deadline</label>
+                                <input type="date" id="project-deadline">
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="half">
+                                <label for="project-blocker">Blokuje</label>
+                                <select id="project-blocker">
+                                    <option value="">-- Vyberte --</option>
+                                    <option value="Žadatel">Žadatel</option>
+                                    <option value="MPV">MPV</option>
+                                    <option value="ČEZ">ČEZ</option>
+                                    <option value="Úřad">Úřad</option>
+                                    <option value="Majitel">Majitel</option>
+                                </select>
+                            </div>
+                            <div class="half">
+                                <label for="project-dodatek">Dodatek</label>
+                                <select id="project-dodatek">
+                                    <option value="">-- Vyberte --</option>
+                                    <option value="K poslání">K poslání</option>
+                                    <option value="Vyřizuje se">Vyřizuje se</option>
+                                    <option value="Penále">Penále</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="project-notes">Poznámky</label>
+                            <textarea id="project-notes" rows="5" placeholder="Sem pište poznámky..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Sloupec 2: Checkboxy Fází -->
+                    <div class="form-col checklists">
+                        <h3>Fáze dokumentace</h3>
+                        <div class="progress-container">
+                            <div class="progress-bar-bg">
+                                <div class="progress-bar-fill" id="modal-progress-fill"></div>
+                            </div>
+                            <span id="modal-progress-text" class="progress-text">0% Hotovo</span>
+                        </div>
+                        <div class="checkbox-grid mt-1" id="phases-container">
+                            <!-- JS vygeneruje phases dynamicky -->
+                        </div>
+                    </div>
+
+                    <!-- Sloupec 3: Jednorázové úkoly -->
+                    <div class="form-col custom-tasks">
+                        <h3>Jednorázové úkoly</h3>
+                        <div class="custom-task-input-group">
+                            <input type="text" id="modal-new-ct-input" placeholder="Nový úkol...">
+                            <button type="button" class="primary-btn square-btn" id="modal-add-ct-btn">+</button>
+                        </div>
+                        <ul class="custom-tasks-list" id="modal-custom-tasks"></ul>
+                    </div>
+
+                    <!-- Sloupec 4 -->
+                    <div class="form-col contacts">
+                        <h3>Kontakty</h3>
+                        <div class="contact-input-group">
+                            <input type="text" id="new-contact-name" placeholder="Jméno (např. Jan Novák)">
+                            <input type="text" id="new-contact-phone" placeholder="Telefon">
+                            <input type="text" id="new-contact-email" placeholder="E-mail">
+                            <button type="button" class="primary-btn" id="add-contact-btn" style="width: 100%; margin-top: 0.5rem; border-radius: 4px;">Přiřadit kontakt</button>
+                        </div>
+                        <div class="contacts-list" id="project-contacts-list">
+                            <!-- JS fill -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- NEW ATTACHMENTS SECTION -->
+                <div class="attachments-section" style="margin-top: 1.5rem; border-top: 1px solid var(--glass-border); padding-top: 1rem;">
+                    <h3>Přílohy</h3>
+                    <div id="attachments-dropzone" class="dropzone" style="border: 2px dashed rgba(88, 166, 255, 0.4); border-radius: 8px; padding: 2rem; text-align: center; color: var(--text-secondary); cursor: pointer; transition: 0.3s; background: rgba(0,0,0,0.2);">
+                        <span>📁 Přetáhněte soubory sem (klikněte)</span>
+                        <input type="file" id="modal-file-input" multiple style="display: none;">
+                    </div>
+                    <div id="modal-attachments-list" style="margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                        <!-- JS fill -->
+                    </div>
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="button" id="delete-project-btn" class="danger-btn hidden">Smazat projekt</button>
+                    <button type="submit" class="primary-btn">Uložit a zavřít</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="fast-task-modal" class="modal hidden">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2>Rychlý úkol</h2>
+                <button id="close-fast-task-btn" class="close-btn">&times;</button>
+            </div>
+            <form id="fast-task-form">
+                <div class="form-group">
+                    <label for="fast-task-text">Text úkolu</label>
+                    <input type="text" id="fast-task-text" required placeholder="Co je potřeba zařídit?">
+                </div>
+                <div class="form-group">
+                    <label for="fast-task-project">Přiřadit k projektu</label>
+                    <select id="fast-task-project" required>
+                        <!-- JS vygeneruje options -->
+                    </select>
+                </div>
+                <div class="modal-actions" style="justify-content: flex-end;">
+                    <button type="submit" class="primary-btn yellow-btn">Vytvořit úkol</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- RE DANGER MODAL -->
+    <div id="danger-modal" class="modal hidden" style="z-index: 2000;">
+        <div class="modal-content danger-content" style="max-width: 650px; text-align: center; border-color: red; box-shadow: 0 0 50px rgba(255,0,0,0.4);">
+            <div class="re-danger-box">
+                <svg viewBox="0 0 200 40" class="ekg-svg" preserveAspectRatio="none">
+                    <polyline points="0,20 20,20 25,5 30,35 35,20 60,20 60,20 80,20 85,5 90,35 95,20 120,20 120,20 140,20 145,5 150,35 155,20 180,20 180,20 200,20" fill="none" stroke="#ff1111" stroke-width="1.5" />
+                </svg>
+                <div class="re-text">DANGER</div>
+            </div>
+            <h2 style="color: #ff3333; margin: 1rem 0; letter-spacing: 2px;">Kritické Termíny!</h2>
+            <p style="margin-bottom: 1rem; color: #ff9999;">Následující projekty jsou v ohrožení (Projekt je na pokraji termínu):</p>
+            <ul id="danger-projects-list" style="text-align: left; margin-bottom: 1.5rem; background: rgba(255,0,0,0.1); padding: 1.5rem 2.5rem; border-radius: 8px; list-style: square; color: #ffcccc; line-height: 1.6;">
+            </ul>
+            <button id="close-danger-btn" class="primary-btn" style="background: #aa0000; box-shadow: 0 0 15px rgba(255,0,0,0.5); width: 100%; font-weight: bold; letter-spacing: 1px; font-size: 1.1rem; padding: 1rem;">POTVRDIT A ZAVŘÍT</button>
+        </div>
+    </div>
+
+    <!-- Modální okno pro rychlé založení Projektu -->
+    <div id="new-project-modal" class="modal hidden">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2>Nový projekt</h2>
+                <button id="close-new-project-btn" class="close-btn">&times;</button>
+            </div>
+            <form id="new-project-form">
+                <div class="form-group">
+                    <label for="new-project-title">Název projektu</label>
+                    <input type="text" id="new-project-title" required placeholder="Např. Výstavba haly">
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label" style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                        <input type="checkbox" id="new-project-office" checked> Půjde tento projekt na úřad?
+                    </label>
+                </div>
+                <div class="modal-actions" style="justify-content: flex-end; margin-top: 1.5rem;">
+                    <button type="submit" class="primary-btn yellow-btn">Vytvořit projekt</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modální okno pro detail Projektu 2/2 -->
+    <div id="new-project-step2-modal" class="modal hidden">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2>Nový projekt (krok 2/2)</h2>
+                <button id="close-step2-btn" class="close-btn">&times;</button>
+            </div>
+            <form id="new-project-step2-form">
+                <div class="form-group row">
+                    <div class="half">
+                        <label for="step2-assignee">Technik</label>
+                        <select id="step2-assignee">
+                            <option value="">-- Nevybráno --</option>
+                            <option value="Lucka">Lucka</option>
+                            <option value="Pavla">Pavla</option>
+                            <option value="Adél">Adél</option>
+                            <option value="Janalík">Janalík</option>
+                        </select>
+                    </div>
+                    <div class="half">
+                        <label for="step2-deadline">Deadline</label>
+                        <input type="date" id="step2-deadline">
+                    </div>
+                </div>
+                <div class="modal-actions" style="justify-content: flex-end; margin-top: 1.5rem;">
+                    <button type="submit" class="primary-btn yellow-btn">Dokončit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Lunch Hub Modal -->
+    <div id="lunch-hub-modal" class="modal hidden" style="z-index: 2050;">
+        <div class="modal-content" style="max-width: 600px; text-align: center;">
+            <div class="modal-header">
+                <h2>🍕 Kam dnes na oběd? 🍕</h2>
+                <button id="close-lunch-btn" class="close-btn">&times;</button>
+            </div>
+            <div class="lunch-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem;">
+                <div class="portal-card" style="padding: 1rem; display: flex; flex-direction: column;">
+                    <a href="https://dobrakantyna.cz/aktualni-menu-dobra-kantyna-vinice" target="_blank" style="text-decoration: none; color: inherit; flex: 1;">
+                        <div class="portal-icon" style="font-size: 2rem; width: 50px; height: 50px; margin: 0 auto 0.5rem;">🍛</div>
+                        <h3 style="font-size: 1.1rem;">Pod Vinici</h3>
+                        <p style="font-size: 0.8rem;">Dobrá Kantýna</p>
+                    </a>
+                    <div style="margin-top: 0.5rem; border-top: 1px solid var(--glass-border); padding-top: 0.5rem;">
+                        <label style="cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem;"><input type="checkbox" class="lunch-vote" data-food="vinice"> Chci sem</label>
+                        <div id="votes-vinice" style="font-size: 0.75rem; color: var(--brand-yellow); margin-top: 0.3rem;">Načítám...</div>
+                    </div>
+                </div>
+                <div class="portal-card" style="padding: 1rem; display: flex; flex-direction: column;">
+                    <button id="china-gallery-btn" style="background: transparent; border: none; color: inherit; font-family: inherit; cursor: pointer; flex: 1;">
+                        <div class="portal-icon" style="font-size: 2rem; width: 50px; height: 50px; margin: 0 auto 0.5rem;">🍜</div>
+                        <h3 style="font-size: 1.1rem;">Čína</h3>
+                        <p style="color: var(--text-secondary); font-size: 0.8rem;">Fotky menu 2-7</p>
+                    </button>
+                    <div style="margin-top: 0.5rem; border-top: 1px solid var(--glass-border); padding-top: 0.5rem;">
+                        <label style="cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem;"><input type="checkbox" class="lunch-vote" data-food="cina"> Chci sem</label>
+                        <div id="votes-cina" style="font-size: 0.75rem; color: var(--brand-yellow); margin-top: 0.3rem;">Načítám...</div>
+                    </div>
+                </div>
+                <div class="portal-card" style="padding: 1rem; display: flex; flex-direction: column;">
+                    <a href="https://www.capolitos.cz/pobocka/pardubice" target="_blank" style="text-decoration: none; color: inherit; flex: 1;">
+                        <div class="portal-icon" style="font-size: 2rem; width: 50px; height: 50px; margin: 0 auto 0.5rem;">🌮</div>
+                        <h3 style="font-size: 1.1rem;">Mexiko</h3>
+                        <p style="font-size: 0.8rem;">Capolitos</p>
+                    </a>
+                    <div style="margin-top: 0.5rem; border-top: 1px solid var(--glass-border); padding-top: 0.5rem;">
+                        <label style="cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem;"><input type="checkbox" class="lunch-vote" data-food="mexiko"> Chci sem</label>
+                        <div id="votes-mexiko" style="font-size: 0.75rem; color: var(--brand-yellow); margin-top: 0.3rem;">Načítám...</div>
+                    </div>
+                </div>
+                <div class="portal-card" style="padding: 1rem; display: flex; flex-direction: column;">
+                    <a href="https://pardubice.poctivaburgrarna.cz/section:menu-380/miminak" target="_blank" style="text-decoration: none; color: inherit; flex: 1;">
+                        <div class="portal-icon" style="font-size: 2rem; width: 50px; height: 50px; margin: 0 auto 0.5rem;">🍔</div>
+                        <h3 style="font-size: 1.1rem;">Burger</h3>
+                        <p style="font-size: 0.8rem;">Poctivá burgrárna</p>
+                    </a>
+                    <div style="margin-top: 0.5rem; border-top: 1px solid var(--glass-border); padding-top: 0.5rem;">
+                        <label style="cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem;"><input type="checkbox" class="lunch-vote" data-food="burger"> Chci sem</label>
+                        <div id="votes-burger" style="font-size: 0.75rem; color: var(--brand-yellow); margin-top: 0.3rem;">Načítám...</div>
+                    </div>
+                </div>
+                <div class="portal-card" style="padding: 1rem; display: flex; flex-direction: column; background: rgba(210,153,34,0.08); border: 1px solid rgba(210,153,34,0.3);">
+                    <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                        <div class="portal-icon" style="font-size: 2rem; width: 50px; height: 50px; margin: 0 auto 0.5rem; background: rgba(210,153,34,0.15); border-color: rgba(210,153,34,0.4);">🏠</div>
+                        <h3 style="font-size: 1.1rem;">Mám svoje</h3>
+                        <p style="font-size: 0.8rem; color: var(--text-secondary);">Jím doma / s sebou</p>
+                    </div>
+                    <div style="margin-top: 0.5rem; border-top: 1px solid var(--glass-border); padding-top: 0.5rem;">
+                        <label style="cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem;"><input type="checkbox" class="lunch-vote" data-food="domov"> Chci sem</label>
+                        <div id="votes-domov" style="font-size: 0.75rem; color: var(--brand-yellow); margin-top: 0.3rem;">Načítám...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- China Menu Gallery Modal -->
+    <div id="china-gallery-modal" class="modal hidden" style="z-index: 2100;">
+        <div class="modal-content extra-large" style="text-align: center; position: relative; max-width: 900px;">
+            <div class="modal-header">
+                <h2>🍜 Asijské Speciální Menu</h2>
+                <button id="close-china-btn" class="close-btn">&times;</button>
+            </div>
+            <div class="china-gallery-container" style="display: flex; flex-direction: column; gap: 1rem; align-items: center; margin-top: 1rem;">
+                <img src="img/cina2.jpg" alt="Menu 2" style="max-width: 100%; border-radius: 8px; border: 1px solid var(--glass-border); box-shadow: 0 5px 15px rgba(0,0,0,0.5);">
+                <img src="img/cina3.jpg" alt="Menu 3" style="max-width: 100%; border-radius: 8px; border: 1px solid var(--glass-border); box-shadow: 0 5px 15px rgba(0,0,0,0.5);">
+                <img src="img/cina4.jpg" alt="Menu 4" style="max-width: 100%; border-radius: 8px; border: 1px solid var(--glass-border); box-shadow: 0 5px 15px rgba(0,0,0,0.5);">
+                <img src="img/cina5.jpg" alt="Menu 5" style="max-width: 100%; border-radius: 8px; border: 1px solid var(--glass-border); box-shadow: 0 5px 15px rgba(0,0,0,0.5);">
+                <img src="img/cina6.jpg" alt="Menu 6" style="max-width: 100%; border-radius: 8px; border: 1px solid var(--glass-border); box-shadow: 0 5px 15px rgba(0,0,0,0.5);">
+                <img src="img/cina7.png" alt="Menu 7" style="max-width: 100%; border-radius: 8px; border: 1px solid var(--glass-border); box-shadow: 0 5px 15px rgba(0,0,0,0.5);">
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js?v=10"></script>
+</body>
+</html>

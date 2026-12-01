@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "SB projekt – Projektový plánovač",
+  "short_name": "SB projekt",
+  "description": "Plánování projektů, termínů a úkolů včetně kalkulačky uzemnění a protokolu vnějších vlivů.",
+  "lang": "cs",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "categories": ["productivity", "business"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Kalkulačka uzemnění", "short_name": "Uzemnění", "url": "/kalkulacka/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Protokol vnějších vlivů", "short_name": "Vnější vlivy", "url": "/vnejsi-vlivy/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}
