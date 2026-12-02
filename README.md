@@ -1,11 +1,17 @@
-# SB projekt – Projektový plánovač, verze 2.0 (ve vývoji)
+# SB projekt – Projektový plánovač, verze 2.0
 
-Vývojová verze Projekt Manageru. **Živá aplikace na `projekt-manager-94b6c.web.app` se tímto repozitářem nemění.**
-Nahradí se až na výslovný pokyn vlastníka, když bude verze 2.0 otestovaná a bez chyb.
+## Kde aplikace běží (od 2. 12. 2026)
+- **Platná verze:** https://claude.ai/artifact/WZkuAWj8gAiESQxnLoTKdz (soukromá stránka na claude.ai,
+  přístup přes Share). Data jsou ve sdílené databázi té stránky (capability `db`):
+  `user_projects/<jméno>` = `{ projects: [...] }`, `lunch_votes/<id>` – stejná struktura jako dřív ve Firestore.
+  Změny se okamžitě ukážou na všech zařízeních.
+- **Firebase (`projekt-manager-94b6c.web.app`) = stará verze (−1).** Data z ní byla 2. 12. 2026 převzata
+  kompletně (Vojta 38, Dan 9, Ondra 18, Michal 17 projektů, ověřeno shodou). Do Firebase se už nezapisuje
+  a nové změny se tam nepropisují.
 
-## Pravidla vývoje
-- Při vývoji a testech se **nezapisuje do živé databáze Firestore** (`projekt-manager-94b6c`).
-  Testy běží proti kopii dat (náhradní Firebase v paměti prohlížeče), později proti samostatnému testovacímu projektu Firebase.
+## Úpravy a vydání
+- Zdrojové soubory jsou ve `web/` (stejné jako dřív). Pro claude.ai se Firebase nahrazuje souborem
+  `claude-ai/firebase-claude-db.js` (ukládá do sdílené databáze stránky); sestavení viz `claude-ai/build.py`.
 - Každá změna projde automatickými testy (funkce i rozložení na telefonu a počítači).
 
 ## Struktura
