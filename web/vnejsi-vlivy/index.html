@@ -150,8 +150,8 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
         <div class="msg" id="r-info">Vyberte alespoň jedno zařízení.</div>
       </div>
       <div class="actions" style="margin-top:14px">
-        <button class="btn" id="btn-print">🖨️ Tisk / Uložit PDF</button>
-        <button class="btn ghost hidden" id="btn-download">⬇️ Stáhnout protokol</button>
+        <button class="btn gold" id="btn-pdf">📄 Uložit protokol do PDF</button>
+        <button class="btn" id="btn-print">🖨️ Tisk</button>
         <button class="btn ghost" id="btn-reset">Nový prázdný protokol</button>
       </div>
       <p class="msg" id="form-msg" style="margin-top:8px"></p>
@@ -272,20 +272,52 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
     $('form-msg').textContent = ''; refresh();
   });
 
-  // ── stažení protokolu (na claude.ai, kde tisk z rámečku nejde) ──
+  // ── uložení protokolu do PDF ──
+  const H2P = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+  let h2pLoad = null;
+  const loadH2P = () => h2pLoad || (h2pLoad = new Promise((res, rej) => {
+    if (window.html2pdf) return res(window.html2pdf);
+    const sc = document.createElement('script'); sc.src = H2P;
+    sc.onload = () => window.html2pdf ? res(window.html2pdf) : rej(new Error('html2pdf'));
+    sc.onerror = () => { h2pLoad = null; rej(new Error('html2pdf')); };
+    document.head.appendChild(sc);
+  }));
+  let dlCap = null;
   if (window.claude && typeof window.claude.use === 'function') {
-    window.claude.use('downloads').then((dl) => {
-      if (!dl) return;
-      const b = $('btn-download'); b.classList.remove('hidden');
-      b.addEventListener('click', async () => {
-        const d = validate(); if (!d) return;
-        const css = [...document.querySelectorAll('style')].map((s) => s.textContent).join('\n');
-        const html = `<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><title>Protokol vnějších vlivů – ${esc(d.nazev)}</title><style>${css}\nbody{background:#fff}</style></head><body><div class="paper">${protocolHTML(Object.assign({}, current, d))}</div><script>window.onload=function(){window.print()}<\/script></body></html>`;
-        try { await dl.save({ filename: 'Protokol-vnejsi-vlivy-' + (d.cislo || 'projekt').replace(/[^\w.-]+/g, '_') + '.html', data: new Blob([html], { type: 'text/html' }) }); toast('Protokol stažen – otevřete ho a vytiskněte do PDF'); }
-        catch (e) { toast('Stažení bylo zrušeno nebo se nepodařilo'); }
-      });
-    }).catch(() => {});
+    window.claude.use('downloads').then((dl) => { dlCap = dl || null; if (dlCap) $('btn-print').classList.add('hidden'); }).catch(() => {});
   }
+  async function makePDF(d) {
+    const h2p = await loadH2P();
+    const el = document.createElement('div');
+    el.className = 'paper';
+    el.style.cssText = 'width:186mm;min-height:0;margin:0;padding:0;background:#fff;color:#111';
+    el.innerHTML = protocolHTML(Object.assign({}, current, d));
+    return h2p().set({
+      margin: [12, 12, 14, 12],
+      image: { type: 'jpeg', quality: 0.96 },
+      html2canvas: { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, scrollX: 0, scrollY: 0 },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
+      pagebreak: { mode: ['css'], avoid: ['.dev-t', '.final', '.sigs', '.sec', 'tr', 'li', '.txt'] },
+    }).from(el).outputPdf('blob');
+  }
+  $('btn-pdf').addEventListener('click', async () => {
+    const d = validate(); if (!d) return;
+    const b = $('btn-pdf'); if (b.disabled) return;
+    b.disabled = true; const label = b.textContent; b.textContent = 'Vytvářím PDF…';
+    const name = 'Protokol-vnejsi-vlivy-' + (d.cislo || 'projekt').replace(/[^\w.-]+/g, '_') + '.pdf';
+    try {
+      const blob = await makePDF(d);
+      if (dlCap) { await dlCap.save({ filename: name, data: blob }); }
+      else {
+        const url = URL.createObjectURL(blob); const a = document.createElement('a');
+        a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+      toast('PDF uloženo: ' + name);
+    } catch (e) {
+      toast(e && e.message === 'html2pdf' ? 'PDF se nepodařilo připravit – zkontrolujte připojení k internetu' : 'Uložení PDF bylo zrušeno nebo se nepodařilo');
+    } finally { b.disabled = false; b.textContent = label; }
+  });
 
   refresh();
 })();
