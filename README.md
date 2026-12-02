@@ -24,6 +24,6 @@ Nahradí se až na výslovný pokyn vlastníka, když bude verze 2.0 otestovaná
 - Vnější vlivy se na telefonu vejdou na šířku displeje; čitelné aktivní tlačítko v menu.
 - KaTeX se při sestavení vkládá z npm, aplikace běží i bez internetu.
 
-## Známé bezpečnostní nedostatky (řešit ve 2.0)
-- Hesla uživatelů jsou zapsaná přímo v `web/app.js`.
-- Pravidla Firestore (`firestore.rules`) povolují čtení i zápis komukoli.
+## Přihlášení
+Přihlášení slouží jen k oddělení účtů (každý vidí své projekty), ne k zabezpečení.
+Jména a hesla jsou záměrně přímo v `web/app.js` – rozhodnutí vlastníka, neměnit.
