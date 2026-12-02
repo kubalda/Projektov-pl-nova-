@@ -122,10 +122,56 @@
     return { std, vari };
   }
 
+  // ── Minimální stupeň ochrany krytem (IP kód) – PNE 33 0000-2, příloha 4 ──
+  // Pro každou třídu vlivu [1. číslice, 2. číslice]; neuvedené třídy krytí nepředepisují.
+  const IP_RULES = {
+    AA: { 1: [2, 0], 2: [2, 0], 3: [2, 0], 7: [2, 0], 8: [2, 0] },
+    AB: { 1: [2, 1], 2: [2, 1], 3: [2, 1], 4: [2, 1], 6: [2, 1], 7: [2, 1], 8: [2, 1] },
+    AD: { 1: [0, 0], 2: [0, 1], 3: [0, 3], 4: [0, 4] },
+    AE: { 1: [0, 0], 2: [3, 0], 3: [4, 0], 4: [5, 0], 5: [5, 0], 6: [6, 0] },
+    AF: { 2: [4, 4], 3: [4, 4], 4: [5, 4] },
+    AK: { 2: [4, 4] },
+    AL: { 2: [4, 4] },
+    BA: { 1: [2, 0], 2: [3, 0] },
+    BE: { 2: [4, 3] }
+  };
+  // třídy z hodnoty „4“, „1–3“, „1-2“ → [nejnižší, nejvyšší]
+  const classRange = (v) => {
+    const m = String(v || '').match(/^(\d+)(?:\s*[–-]\s*(\d+))?$/);
+    return m ? [+m[1], +(m[2] || m[1])] : null;
+  };
+  function ipCode(std, vari) {
+    const lo = [0, 0], hi = [0, 0];
+    Object.keys(IP_RULES).forEach((k) => {
+      const rg = classRange(std[k] || vari[k]);
+      if (!rg) return;
+      const at = (c) => IP_RULES[k][c];
+      for (let c = rg[0]; c <= rg[1]; c++) {
+        const ip = at(c); if (!ip) continue;
+        hi[0] = Math.max(hi[0], ip[0]); hi[1] = Math.max(hi[1], ip[1]);
+        if (c === rg[0]) { lo[0] = Math.max(lo[0], ip[0]); lo[1] = Math.max(lo[1], ip[1]); }
+      }
+    });
+    const fmt = (a) => 'IP' + a[0] + a[1];
+    const ad = classRange(std.AD || vari.AD);
+    const rec = ad && ad[1] >= 4 ? 'pro AD4 se doporučuje minimálně IP44' : ad && ad[1] >= 2 ? 'pro AD2 až AD3 se doporučuje přednostně IP43' : '';
+    return { min: fmt(lo), max: fmt(hi), rec };
+  }
+
   /** Vyhodnocení celého protokolu pro zvolená zařízení. */
   function evaluate(deviceIds) {
     const devices = deviceIds.map((id) => DEVICES.find((d) => d.id === id)).filter(Boolean);
-    const items = devices.map((d) => Object.assign({ device: d, spaceName: SPACES[d.space] }, deviceRows(d)));
+    const CH = { I: '7.1', II: '7.2', III: '7.3', IV: '7.4', V: '7.5', VI: '7.6' };
+    const items = devices.map((d) => {
+      const rows = deviceRows(d);
+      const variable = INFLUENCES.filter((k) => rows.vari[k]);
+      const deviations = Object.entries(d.overrides || {}).map(([k, v]) => k + v);
+      return Object.assign({
+        device: d, spaceName: SPACES[d.space], ip: ipCode(rows.std, rows.vari), variable, deviations,
+        reason: `typ prostoru ${d.space}` + (variable.length ? `, variabilní vnější vlivy ${variable.join(', ')}` : ', bez variabilních vnějších vlivů') +
+          ` → prostor ${d.result.toLowerCase()} (PNE 33 0000-2 příloha ${d.group === 'venku' ? 3 : 2}, čl. ${CH[d.space]})`
+      }, rows);
+    });
     let rating = null;
     devices.forEach((d) => { if (rating === null || RANK[d.result] > RANK[rating]) rating = d.result; });
     // poznámky z norem jen ty, které se zvolených prostorů týkají
@@ -146,7 +192,7 @@
 
   const DOCS = 'PNE 33 0000-2 ed.6 vč. změny Z1, PNE 33 0000-1 ed.7 vč. opravy 1, ČSN 33 2000-5-51 ed.3, ČSN EN 60721-2-1, ČSN EN 60721-2-2, ČSN EN 50341-1';
 
-  const api = { INFLUENCES, NAMES, SPACES, T6, T7, DEVICES, NOTES, DOCS, deviceRows, evaluate };
+  const api = { INFLUENCES, NAMES, SPACES, T6, T7, DEVICES, NOTES, DOCS, deviceRows, evaluate, ipCode };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.VV = api;
 })(typeof window !== 'undefined' ? window : globalThis);

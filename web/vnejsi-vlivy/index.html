@@ -99,22 +99,27 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
 .paper .txt { margin-top: 4mm; font-size: 9pt; text-align: justify; }
 .paper .notes { margin-top: 3mm; font-size: 7.8pt; color: #222; }
 .paper .notes li { margin: .6mm 0 .6mm 4mm; }
-.paper .rating span { display: inline-block; margin-right: 7mm; font-weight: 700; }
-.paper .rating .off { text-decoration: line-through; color: #888; font-weight: 400; }
-.paper .sig { margin-top: 3mm; }
-.paper .sig td { padding: 1.5mm 2mm; vertical-align: bottom; font-size: 10pt; }
-.paper .sig td:first-child { width: 58mm; font-weight: 700; }
-.paper .sig .line { border-bottom: 1px dotted #333; min-height: 7mm; }
-.paper .sig .desc { font-size: 7.5pt; color: #444; text-align: center; }
-.paper .foot { margin-top: 5mm; font-size: 8pt; color: #333; }
+.paper .sec { margin-top: 4mm; font-size: 10.5pt; font-weight: 700; border-bottom: 1px solid #333; padding-bottom: .6mm; }
+.paper .ip { font-size: 8.5pt; margin: 1mm 0 0; }
+.paper .lst { margin: 1mm 0 0 5mm; font-size: 9pt; }
+.paper .lst li { margin: .5mm 0; }
+.paper .verdict { margin: 2mm 0; font-size: 13pt; font-weight: 700; letter-spacing: 1px; }
+.paper .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; margin-top: 5mm; page-break-inside: avoid; }
+.paper .sig-box { display: grid; grid-template-rows: auto 9mm auto 11mm auto; }
+.paper .sig-title { font-weight: 700; font-size: 10pt; }
+.paper .sig-line { border-bottom: 1px solid #333; display: flex; align-items: flex-end; padding-bottom: .8mm; font-size: 10pt; }
+.paper .sig-desc { font-size: 7.5pt; color: #444; text-align: center; margin-top: .6mm; }
 @media (max-width: 760px) { .fields { grid-template-columns: 1fr; } h1 { font-size: 19px; } }
 @media print {
-  @page { size: A4; margin: 0; }
-  body { background: #fff; }
+  @page { size: A4; margin: 12mm 12mm 14mm; }
+  :root { color-scheme: light; }
+  html, body { background: #fff !important; color: #111; }
   #scene-bg, .no-print, .toast { display: none !important; }
   .wrap { padding: 0; max-width: none; display: block; }
   .print-only { display: block; }
-  .paper { margin: 0; }
+  .paper { margin: 0; padding: 0; width: auto; min-height: 0; }
+  .paper .sec { break-after: avoid; }
+  .paper .final { break-inside: avoid; }
 }
 </style>
 </head>
@@ -204,40 +209,53 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
   const selected = () => [...document.querySelectorAll('.dev input:checked')].map((c) => c.value);
   const form = () => ({ projektant: $('f-projektant').value.trim(), nazev: $('f-nazev').value.trim(), cislo: $('f-cislo').value.trim(), zarizeni: selected() });
 
-  // ── protokol ──
+  // ── protokol – struktura dle PNE 33 0000-2, příloha 1 ──
   function protocolHTML(data) {
     const ev = V.evaluate(data.zarizeni);
     const head = '<tr><th>Označení prostředí a vlivu</th>' + V.INFLUENCES.map((k) => `<th>${k}</th>`).join('') + '</tr>';
+    const ipText = (ip) => ip.min === 'IP00' && ip.max === 'IP00'
+      ? 'z hlediska vnějších vlivů se nepředepisuje'
+      : ip.min + (ip.max !== ip.min ? ` (při nejvyšších třídách variabilních vlivů až ${ip.max})` : '') + (ip.rec ? `; ${ip.rec}` : '');
     const tables = ev.items.map((it) => `
       <table class="dev-t">
-        <caption><b>Druh zařízení:</b> ${esc(it.device.name)}, typ prostoru „${it.device.space}“ (${esc(it.spaceName)})</caption>
+        <caption><b>${esc(it.device.name)}</b> – typ prostoru „${it.device.space}“ (${esc(it.spaceName)})</caption>
         <thead>${head}</thead>
         <tbody>
           <tr><td>Standardní</td>${V.INFLUENCES.map((k) => `<td>${esc(it.std[k])}</td>`).join('')}</tr>
           <tr><td>Variabilní</td>${V.INFLUENCES.map((k) => `<td>${esc(it.vari[k])}</td>`).join('')}</tr>
         </tbody>
-      </table>`).join('') || '<p class="txt"><i>Zatím nebylo vybráno žádné zařízení.</i></p>';
-    const r = ev.rating;
-    const rs = (name) => `<span class="${r && r !== name ? 'off' : ''}">${name}</span>`;
+      </table>
+      <p class="ip">Minimální stupeň ochrany krytem: <b>${esc(ipText(it.ip))}</b></p>`).join('') || '<p class="txt"><i>Zatím nebylo vybráno žádné zařízení.</i></p>';
+    const devs = ev.items.filter((it) => it.deviations.length);
+    const odchylky = devs.length
+      ? '<ul class="lst">' + devs.map((it) => `<li>${esc(it.device.name)}: ${esc(it.deviations.join(', '))} (PNE 33 0000-2, příloha 2)</li>`).join('') + '</ul>'
+      : '<p class="txt">Bez odchylek od údajů tabulky 6 a tabulky 7 PNE 33 0000-2.</p>';
+    const sig = (title) => `<div class="sig-box"><div class="sig-title">${title}</div><div class="sig-line">${title === 'Zástupce projektanta' ? esc(data.projektant) : ''}</div><div class="sig-desc">(firma, jméno, funkce)</div><div class="sig-line"></div><div class="sig-desc">podpis</div></div>`;
     return `
       <div class="ph"><div class="t1">PROTOKOL</div><div class="t2">o určení vnějších vlivů dle PNE 33 0000-2</div></div>
+      <div class="sec">I. Posuzovaný objekt (elektrické zařízení)</div>
       <table class="meta">
         <tr><td>Název stavby:</td><td>${esc(data.nazev)}</td></tr>
         <tr><td>Číslo stavby:</td><td>${esc(data.cislo)}</td></tr>
+        <tr><td>Druh zařízení:</td><td>${esc(ev.items.map((it) => it.device.name).join(', '))}</td></tr>
       </table>
+      <div class="sec">II. Soupis podkladů použitých pro určení vnějších vlivů</div>
+      <p class="txt">${esc(V.DOCS)}</p>
+      <div class="sec">III. Vyhodnocení</div>
+      <p class="txt"><b>1) Odkaz dle PNE 33 0000-2</b> – standardní vnější vlivy dle tabulky 6, variabilní vnější vlivy dle tabulky 7 (u variabilních vlivů je uveden rozsah tříd, které se v daném prostoru mohou vyskytovat):</p>
       ${tables}
-      <p class="txt">Standardní vnější vlivy jsou stanoveny dle tabulky 6, variabilní vnější vlivy dle tabulky 7 PNE 33 0000-2 (u variabilních vlivů je uveden rozsah tříd, které se v daném prostoru mohou vyskytovat). V konkrétních případech, kdy je v zařízení zjištěna odchylka od standardu vnějších vlivů dle PNE 33 0000-2 čl. 4.1 a čl. 4.2, musí být provedeno jeho samostatné vyhodnocení a následné určení prostoru. Variabilní vlivy musí být rovněž upraveny podle skutečnosti.</p>
-      ${ev.notes.length ? `<div class="notes"><b>Poznámky dle PNE 33 0000-2:</b><ul>${ev.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
-      <p class="txt"><b>Použitá dokumentace:</b> ${esc(V.DOCS)}</p>
-      <div class="txt rating"><b>Celkové zhodnocení:</b><br>Na základě uvedených podkladů a posouzení příslušného elektrického zařízení (objektu) je prostor definován dle PNE 33 0000-1 (čl. 2.1.1 – posuzuje se podle nejnebezpečnějšího vnějšího vlivu) jako:<br>
-        <span style="display:inline-block;margin-top:1.5mm">${rs('NORMÁLNÍ')}${rs('NEBEZPEČNÝ')}${rs('ZVLÁŠŤ NEBEZPEČNÝ')}</span> <span style="font-size:8pt">(nehodící škrtnuto)</span></div>
-      <p class="txt"><b>Vyhodnocení bylo provedeno dne:</b> ${fmtDate(data.datum)}</p>
-      <p class="txt"><b>Vyhodnocení vnějších vlivů vypracovali:</b></p>
-      <table class="sig">
-        <tr><td>Projektant:</td><td><div class="line">${esc(data.projektant)}</div><div class="desc">(jméno příjmení – podpis)</div></td></tr>
-        <tr><td>Zástupce provozovatele zařízení:</td><td><div class="line"></div><div class="desc">(jméno příjmení – podpis)</div></td></tr>
-      </table>
-      <p class="foot">Poznámka: Definování a zařazení energetických zařízení do prostoru „NEBEZPEČNÝ“ neomezuje či jinak nesnižuje bezpečnost elektrického zařízení, které je standardně do těchto prostor uvažované a výrobcem k tomu uzpůsobené. Protokol o určení vnějších vlivů u projektovaných zařízení vypracovává projektant ve spolupráci s budoucím provozovatelem příslušného zařízení (PNE 33 0000-2, kap. 6).</p>`;
+      <p class="txt"><b>2) Odchylka vnějších vlivů od údajů tab. 6 nebo tab. 7</b></p>
+      ${odchylky}
+      ${ev.notes.length ? `<div class="notes"><b>Podmínky a poznámky dle PNE 33 0000-2:</b><ul>${ev.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
+      <p class="txt">V případě, že se vyskytne odchylka od požadovaných vnějších vlivů dle tab. 6 anebo od předpokládaných vnějších vlivů dle tab. 7, musí být provedeno samostatné vyhodnocení příslušného vnějšího vlivu (PNE 33 0000-2, kap. 7, pozn. 2). Provozovatel zajistí vypracování místního provozního řádu nebo místního provozního bezpečnostního předpisu (PNE 33 0000-2, příloha 1, pozn. 7).</p>
+      <div class="final">
+      <div class="sec">IV. Celkové zhodnocení</div>
+      <p class="txt">Na základě uvedených podkladů a posouzení pro příslušné elektrické zařízení (objekt) umístěné dle odstavce I je prostor definován dle PNE 33 0000-1 jako:</p>
+      <p class="verdict">${ev.rating ? esc(ev.rating) : '–'}</p>
+      ${ev.items.length ? `<p class="txt"><b>Důvody:</b> prostor se posuzuje podle nejnebezpečnějšího vnějšího vlivu nebo kombinace vnějších vlivů (PNE 33 0000-1 čl. 2.1.1).</p><ul class="lst">${ev.items.map((it) => `<li>${esc(it.device.name)} – ${esc(it.reason)}</li>`).join('')}</ul>` : ''}
+      <div class="sec">V. Vyhodnocení bylo dne ${fmtDate(data.datum)} provedeno za účasti:</div>
+      <div class="sigs">${sig('Zástupce projektanta')}${sig('Zástupce budoucího provozovatele')}</div>
+      </div>`;
   }
 
   function refresh() {
