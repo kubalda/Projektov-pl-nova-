@@ -47,7 +47,7 @@ h1 { font: 800 21px var(--read); color: var(--gold); text-shadow: 2px 0 #3a2500,
 .btn:focus-visible, .tab:focus-visible, .pm-link:focus-visible, .dev:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
 h2 { font: 800 17px var(--read); margin-bottom: 12px; }
 .step { color: var(--gold); margin-right: 6px; }
-.fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .paper .foot { margin-top: 6mm; font-size: 7.8pt; color: #333; text-align: justify; }
 label.f { display: grid; gap: 5px; font: 600 13px var(--read); color: var(--muted); }
 label.f input { font: 600 15px var(--read); padding: 10px 12px; background: var(--steel-dd); color: var(--text); border: 2px solid var(--steel-l); width: 100%; }
@@ -129,7 +129,6 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
         <label class="f">Jméno a příjmení projektanta<input id="f-projektant" autocomplete="name" placeholder="např. Vojtěch Kubalík"></label>
         <label class="f">Název projektu<input id="f-nazev" placeholder="např. Olomouc, ul. Dlouhá, kVN, kNN"></label>
         <label class="f">Číslo projektu<input id="f-cislo" placeholder="např. IZ-12-8004628"></label>
-        <label class="f">Datum vytvoření protokolu<input id="f-datum" type="date"></label>
       </div>
     </div>
     <div class="panel">
@@ -184,7 +183,7 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
   });
   if (window.VVIcons) document.querySelectorAll('canvas.dev-img').forEach((cv) => window.VVIcons.draw(cv, cv.dataset.id));
   const selected = () => [...document.querySelectorAll('.dev input:checked')].map((c) => c.value);
-  const form = () => ({ projektant: $('f-projektant').value.trim(), nazev: $('f-nazev').value.trim(), cislo: $('f-cislo').value.trim(), datum: $('f-datum').value || today(), zarizeni: selected() });
+  const form = () => ({ projektant: $('f-projektant').value.trim(), nazev: $('f-nazev').value.trim(), cislo: $('f-cislo').value.trim(), datum: today(), zarizeni: selected() });
 
   // ── protokol – struktura dle PNE 33 0000-2, příloha 1 ──
   function protocolHTML(data) {
@@ -245,7 +244,6 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
     [['f-projektant', d.projektant, 'jméno projektanta'], ['f-nazev', d.nazev, 'název projektu'], ['f-cislo', d.cislo, 'číslo projektu']].forEach(([id, v, n]) => {
       if (!v) { missing.push(n); $(id).setAttribute('aria-invalid', 'true'); }
     });
-    if (!$('f-datum').value) $('f-datum').value = today();
     if (!d.zarizeni.length) missing.push('alespoň jedno zařízení');
     const m = $('form-msg');
     if (missing.length) { m.textContent = 'Doplňte: ' + missing.join(', ') + '.'; m.className = 'msg err'; return null; }
@@ -257,7 +255,6 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
   $('btn-print').addEventListener('click', () => { if (validate()) window.print(); });
   $('btn-reset').addEventListener('click', () => {
     current = { id: null, datum: today() };
-    $('f-datum').value = today();
     ['f-projektant', 'f-nazev', 'f-cislo'].forEach((id) => { $(id).value = ''; $(id).removeAttribute('aria-invalid'); });
     document.querySelectorAll('.dev input').forEach((c) => { c.checked = false; });
     $('form-msg').textContent = ''; refresh();
@@ -320,7 +317,6 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
     } finally { b.disabled = false; b.textContent = label; }
   });
 
-  $('f-datum').value = today();
   refresh();
 })();
 </script>
