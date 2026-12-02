@@ -190,7 +190,7 @@
     return { items, rating, notes: Array.from(new Set(notes)) };
   }
 
-  const DOCS = 'PNE 33 0000-2 ed.6 vč. změny Z1, PNE 33 0000-1 ed.7 vč. opravy 1, ČSN 33 2000-5-51 ed.3, ČSN EN 60721-2-1, ČSN EN 60721-2-2, ČSN EN 50341-1';
+  const DOCS = 'PNE 33 0000-2 ed.6 vč. změny Z1, PNE 33 0000-1 ed.7 vč. opravy 1, ČSN 33 2000-5-51 ed.3+Z1+Z2 vč. opravy 1, ČSN EN 60721-2-1, ČSN EN IEC 60721-2-2 ed.2, ČSN EN 50341-1 ed.2';
 
   const api = { INFLUENCES, NAMES, SPACES, T6, T7, DEVICES, NOTES, DOCS, deviceRows, evaluate, ipCode };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
