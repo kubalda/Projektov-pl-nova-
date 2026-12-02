@@ -47,7 +47,8 @@ h1 { font: 800 21px var(--read); color: var(--gold); text-shadow: 2px 0 #3a2500,
 .btn:focus-visible, .tab:focus-visible, .pm-link:focus-visible, .dev:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
 h2 { font: 800 17px var(--read); margin-bottom: 12px; }
 .step { color: var(--gold); margin-right: 6px; }
-.fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.paper .foot { margin-top: 6mm; font-size: 7.8pt; color: #333; text-align: justify; }
 label.f { display: grid; gap: 5px; font: 600 13px var(--read); color: var(--muted); }
 label.f input { font: 600 15px var(--read); padding: 10px 12px; background: var(--steel-dd); color: var(--text); border: 2px solid var(--steel-l); width: 100%; }
 label.f input:focus { outline: none; border-color: var(--cyan); }
@@ -83,7 +84,7 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
 .paper .ph .t2 { font-size: 11pt; font-weight: 700; }
 .paper table { border-collapse: collapse; width: 100%; }
 .paper .meta td { padding: 1mm 2mm; font-size: 10pt; }
-.paper .meta td:first-child { width: 32mm; font-weight: 700; }
+.paper .meta td:first-child { width: 34mm; font-weight: 700; white-space: nowrap; }
 .paper .dev-t { margin-top: 3mm; page-break-inside: avoid; }
 .paper .dev-t caption { text-align: left; font-size: 9.5pt; padding: 1mm 0; }
 .paper .dev-t th, .paper .dev-t td { border: 1px solid #333; text-align: center; font-size: 7.5pt; padding: .6mm .2mm; }
@@ -133,6 +134,7 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
         <label class="f">Jméno a příjmení projektanta<input id="f-projektant" autocomplete="name" placeholder="např. Vojtěch Kubalík"></label>
         <label class="f">Název projektu<input id="f-nazev" placeholder="např. Olomouc, ul. Dlouhá, kVN, kNN"></label>
         <label class="f">Číslo projektu<input id="f-cislo" placeholder="např. IZ-12-8004628"></label>
+        <label class="f">Datum vytvoření protokolu<input id="f-datum" type="date"></label>
       </div>
     </div>
     <div class="panel">
@@ -187,7 +189,7 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
   });
   if (window.VVIcons) document.querySelectorAll('canvas.dev-img').forEach((cv) => window.VVIcons.draw(cv, cv.dataset.id));
   const selected = () => [...document.querySelectorAll('.dev input:checked')].map((c) => c.value);
-  const form = () => ({ projektant: $('f-projektant').value.trim(), nazev: $('f-nazev').value.trim(), cislo: $('f-cislo').value.trim(), zarizeni: selected() });
+  const form = () => ({ projektant: $('f-projektant').value.trim(), nazev: $('f-nazev').value.trim(), cislo: $('f-cislo').value.trim(), datum: $('f-datum').value || today(), zarizeni: selected() });
 
   // ── protokol – struktura dle PNE 33 0000-2, příloha 1 ──
   function protocolHTML(data) {
@@ -206,10 +208,6 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
         </tbody>
       </table>
       <p class="ip">Minimální stupeň ochrany krytem: <b>${esc(ipText(it.ip))}</b></p>`).join('') || '<p class="txt"><i>Zatím nebylo vybráno žádné zařízení.</i></p>';
-    const devs = ev.items.filter((it) => it.deviations.length);
-    const odchylky = devs.length
-      ? '<ul class="lst">' + devs.map((it) => `<li>${esc(it.device.name)}: ${esc(it.deviations.join(', '))} (PNE 33 0000-2, příloha 2)</li>`).join('') + '</ul>'
-      : '<p class="txt">Bez odchylek od údajů tabulky 6 a tabulky 7 PNE 33 0000-2.</p>';
     const sig = (title) => `<div class="sig-box"><div class="sig-title">${title}</div><div class="sig-line">${title === 'Zástupce projektanta' ? esc(data.projektant) : ''}</div><div class="sig-desc">(firma, jméno, funkce)</div><div class="sig-line"></div><div class="sig-desc">podpis</div></div>`;
     return `
       <div class="ph"><div class="t1">PROTOKOL</div><div class="t2">o určení vnějších vlivů dle PNE 33 0000-2</div></div>
@@ -218,23 +216,20 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
         <tr><td>Název stavby:</td><td>${esc(data.nazev)}</td></tr>
         <tr><td>Číslo stavby:</td><td>${esc(data.cislo)}</td></tr>
         <tr><td>Druh zařízení:</td><td>${esc(ev.items.map((it) => it.device.name).join(', '))}</td></tr>
+        <tr><td>Datum vytvoření:</td><td>${fmtDate(data.datum)}</td></tr>
       </table>
-      <div class="sec">II. Soupis podkladů použitých pro určení vnějších vlivů</div>
+      <div class="sec">II. Použitá dokumentace</div>
       <p class="txt">${esc(V.DOCS)}</p>
       <div class="sec">III. Vyhodnocení</div>
-      <p class="txt"><b>1) Odkaz dle PNE 33 0000-2</b> – standardní vnější vlivy dle tabulky 6, variabilní vnější vlivy dle tabulky 7 (u variabilních vlivů je uveden rozsah tříd, které se v daném prostoru mohou vyskytovat):</p>
       ${tables}
-      <p class="txt"><b>2) Odchylka vnějších vlivů od údajů tab. 6 nebo tab. 7</b></p>
-      ${odchylky}
-      ${ev.notes.length ? `<div class="notes"><b>Podmínky a poznámky dle PNE 33 0000-2:</b><ul>${ev.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
-      <p class="txt">V případě, že se vyskytne odchylka od požadovaných vnějších vlivů dle tab. 6 anebo od předpokládaných vnějších vlivů dle tab. 7, musí být provedeno samostatné vyhodnocení příslušného vnějšího vlivu (PNE 33 0000-2, kap. 7, pozn. 2). Provozovatel zajistí vypracování místního provozního řádu nebo místního provozního bezpečnostního předpisu (PNE 33 0000-2, příloha 1, pozn. 7).</p>
+      <p class="txt">V konkrétních případech, kdy je v zařízení zjištěna odchylka od standardu vnějších vlivů dle PNE 33 0000-2 čl. 4.1 a čl. 4.2, musí být provedeno jeho samostatné vyhodnocení a následné určení prostoru. Variabilní vlivy musí být rovněž upraveny podle skutečnosti.</p>
       <div class="final">
       <div class="sec">IV. Celkové zhodnocení</div>
-      <p class="txt">Na základě uvedených podkladů a posouzení pro příslušné elektrické zařízení (objekt) umístěné dle odstavce I je prostor definován dle PNE 33 0000-1 jako:</p>
+      <p class="txt">Na základě uvedených podkladů a posouzení příslušného elektrického zařízení (objektu) je prostor definován dle PNE 33 0000-1 jako:</p>
       <p class="verdict">${ev.rating ? esc(ev.rating) : '–'}</p>
-      ${ev.items.length ? `<p class="txt"><b>Důvody:</b> prostor se posuzuje podle nejnebezpečnějšího vnějšího vlivu nebo kombinace vnějších vlivů (PNE 33 0000-1 čl. 2.1.1).</p><ul class="lst">${ev.items.map((it) => `<li>${esc(it.device.name)} – ${esc(it.reason)}</li>`).join('')}</ul>` : ''}
-      <div class="sec">V. Vyhodnocení bylo dne ${fmtDate(data.datum)} provedeno za účasti:</div>
+      <div class="sec">V. Vyhodnocení bylo provedeno dne ${fmtDate(data.datum)} za účasti:</div>
       <div class="sigs">${sig('Zástupce projektanta')}${sig('Zástupce budoucího provozovatele')}</div>
+      <p class="foot">Poznámka: Definování a zařazení energetických zařízení do prostoru „NEBEZPEČNÝ“ neomezuje či jinak nesnižuje bezpečnost elektrického zařízení, které je standardně do těchto prostor uvažované a výrobcem k tomu uzpůsobené. Protokol o určení vnějších vlivů u projektovaných zařízení vypracovává projektant ve spolupráci s budoucím provozovatelem příslušného zařízení.</p>
       </div>`;
   }
 
@@ -256,6 +251,7 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
     [['f-projektant', d.projektant, 'jméno projektanta'], ['f-nazev', d.nazev, 'název projektu'], ['f-cislo', d.cislo, 'číslo projektu']].forEach(([id, v, n]) => {
       if (!v) { missing.push(n); $(id).setAttribute('aria-invalid', 'true'); }
     });
+    if (!$('f-datum').value) $('f-datum').value = today();
     if (!d.zarizeni.length) missing.push('alespoň jedno zařízení');
     const m = $('form-msg');
     if (missing.length) { m.textContent = 'Doplňte: ' + missing.join(', ') + '.'; m.className = 'msg err'; return null; }
@@ -267,6 +263,7 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
   $('btn-print').addEventListener('click', () => { if (validate()) window.print(); });
   $('btn-reset').addEventListener('click', () => {
     current = { id: null, datum: today() };
+    $('f-datum').value = today();
     ['f-projektant', 'f-nazev', 'f-cislo'].forEach((id) => { $(id).value = ''; $(id).removeAttribute('aria-invalid'); });
     document.querySelectorAll('.dev input').forEach((c) => { c.checked = false; });
     $('form-msg').textContent = ''; refresh();
@@ -319,6 +316,7 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
     } finally { b.disabled = false; b.textContent = label; }
   });
 
+  $('f-datum').value = today();
   refresh();
 })();
 </script>
