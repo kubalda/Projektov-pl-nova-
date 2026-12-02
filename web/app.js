@@ -137,18 +137,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const now = Date.now();
         let modified = false;
 
+        // Stav „Dokončeno“ už neexistuje: hotové projekty jdou rovnou do Archivu (starší data se převedou)
         projects.forEach(p => {
             if (p.status === 'done') {
-                if (!p.completedAt) {
-                    // Projekt bez data dokončení (starší data): 7denní lhůta začíná teď,
-                    // dřív se datum posouvalo o 14 dní zpět a projekt šel rovnou do archivu.
-                    p.completedAt = now;
-                    modified = true;
-                }
-                if (now - p.completedAt > oneWeekMs) {
-                    p.status = 'archive';
-                    modified = true;
-                }
+                p.status = 'archive';
+                if (!p.completedAt) p.completedAt = now;
+                modified = true;
             }
         });
         if (modified) saveProjects();
@@ -460,7 +454,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const pieContainer = document.getElementById('status-pie-chart');
         const pieLegend = document.getElementById('status-pie-legend');
         if (pieContainer && pieLegend) {
-            let statusCounts = { todo: 0, contracts: 0, office: 0, expropriation: 0, done: 0 };
+            let statusCounts = { todo: 0, contracts: 0, office: 0, expropriation: 0, paused: 0 };
             projects.forEach(p => {
                 if (statusCounts[p.status] !== undefined) statusCounts[p.status]++;
             });
@@ -471,14 +465,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 contracts: 'var(--col-contracts-hex)',
                 office: 'var(--col-office-hex)',
                 expropriation: 'var(--col-expr-hex)',
-                done: 'var(--col-done-hex)'
+                paused: 'var(--col-paused-hex)'
             };
             const labels = {
                 todo: '⏳ K udělání',
                 contracts: '📄 Smlouvy',
                 office: '🏛️ Úřad',
                 expropriation: '⚖️ Vyvlastnění',
-                done: '✅ Dokončeno'
+                paused: '⏸️ Pozastaveno'
             };
             
             if (totalStatus === 0) {
@@ -525,8 +519,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (sortedProjects.length === 0) {
                 projectListEl.innerHTML = '<p style="color:var(--text-secondary);text-align:center;padding:2rem;">Žádné projekty.</p>';
             } else {
-                const statusLabels = { todo: '⏳ K udělání', contracts: '📄 Smlouvy', office: '🏛️ Úřad', expropriation: '⚖️ Vyvlastnění', done: '✅ Dokončeno' };
-                const statusColors = { todo: 'var(--col-todo-hex)', contracts: 'var(--col-contracts-hex)', office: 'var(--col-office-hex)', expropriation: 'var(--col-expr-hex)', done: 'var(--col-done-hex)' };
+                const statusLabels = { todo: '⏳ K udělání', contracts: '📄 Smlouvy', office: '🏛️ Úřad', expropriation: '⚖️ Vyvlastnění', paused: '⏸️ Pozastaveno', done: '✅ Dokončeno' };
+                const statusColors = { todo: 'var(--col-todo-hex)', contracts: 'var(--col-contracts-hex)', office: 'var(--col-office-hex)', expropriation: 'var(--col-expr-hex)', paused: 'var(--col-paused-hex)', done: 'var(--col-done-hex)' };
 
                 const rows = sortedProjects.map(p => {
                     // Výpočet dokončenosti
@@ -614,7 +608,7 @@ document.addEventListener('DOMContentLoaded', () => {
             fastTaskTextInput.value = '';
             fastTaskProjectSelect.innerHTML = '<option value="">-- Vyberte projekt --</option>';
             projects.forEach(p => {
-                if(p.status !== 'done') { // Jen aktivní projekty
+                if(p.status !== 'archive') { // Jen aktivní projekty
                     const opt = document.createElement('option');
                     opt.value = p.id;
                     opt.textContent = p.title;
@@ -1041,6 +1035,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if(draggingCard) {
                 const projId = draggingCard.dataset.id;
                 const newStatus = list.parentElement.dataset.status;
+                // na seznam „Všechny úkoly“ se projekt přetáhnout nedá
+                if (!['todo', 'contracts', 'office', 'expropriation', 'paused'].includes(newStatus)) { renderBoard(); return; }
                 const p = projects.find(x => x.id === projId);
                 if(p) { p.status = newStatus; saveProjects(); renderBoard(); }
             }
@@ -1056,12 +1052,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function saveProjects() {
-        // Datum dokončení: nastaví se při přesunu do "Dokončeno" (jakoukoli cestou),
-        // po 7 dnech projekt přesune checkAutoArchive do archivu. Při vrácení zpět se maže.
+        // Datum archivace: nastaví se při přesunu do Archivu (jakoukoli cestou), při vrácení zpět se maže.
         const nowTs = Date.now();
         projects.forEach(p => {
-            if (p.status === 'done') { if (!p.completedAt) p.completedAt = nowTs; }
-            else if (p.status !== 'archive' && p.completedAt) delete p.completedAt;
+            if (p.status === 'archive') { if (!p.completedAt) p.completedAt = nowTs; }
+            else if (p.completedAt) delete p.completedAt;
         });
         // Uložit do Firestore (cloud sync) + localStorage jako zálohu
         localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
@@ -1140,7 +1135,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         let allTasks = [];
         projects.forEach(p => {
-            if(p.customTasks && p.customTasks.length > 0) {
+            if(p.status !== 'archive' && p.customTasks && p.customTasks.length > 0) {
                 p.customTasks.filter(ct => !ct.done).forEach(ct => {
                     allTasks.push({
                         ...ct,
@@ -1331,7 +1326,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         <option value="contracts" ${selStatus('contracts')}>📄 Smlouvy</option>
                         <option value="office" ${selStatus('office')}>🏛️ Úřad</option>
                         <option value="expropriation" ${selStatus('expropriation')}>⚖️ Vyvlastnění</option>
-                        <option value="done" ${selStatus('done')}>✅ Dokončeno</option>
+                        <option value="paused" ${selStatus('paused')}>⏸️ Pozastaveno</option>
+                        <option value="archive" ${selStatus('archive')}>🗃️ Archiv</option>
                     </select>
                 </div>
                 <div class="tags" style="display:flex; align-items:center; gap:0.5rem; justify-content: space-between; margin-bottom: 0;">
@@ -1700,7 +1696,7 @@ document.addEventListener('DOMContentLoaded', () => {
         targetDate.setDate(today.getDate() + 14);
 
         const dangerList = projects.filter(p => {
-            if(!p.deadline || p.status === 'done') return false; 
+            if(!p.deadline || p.status === 'archive' || p.status === 'paused') return false; 
             
             const pDate = new Date(p.deadline);
             if (isNaN(pDate.getTime())) return false; // Ochrana proti neplatným datům

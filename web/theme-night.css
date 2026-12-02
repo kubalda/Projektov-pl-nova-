@@ -25,7 +25,7 @@
     --gold: #f2c14e; --gold-d: #b8861f; --cyan: #5ad1ff; --cyan-d: #1f6f94;
     --accent-color: #5ad1ff; --accent-glow: rgba(90, 209, 255, 0.35);
     --glass-bg: #1c2342; --glass-border: #2b3562;
-    --col-todo-hex: #8b93b8; --col-contracts-hex: #b98cff; --col-office-hex: #ffa94d; --col-expr-hex: #ff6b6b; --col-done-hex: #46c25a;
+    --col-todo-hex: #8b93b8; --col-contracts-hex: #b98cff; --col-office-hex: #ffa94d; --col-expr-hex: #ff6b6b; --col-paused-hex: #4fd1c5; --col-done-hex: #46c25a;
     --col-todo: #8b93b8; --col-contracts: #b98cff; --col-office: #ffa94d; --col-expr: #ff6b6b; --col-done: #46c25a;
     --pixel: 'Pixelify Sans', 'Inter', system-ui, sans-serif;
     --read: 'Inter', system-ui, sans-serif;
@@ -65,7 +65,7 @@ body.night { background: var(--night); background-image: none; font-family: var(
     box-shadow: none !important; color: var(--text-primary) !important; font: 600 13px var(--read) !important; padding: 6px 10px !important; }
 
 /* záložky */
-.night .top-nav { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px !important; overflow: visible; }
+.night .top-nav { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px !important; overflow: visible; }
 .night .nav-btn { border-radius: 0; background: var(--steel-d); border: 2px solid var(--steel-dd); color: var(--text-secondary) !important;
     font: 600 13px var(--read); padding: 9px 4px; text-align: center !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .night .nav-btn:hover { background: var(--steel-l); color: var(--text-primary) !important; transform: translateY(-1px); }
@@ -105,9 +105,29 @@ body.night { background: var(--night); background-image: none; font-family: var(
 .night .auth-box input:focus { outline: none; border-color: var(--cyan); }
 .night .auth-box #register-btn { background: var(--steel-l) !important; color: var(--text-primary) !important; box-shadow: inset 0 -4px 0 var(--steel-d), 0 3px 0 var(--steel-dd); }
 
-/* ── nástěnka ─────────────────────────────────────────────────────── */
-.night .board { gap: 12px; }
-.night .column { flex: 0 0 262px; }
+/* ── nástěnka: úkoly vlevo │ sloupce projektů │ dokončeno vpravo ──── */
+.night .board { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 12px; overflow: hidden; min-height: 0; padding-bottom: 0; }
+.night .board.hidden { display: none; }
+.night .board-columns { display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden; min-width: 0; min-height: 0; padding-bottom: 6px; }
+.night .board-columns .column { flex: 1 1 0; min-width: 172px; }
+.night .side-list { min-width: 0; min-height: 0; max-height: 100%; }
+.night .side-header { flex-direction: column; align-items: stretch; gap: 8px; }
+.night .side-done .side-header { flex-direction: row; align-items: center; }
+.night .side-tasks .column-header { border-bottom: 3px solid var(--cyan); }
+.night .side-done .card-progress { display: none; }
+.night .side-done .task-card { padding: 8px 10px; }
+.night .side-done .task-card h3 { font-size: 13px; }
+.night .board-columns .column-header h2 { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.night .board-columns .re-health-indicator { max-width: 100%; width: auto; overflow: hidden; }
+.night .board-columns .re-health-indicator span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.night .board-columns .mini-ekg-svg { flex: 0 1 45px; min-width: 14px; }
+@media (min-width: 1025px) and (max-width: 1400px) {
+    .night .board { grid-template-columns: 200px minmax(0, 1fr); gap: 10px; }
+    .night .board-columns { gap: 10px; }
+    .night .board-columns .column { min-width: 150px; }
+}
+.done-archive-note { font: 600 11px var(--read); color: #9be8a6; margin-top: 4px; }
+.night .column[data-status="paused"] .column-header { border-bottom: 3px solid var(--col-paused-hex); }
 .night .column-header { padding: 14px 14px 10px; margin: 0 6px; }
 .night .column-header h2 { font: 700 15px var(--read); color: var(--text-primary); }
 .night .task-count { background: var(--steel-dd); border-radius: 0; font: 700 11px var(--read); padding: 2px 7px; }
@@ -121,6 +141,7 @@ body.night { background: var(--night); background-image: none; font-family: var(
 .night .column[data-status="office"] .task-card, .night .task-card.st-office { border-left-color: var(--col-office-hex); }
 .night .column[data-status="expropriation"] .task-card, .night .task-card.st-expropriation { border-left-color: var(--col-expr-hex); }
 .night .column[data-status="done"] .task-card, .night .task-card.st-done { border-left-color: var(--col-done-hex); }
+.night .column[data-status="paused"] .task-card { border-left-color: var(--col-paused-hex); }
 .night .global-custom-task-card { border-left-color: var(--cyan); }
 .night .task-card:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--rivet), 0 3px 0 var(--steel-dd); border-color: var(--steel-dd); }
 .night .task-card h3 { font: 700 14px/1.25 var(--read); color: #fff; }
@@ -187,6 +208,11 @@ body.night { background: var(--night); background-image: none; font-family: var(
     .night .top-nav { display: flex; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
     .night .top-nav::-webkit-scrollbar { display: none; }
     .night .nav-btn { flex: 0 0 auto; padding: 9px 12px; }
+    .night .board { display: flex; flex-direction: column; overflow: visible; }
+    .night .board-columns { order: 1; scroll-snap-type: x mandatory; }
+    .night .board-columns .column { flex: 0 0 280px; max-height: 70vh; scroll-snap-align: start; }
+    .night .side-done { order: 2; max-height: none; }
+    .night .side-tasks { order: 3; max-height: none; }
     /* seznam + detail: karty jako vodorovný pás nahoře, detail pod nimi na celou šířku */
     .night .list-view { flex-direction: column; }
     .night .lv-cards-container.split-mode { flex: none; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding: 0 0 6px; }
@@ -209,8 +235,7 @@ body.night { background: var(--night); background-image: none; font-family: var(
     .night .header-actions #logout-btn { margin-left: 0; flex: 1 1 100%; padding: 5px 8px !important; }
     #user-badge { font-size: 12px !important; padding: 4px 8px !important; }
     .night .title-sign { padding: 18px 18px 16px; }
-    .night .column { flex: 0 0 86%; scroll-snap-align: start; }
-    .night .board { scroll-snap-type: x mandatory; }
+    .night .board-columns .column { flex: 0 0 86%; }
 }
 @media (prefers-reduced-motion: reduce) {
     .night .nav-btn:hover, .night .nav-btn.active, .night .task-card:hover, .night .primary-btn:hover, .night .portal-card:hover { transform: none; }

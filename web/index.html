@@ -58,6 +58,7 @@
                 <button class="nav-btn" data-view="contracts" style="text-align: left;">📄 Smlouvy</button>
                 <button class="nav-btn" data-view="office" style="text-align: left;">🏛️ Úřad</button>
                 <button class="nav-btn" data-view="expropriation" style="text-align: left;">⚖️ Vyvlastnění</button>
+                <button class="nav-btn" data-view="paused" style="text-align: left;">⏸️ Pozastaveno</button>
                 <button class="nav-btn" data-view="archive" style="text-align: left;">🗃️ Archív</button>
                 <button class="nav-btn" data-view="timeline" style="color: #e3b341; text-align: left;">📊 Časová osa</button>
                 <button class="nav-btn" data-view="portals" style="color: var(--accent-color); text-align: left;">🔗 Portály</button>
@@ -76,38 +77,39 @@
 
         <!-- Zobrazení 1: Kanban Board -->
         <main class="board" id="board-view">
-            <div class="column" data-status="todo">
-                <div class="column-header"><h2>⏳ K udělání</h2><span class="task-count">0</span></div>
-                <div class="task-list" id="todo-list"></div>
-            </div>
-            <div class="column" data-status="contracts">
-                <div class="column-header"><h2>📄 Smlouvy</h2><span class="task-count">0</span></div>
-                <div class="task-list" id="contracts-list"></div>
-            </div>
-            <div class="column" data-status="office">
-                <div class="column-header"><h2>🏛️ Úřad</h2><span class="task-count">0</span></div>
-                <div class="task-list" id="office-list"></div>
-            </div>
-            <div class="column" data-status="expropriation">
-                <div class="column-header"><h2>⚖️ Vyvlastnění</h2><span class="task-count">0</span></div>
-                <div class="task-list" id="expropriation-list"></div>
-            </div>
-            <div class="column" data-status="done">
-                <div class="column-header"><h2>✅ Dokončeno</h2><span class="task-count">0</span></div>
-                <div class="task-list" id="done-list"></div>
-            </div>
-            <!-- Nový sloupec pro jednorázové úkoly napříč projekty -->
-            <div class="column" data-status="all-custom-tasks">
-                <div class="column-header" style="flex-direction: column; align-items: stretch; gap: 0.5rem; padding: 1rem 1.2rem;">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <h2 style="color:var(--accent-color);">Všechny úkoly</h2>
-                    </div>
-                    <select id="custom-tasks-sort" class="sort-select">
+            <!-- Vlevo: seznam všech jednorázových úkolů napříč projekty -->
+            <aside class="column side-list side-tasks" data-status="all-custom-tasks" aria-label="Všechny úkoly">
+                <div class="column-header side-header">
+                    <h2>📝 Všechny úkoly</h2>
+                    <select id="custom-tasks-sort" class="sort-select" aria-label="Řazení úkolů">
                         <option value="project">Dle projektu</option>
                         <option value="oldest">Od nejstaršího</option>
                     </select>
                 </div>
                 <div class="task-list" id="all-custom-tasks-list"></div>
+            </aside>
+            <!-- Uprostřed: sloupce projektů -->
+            <div class="board-columns">
+                <div class="column" data-status="todo">
+                    <div class="column-header"><h2>⏳ K udělání</h2><span class="task-count">0</span></div>
+                    <div class="task-list" id="todo-list"></div>
+                </div>
+                <div class="column" data-status="contracts">
+                    <div class="column-header"><h2>📄 Smlouvy</h2><span class="task-count">0</span></div>
+                    <div class="task-list" id="contracts-list"></div>
+                </div>
+                <div class="column" data-status="office">
+                    <div class="column-header"><h2>🏛️ Úřad</h2><span class="task-count">0</span></div>
+                    <div class="task-list" id="office-list"></div>
+                </div>
+                <div class="column" data-status="expropriation">
+                    <div class="column-header"><h2>⚖️ Vyvlastnění</h2><span class="task-count">0</span></div>
+                    <div class="task-list" id="expropriation-list"></div>
+                </div>
+                <div class="column" data-status="paused">
+                    <div class="column-header"><h2>⏸️ Pozastaveno</h2><span class="task-count">0</span></div>
+                    <div class="task-list" id="paused-list"></div>
+                </div>
             </div>
         </main>
 
@@ -264,7 +266,8 @@
                                     <option value="contracts">📄 Smlouvy</option>
                                     <option value="office">🏛️ Úřad</option>
                                     <option value="expropriation">⚖️ Vyvlastnění</option>
-                                    <option value="done">✅ Dokončeno</option>
+                                    <option value="paused">⏸️ Pozastaveno</option>
+                                    <option value="archive">🗃️ Archiv</option>
                                 </select>
                             </div>
                         </div>
