@@ -242,3 +242,16 @@ body.night { background: var(--night); background-image: none; font-family: var(
 @media (prefers-reduced-motion: reduce) {
     .night .nav-btn:hover, .night .nav-btn.active, .night .task-card:hover, .night .primary-btn:hover, .night .portal-card:hover { transform: none; }
 }
+
+/* ═══ Denní varianta (scene-night.js nastaví data-scene="day" přes den nebo ?scene=day) ═══
+   Panely v sytě modré „denní“ oceli – bílé písmo zůstává čitelné, barvy sloupců výraznější. */
+:root[data-scene="day"] {
+    --night: #7bc4fa;
+    --steel: #235797; --steel-l: #4783c9; --steel-d: #1a4479; --steel-dd: #0b2244; --panel: #2a64aa; --rivet: #9cc3ef;
+    --text-primary: #ffffff; --text-secondary: #d4e5ff; --text-color: #ffffff;
+    --cyan: #7fe0ff; --cyan-d: #2a8fc2; --accent-color: #7fe0ff; --accent-glow: rgba(127, 224, 255, 0.35);
+    --glass-bg: #235797; --glass-border: #4783c9;
+    --col-todo-hex: #c9d3f2; --col-contracts-hex: #d3a8ff; --col-office-hex: #ffb66b; --col-expr-hex: #ff8585; --col-paused-hex: #6fe3d6; --col-done-hex: #6fdc7f;
+    --col-todo: #c9d3f2; --col-contracts: #d3a8ff; --col-office: #ffb66b; --col-expr: #ff8585; --col-done: #6fdc7f;
+}
+:root[data-scene="day"] .night .modal { background: rgba(10, 30, 70, 0.55); }

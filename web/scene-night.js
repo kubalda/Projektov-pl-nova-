@@ -11,7 +11,16 @@
   const W = 320;          // šířka scény (souřadnice kreslení)
   let H = 200, CW = 320, OX = 0, last = 0;
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const P = {
+  // režim: ?scene=day|night, jinak podle hodiny (den 7–19 h)
+  let MODE = 'night';
+  try {
+    const q = (location.search.match(/[?&]scene=(day|night)/) || [])[1];
+    const h = new Date().getHours();
+    MODE = q || (h >= 7 && h < 19 ? 'day' : 'night');
+  } catch (e) {}
+  const DAY = MODE === 'day';
+  document.documentElement.setAttribute('data-scene', MODE);
+  const PN = {
     sky: ['#070b1d', '#0b1026', '#10163a', '#171d48', '#211f52', '#2e2558', '#3d2b5c'],
     star: '#e9ecff', starD: '#8e97c9', moon: '#f4efcf', moonD: '#d9d1a6',
     far: '#151a38', farW: '#3b3f6b',
@@ -24,6 +33,19 @@
     walk: '#262b42', walkL: '#30364f', road: '#15182a', roadL: '#e8d26a', curb: '#3c4260',
     lamp: '#3a4058', lampHead: '#ffe3a3', glow: 'rgba(255,214,120,0.10)'
   };
+  const PD = Object.assign({}, PN, {
+    sky: ['#2f8fe8', '#3d9cf0', '#4fa9f5', '#63b6f8', '#7bc4fa', '#95d2fb', '#b4e0fc'],
+    sun: '#fff3b0', sunD: '#ffd84a', cloud: '#ffffff', cloudD: '#dceefe',
+    far: '#8fb0d8', farW: '#b7cde9',
+    mid: ['#e2725b', '#f2c14e', '#6fbf8e', '#5d8fd8', '#c47fd6', '#f49d4a', '#4fb8b3'], midEdge: 'rgba(0,0,0,0.18)',
+    win: ['#d9f1ff', '#a9dcff', '#ffffff', '#a9dcff'], winOff: '#3e6f9e',
+    lattice: '#5b6577', latticeD: '#7f899b', wire: '#39404f',
+    pole: '#b9bcc4', poleD: '#8a8e98', ins: '#ffffff', lineV: '#40475a',
+    walk: '#cfc7b6', walkL: '#b7ae9b', road: '#5c606b', roadL: '#ffffff', curb: '#9d9686',
+    grass: '#5dbb4f', grassD: '#3f9a3a', leaf: '#3fa34d', leafL: '#62c463', trunk: '#7a4f2a',
+    lamp: '#5a6072', lampHead: '#e8e8e8'
+  });
+  const P = DAY ? PD : PN;
   const hash = (x, y) => (((x * 73856093) ^ (y * 19349663) ^ 0x2f6b3c1d) >>> 0);
   const px = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(x | 0, y | 0, 1, 1); };
   const rect = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x | 0, y | 0, w | 0, h | 0); };
@@ -52,7 +74,7 @@
       const h = hash(xx + seed, y);
       const phase = Math.floor(t / 7 + (h % 13));          // okna se pomalu mění
       const on = lit && (hash(h, phase) % 100) < 38;
-      const c = on ? P.win[h % 7 === 0 ? 3 : h % 3] : P.winOff;
+      const c = DAY ? (h % 6 === 0 ? P.winOff : P.win[h % 3]) : (on ? P.win[h % 7 === 0 ? 3 : h % 3] : P.winOff);
       rect(xx, y, 2, 2, c);
     }
   }
@@ -115,6 +137,18 @@
     px(tx, ty + 1, P.warnD); px(tx, ty + 2, P.warnD);
   }
 
+  function tree(x, base, sz) {
+    rect(x, base - sz - 4, 2, sz + 4, P.trunk);
+    for (let y = -sz; y <= sz; y++) for (let k = -sz; k <= sz; k++) {
+      if (k * k + y * y <= sz * sz) px(x + 1 + k, base - sz * 2 - 2 + y, (k + y) < -1 ? P.leafL : P.leaf);
+    }
+  }
+
+  function cloud(cx, cy, w) {
+    [[0, 0, w, 4], [3, -3, w - 8, 3], [w * 0.35, -6, w * 0.35, 3]].forEach(([dx, dy, ww, hh]) => rect(cx + dx, cy + dy, ww, hh, P.cloud));
+    rect(cx + 1, cy + 3, w - 2, 1, P.cloudD);
+  }
+
   function lamp(x, base, glow) {
     rect(x, base - 22, 1, 22, P.lamp);
     rect(x, base - 22, 5, 1, P.lamp);
@@ -136,17 +170,29 @@
       rect(0, i * bh, W, bh + 1, P.sky[i]);
       if (i < n - 1) for (let x = i % 2; x < W; x += 2) px(x, Math.round((i + 1) * bh) - 1, P.sky[i + 1]);
     }
-    // hvězdy
-    for (let i = 0; i < 90; i++) {
-      const sx = hash(i, 3) % W, sy = hash(i, 5) % Math.round(street * 0.55);
-      const tw = reduce ? 1 : (Math.sin(t * (0.6 + (i % 5) * 0.3) + i) > -0.2 ? 1 : 0);
-      px(sx, sy, tw ? (i % 4 ? P.starD : P.star) : P.sky[0]);
-    }
-    // měsíc (srpek)
-    const mx = 52, my = Math.round(H * 0.11);
-    for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) {
-      const d = x * x + y * y, d2 = (x - 4) * (x - 4) + (y + 2) * (y + 2);
-      if (d <= 64 && d2 > 52) px(mx + x, my + y, d > 46 ? P.moonD : P.moon);
+    if (DAY) {
+      // slunce s paprsky
+      const sx0 = 262, sy0 = Math.round(H * 0.12);
+      for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) { const d = x * x + y * y; if (d <= 81) px(sx0 + x, sy0 + y, d > 56 ? P.sunD : P.sun); }
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + (reduce ? 0 : t * 0.05); for (let r = 12; r < 16; r++) px(sx0 + Math.cos(a) * r, sy0 + Math.sin(a) * r, P.sunD); }
+      // mraky pomalu plují
+      [[20, 0.10, 34], [120, 0.20, 26], [200, 0.30, 40], [300, 0.16, 22]].forEach(([x0, yf, w], k) => {
+        const x = ((x0 + (reduce ? 0 : t * (1.5 + k * 0.6))) % (W + 60)) - 50;
+        cloud(Math.round(x), Math.round(street * yf + 8), w);
+      });
+    } else {
+      // hvězdy
+      for (let i = 0; i < 90; i++) {
+        const sx = hash(i, 3) % W, sy = hash(i, 5) % Math.round(street * 0.55);
+        const tw = reduce ? 1 : (Math.sin(t * (0.6 + (i % 5) * 0.3) + i) > -0.2 ? 1 : 0);
+        px(sx, sy, tw ? (i % 4 ? P.starD : P.star) : P.sky[0]);
+      }
+      // měsíc (srpek)
+      const mx = 52, my = Math.round(H * 0.11);
+      for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) {
+        const d = x * x + y * y, d2 = (x - 4) * (x - 4) + (y + 2) * (y + 2);
+        if (d <= 64 && d2 > 52) px(mx + x, my + y, d > 46 ? P.moonD : P.moon);
+      }
     }
     // vzdálené panorama
     for (let x = 0, i = 0; x < W; i++) {
@@ -176,7 +222,12 @@
     rect(0, street + 2, W, H - street - 2, P.road);
     for (let x = 4; x < W; x += 22) rect(x, street + 2 + Math.round((H - street) * 0.45), 10, 1, P.roadL);
     // pouliční lampy
-    [24, 140, 214, 306].forEach((x) => lamp(x, street - 6, true));
+    if (DAY) {
+      rect(0, street - 8, W, 2, P.grass);
+      for (let x = 0; x < W; x += 3) px(x, street - 9, P.grassD);
+      [48, 92, 160, 200, 290].forEach((x, k) => tree(x, street - 6, 4 + (k % 2)));
+    }
+    [24, 140, 214, 306].forEach((x) => lamp(x, street - 6, !DAY));
     // vedení vn na betonových sloupech + sloupová DTS
     const p1 = concretePole(10, street - 4, 40);
     const tr = poleTrafo(112, street - 4, t);
