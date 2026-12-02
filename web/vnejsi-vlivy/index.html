@@ -37,10 +37,7 @@ body { background: var(--night); color: var(--text); font: 15px/1.45 var(--read)
 .logo { background: #fff6dc; color: #1769b3; font: 800 15px/1 var(--read); padding: 5px 8px; border: 2px solid var(--steel-dd); }
 .logo b { color: var(--gold-d); }
 h1 { font: 800 21px var(--read); color: var(--gold); text-shadow: 2px 0 #3a2500, -2px 0 #3a2500, 0 2px #3a2500, 0 -2px #3a2500, 3px 3px 0 #3a2500; flex: 1; min-width: 200px; }
-.tabs { display: flex; gap: 6px; width: 100%; margin-top: 10px; }
 .tab, .btn, .pm-link { font: 700 14px var(--read); padding: 9px 14px; border: 3px solid var(--steel-dd); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-.tab { background: var(--steel-d); color: var(--muted); flex: 1; justify-content: center; }
-.tab[aria-selected="true"] { background: var(--gold); color: #2a1a00; box-shadow: 0 3px 0 var(--steel-dd); }
 .pm-link { background: var(--steel-l); color: var(--text); }
 .btn { background: var(--cyan); color: #04202e; box-shadow: inset 0 -4px 0 var(--cyan-d), 0 3px 0 var(--steel-dd); }
 .btn.gold { background: var(--gold); color: #2a1a00; box-shadow: inset 0 -4px 0 var(--gold-d), 0 3px 0 var(--steel-dd); }
@@ -74,11 +71,6 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .msg { font: 600 13px var(--read); color: var(--muted); }
 .msg.err { color: #ffb3b3; }
-.archive-list { display: grid; gap: 8px; }
-.arch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; background: var(--panel); border: 2px solid var(--steel-dd); box-shadow: inset 0 0 0 2px var(--steel-l); }
-.arch .t { flex: 1 1 260px; min-width: 0; }
-.arch .t b { display: block; }
-.arch .t span { font: 600 12px var(--read); color: var(--muted); }
 .hidden { display: none !important; }
 .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50; background: var(--gold); color: #2a1a00; font: 700 14px var(--read); padding: 10px 16px; border: 3px solid var(--steel-dd); }
 
@@ -132,10 +124,6 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
       <h1>Protokol vnějších vlivů</h1>
       <a href="/" class="pm-link">← Projekt Manager</a>
     </div>
-    <div class="tabs" role="tablist">
-      <button class="tab" role="tab" id="tab-form" aria-selected="true">✏️ Nový protokol</button>
-      <button class="tab" role="tab" id="tab-archive" aria-selected="false">📂 Archiv</button>
-    </div>
   </header>
 
   <section id="view-form" class="no-print" style="display:grid; gap:14px">
@@ -162,19 +150,12 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
         <div class="msg" id="r-info">Vyberte alespoň jedno zařízení.</div>
       </div>
       <div class="actions" style="margin-top:14px">
-        <button class="btn gold" id="btn-save">💾 Uložit do archivu</button>
         <button class="btn" id="btn-print">🖨️ Tisk / Uložit PDF</button>
         <button class="btn ghost hidden" id="btn-download">⬇️ Stáhnout protokol</button>
         <button class="btn ghost" id="btn-reset">Nový prázdný protokol</button>
       </div>
       <p class="msg" id="form-msg" style="margin-top:8px"></p>
     </div>
-  </section>
-
-  <section id="view-archive" class="panel no-print hidden">
-    <h2>Uložené protokoly</h2>
-    <p class="msg" style="margin-bottom:10px">Protokoly jsou uložené v tomto prohlížeči.</p>
-    <div class="archive-list" id="archive-list"></div>
   </section>
 
   <!-- protokol: na obrazovce se nezobrazuje, slouží pro tisk a stažení -->
@@ -191,7 +172,6 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const RANK = { 'NORMÁLNÍ': 0, 'NEBEZPEČNÝ': 1, 'ZVLÁŠŤ NEBEZPEČNÝ': 2 };
-  const KEY = 'vv-protokoly-v2';
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const fmtDate = (iso) => iso ? iso.split('-').reverse().map(Number).join('. ') : '';
   let current = { id: null, datum: today() };
@@ -282,22 +262,8 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
     m.className = 'msg'; return d;
   }
 
-  // ── archiv (v prohlížeči) ──
-  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
-  const store = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
   function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('hidden'), 2600); }
 
-  $('btn-save').addEventListener('click', () => {
-    const d = validate(); if (!d) return;
-    const list = load();
-    const rec = Object.assign({}, current, d, { rating: V.evaluate(d.zarizeni).rating, ulozeno: new Date().toISOString() });
-    if (!rec.id) rec.id = 'vv_' + Date.now();
-    current.id = rec.id;
-    const i = list.findIndex((p) => p.id === rec.id);
-    if (i >= 0) list[i] = rec; else list.unshift(rec);
-    toast(store(list) ? 'Protokol uložen do archivu' : 'Uložení se nepodařilo – prohlížeč nepovoluje ukládání');
-    renderArchive();
-  });
   $('btn-print').addEventListener('click', () => { if (validate()) window.print(); });
   $('btn-reset').addEventListener('click', () => {
     current = { id: null, datum: today() };
@@ -305,42 +271,6 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
     document.querySelectorAll('.dev input').forEach((c) => { c.checked = false; });
     $('form-msg').textContent = ''; refresh();
   });
-
-  function openRec(p) {
-    current = { id: p.id, datum: p.datum || today() };
-    $('f-projektant').value = p.projektant || ''; $('f-nazev').value = p.nazev || ''; $('f-cislo').value = p.cislo || '';
-    document.querySelectorAll('.dev input').forEach((c) => { c.checked = (p.zarizeni || []).includes(c.value); });
-    showView('form'); refresh();
-  }
-  function renderArchive() {
-    const list = load(); const box = $('archive-list');
-    if (!list.length) { box.innerHTML = '<p class="msg">Zatím žádné uložené protokoly.</p>'; return; }
-    box.innerHTML = list.map((p) => `
-      <div class="arch" data-id="${esc(p.id)}">
-        <div class="t"><b>${esc(p.nazev)}</b><span>${esc(p.cislo)} · ${fmtDate(p.datum)} · ${esc(p.projektant)} · ${(p.zarizeni || []).length} zař. · ${esc((p.rating || '').toLowerCase())}</span></div>
-        <button class="btn ghost" data-act="open">Otevřít</button>
-        <button class="btn danger" data-act="del">Smazat</button>
-      </div>`).join('');
-  }
-  $('archive-list').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-act]'); if (!b) return;
-    const id = b.closest('.arch').dataset.id; const list = load(); const p = list.find((x) => x.id === id);
-    if (b.dataset.act === 'open' && p) openRec(p);
-    if (b.dataset.act === 'del') {
-      if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Opravdu smazat?'; return; }
-      store(list.filter((x) => x.id !== id)); renderArchive(); toast('Protokol smazán');
-    }
-  });
-
-  function showView(v) {
-    $('view-form').classList.toggle('hidden', v !== 'form');
-    $('view-archive').classList.toggle('hidden', v !== 'archive');
-    $('tab-form').setAttribute('aria-selected', v === 'form');
-    $('tab-archive').setAttribute('aria-selected', v === 'archive');
-    if (v === 'archive') renderArchive();
-  }
-  $('tab-form').addEventListener('click', () => showView('form'));
-  $('tab-archive').addEventListener('click', () => showView('archive'));
 
   // ── stažení protokolu (na claude.ai, kde tisk z rámečku nejde) ──
   if (window.claude && typeof window.claude.use === 'function') {
