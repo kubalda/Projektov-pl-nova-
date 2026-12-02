@@ -1,0 +1,217 @@
+/* ═══════════════════════════════════════════════════════════════════
+   Projekt Manager 2.0 – noční pixel-art vzhled
+   Pozadí: noční město s vedením vvn a trafostanicemi (scene-night.js).
+   Panely jako kovové dveře rozvaděče, zkosené „pixelové“ rohy.
+   Načítá se PO styles.css a přepisuje jen vzhled, ne funkce.
+   ═══════════════════════════════════════════════════════════════════ */
+@font-face { font-family: 'Pixelify Sans'; font-weight: 400; font-display: swap; src: url(fonts/pixelify-sans-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Pixelify Sans'; font-weight: 400; font-display: swap; src: url(fonts/pixelify-sans-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: 'Pixelify Sans'; font-weight: 700; font-display: swap; src: url(fonts/pixelify-sans-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Pixelify Sans'; font-weight: 700; font-display: swap; src: url(fonts/pixelify-sans-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url(fonts/inter-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url(fonts/inter-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: 'Inter'; font-weight: 500; font-display: swap; src: url(fonts/inter-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 500; font-display: swap; src: url(fonts/inter-latin-ext-500-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url(fonts/inter-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url(fonts/inter-latin-ext-600-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: 'Inter'; font-weight: 700; font-display: swap; src: url(fonts/inter-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 700; font-display: swap; src: url(fonts/inter-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+
+:root {
+    color-scheme: dark;
+    --night: #0b1026;
+    --steel: #1c2342; --steel-l: #2b3562; --steel-d: #121731; --steel-dd: #070a1a; --panel: #202850; --rivet: #5a6699;
+    --text-primary: #e8ecff; --text-secondary: #9aa3cf; --text-color: #e8ecff;
+    --gold: #f2c14e; --gold-d: #b8861f; --cyan: #5ad1ff; --cyan-d: #1f6f94;
+    --accent-color: #5ad1ff; --accent-glow: rgba(90, 209, 255, 0.35);
+    --glass-bg: #1c2342; --glass-border: #2b3562;
+    --col-todo-hex: #8b93b8; --col-contracts-hex: #b98cff; --col-office-hex: #ffa94d; --col-expr-hex: #ff6b6b; --col-done-hex: #46c25a;
+    --col-todo: #8b93b8; --col-contracts: #b98cff; --col-office: #ffa94d; --col-expr: #ff6b6b; --col-done: #46c25a;
+    --pixel: 'Pixelify Sans', 'Inter', system-ui, sans-serif;
+    --read: 'Inter', system-ui, sans-serif;
+    --px-corners: polygon(0 6px, 6px 6px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px, 100% calc(100% - 6px),
+        calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px));
+}
+
+body.night { background: var(--night); background-image: none; font-family: var(--read); color: var(--text-primary); }
+#scene-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; image-rendering: pixelated; image-rendering: crisp-edges; display: block; pointer-events: none; }
+.night .app-container { position: relative; z-index: 1; }
+
+/* ── společný „kovový“ panel ─────────────────────────────────────── */
+.night header, .night .column, .night .modal-content, .night .auth-box, .night .title-sign, .night .timeline-container,
+.night .expanded-card, .night .portal-card, .night .portals-container {
+    background: var(--steel); border: 4px solid var(--steel-dd); border-radius: 0;
+    box-shadow: inset 0 0 0 3px var(--steel-l), inset 0 0 0 6px var(--steel-d);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.night header, .night .column, .night .modal-content, .night .auth-box, .night .title-sign, .night .timeline-container,
+.night .expanded-card, .night .portal-card, .px-frame { clip-path: var(--px-corners); }
+.night .portals-container { clip-path: var(--px-corners); padding: 1.6rem 1.4rem; }
+
+/* ── rozložení: horní lišta místo bočního menu ───────────────────── */
+.night .app-container { flex-direction: column; gap: 14px; padding: 14px max(16px, env(safe-area-inset-left, 0px)) 18px; max-width: 1600px; margin: 0 auto; width: 100%; }
+.night header { width: 100%; padding: 12px 16px 14px; margin: 0; flex-shrink: 0; }
+.night header::before, .night header::after { content: ''; position: absolute; top: 9px; width: 4px; height: 4px; background: var(--rivet); }
+.night header { position: relative; }
+.night header::before { left: 9px; } .night header::after { right: 9px; }
+.night .header-top { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 12px; }
+.night h1.brand { display: flex; align-items: center; gap: 12px; background: none; color: inherit; -webkit-background-clip: initial; background-clip: initial; margin: 0; }
+.brand-logo { background: #fff6dc; color: #1769b3; font: 800 15px/1 var(--read); padding: 5px 8px; border: 2px solid var(--steel-dd); white-space: nowrap; }
+.brand-logo b { color: var(--gold-d); }
+.brand-logo.big { font-size: 22px; padding: 6px 12px; border-width: 3px; display: inline-block; }
+.brand-title { font: 700 24px var(--pixel); color: var(--gold); white-space: nowrap;
+    text-shadow: 2px 0 #3a2500, -2px 0 #3a2500, 0 2px #3a2500, 0 -2px #3a2500, 3px 3px 0 #3a2500; }
+#user-badge { margin: 0 0 0 auto !important; background: var(--steel-dd) !important; border: 2px solid var(--steel-l); border-radius: 0 !important;
+    box-shadow: none !important; color: var(--text-primary) !important; font: 600 13px var(--read) !important; padding: 6px 10px !important; }
+
+/* záložky */
+.night .top-nav { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px !important; overflow: visible; }
+.night .nav-btn { border-radius: 0; background: var(--steel-d); border: 2px solid var(--steel-dd); color: var(--text-secondary) !important;
+    font: 600 13px var(--read); padding: 9px 4px; text-align: center !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.night .nav-btn:hover { background: var(--steel-l); color: var(--text-primary) !important; transform: translateY(-1px); }
+.night .nav-btn.active { background: var(--gold); color: #2a1a00 !important; border-color: var(--steel-dd); box-shadow: 0 3px 0 var(--steel-dd); transform: translateY(-2px); }
+.night .nav-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
+
+/* akční tlačítka v liště */
+.night .header-actions { flex-direction: row !important; flex-wrap: wrap; align-items: center !important; gap: 8px !important; margin-top: 0 !important; }
+.night .header-actions > * { flex: 0 0 auto; }
+.night .header-actions #logout-btn { margin-left: auto; }
+
+/* ── tlačítka ─────────────────────────────────────────────────────── */
+.night .primary-btn, .night .danger-btn {
+    border-radius: 0; font: 700 14px var(--read); padding: 9px 14px; border: 3px solid var(--steel-dd) !important; text-shadow: none;
+    background: var(--cyan); color: #04202e; box-shadow: inset 0 -4px 0 var(--cyan-d), 0 3px 0 var(--steel-dd);
+}
+.night .primary-btn:hover, .night .danger-btn:hover { transform: translateY(-1px); filter: brightness(1.08); box-shadow: inset 0 -4px 0 var(--cyan-d), 0 4px 0 var(--steel-dd); }
+.night .primary-btn:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--cyan-d), 0 1px 0 var(--steel-dd); }
+.night .yellow-btn { background: var(--gold); color: #2a1a00; box-shadow: inset 0 -4px 0 var(--gold-d), 0 3px 0 var(--steel-dd); }
+.night .yellow-btn:hover { background: var(--gold); box-shadow: inset 0 -4px 0 var(--gold-d), 0 4px 0 var(--steel-dd); }
+.night .nav-link-btn, .night #lunch-hub-btn { background: var(--steel-l) !important; color: var(--text-primary) !important;
+    box-shadow: inset 0 -4px 0 var(--steel-d), 0 3px 0 var(--steel-dd) !important; padding: 9px 14px !important; }
+.night .danger-btn { background: #4a1820; color: #ffb3b3; box-shadow: inset 0 -4px 0 #2a0c12, 0 3px 0 var(--steel-dd); }
+.night #logout-btn { background: #4a1820 !important; padding: 9px 14px !important; }
+.night .square-btn { padding: 6px 10px; }
+.night .close-btn { color: var(--text-secondary); }
+.night .icon-btn { border-radius: 0; background: var(--steel-l); }
+
+/* ── úvodní obrazovka / přihlášení ───────────────────────────────── */
+.night .auth-overlay { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; flex-direction: column; gap: 22px; padding: 16px; z-index: 50; }
+.night .title-sign { padding: 22px 34px 20px; text-align: center; max-width: 100%; position: relative; }
+.neon-title { font: 700 clamp(40px, 8vw, 72px)/1.02 var(--pixel); color: var(--gold); margin-top: 14px;
+    text-shadow: 3px 0 #3a2500, -3px 0 #3a2500, 0 3px #3a2500, 0 -3px #3a2500, 5px 5px 0 #3a2500, 0 0 22px rgba(242,193,78,.55); }
+.neon-sub { font: 600 14px var(--read); letter-spacing: .3px; color: var(--cyan); margin-top: 10px; text-shadow: 0 0 10px rgba(90,209,255,.6); }
+.night .auth-box { max-width: 380px; padding: 20px; text-align: center; }
+.night .auth-box input { border-radius: 0 !important; background: var(--steel-dd); border: 2px solid var(--steel-l); color: var(--text-primary); font: 600 15px var(--read); }
+.night .auth-box input:focus { outline: none; border-color: var(--cyan); }
+.night .auth-box #register-btn { background: var(--steel-l) !important; color: var(--text-primary) !important; box-shadow: inset 0 -4px 0 var(--steel-d), 0 3px 0 var(--steel-dd); }
+
+/* ── nástěnka ─────────────────────────────────────────────────────── */
+.night .board { gap: 12px; }
+.night .column { flex: 0 0 262px; }
+.night .column-header { padding: 14px 14px 10px; margin: 0 6px; }
+.night .column-header h2 { font: 700 15px var(--read); color: var(--text-primary); }
+.night .task-count { background: var(--steel-dd); border-radius: 0; font: 700 11px var(--read); padding: 2px 7px; }
+.night .column[data-status] .column-header { border-bottom-width: 3px; }
+.night .task-list { padding: 10px 12px 14px; gap: 9px; }
+.night .task-card, .night .global-custom-task-card {
+    background: var(--panel); border: 2px solid var(--steel-dd); border-radius: 0; box-shadow: inset 0 0 0 2px var(--steel-l);
+    border-left: 6px solid var(--col-todo-hex); padding: 9px 10px 10px;
+}
+.night .column[data-status="contracts"] .task-card, .night .task-card.st-contracts { border-left-color: var(--col-contracts-hex); }
+.night .column[data-status="office"] .task-card, .night .task-card.st-office { border-left-color: var(--col-office-hex); }
+.night .column[data-status="expropriation"] .task-card, .night .task-card.st-expropriation { border-left-color: var(--col-expr-hex); }
+.night .column[data-status="done"] .task-card, .night .task-card.st-done { border-left-color: var(--col-done-hex); }
+.night .global-custom-task-card { border-left-color: var(--cyan); }
+.night .task-card:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--rivet), 0 3px 0 var(--steel-dd); border-color: var(--steel-dd); }
+.night .task-card h3 { font: 700 14px/1.25 var(--read); color: #fff; }
+.night .tag { border-radius: 0; font: 700 10px var(--read); padding: 2px 6px; background: var(--steel-dd); color: var(--text-secondary); border: 1px solid var(--steel-l); }
+.night .tag.assignee { background: var(--steel-dd); color: #cfd7ff; }
+.night .tag.blocker { background: var(--steel-dd); color: #ffb3b3; border-color: #6b2a35; }
+.night .tag.dodatek { background: var(--steel-dd); color: #9fe3ff; border-color: #1f5a78; }
+.night .card-deadline { font: 600 11px var(--read); color: var(--text-secondary); }
+.night .re-health-indicator { border-radius: 0; background: var(--steel-dd); border-color: var(--steel-l); }
+.night .progress-bar-bg { border-radius: 0; background: var(--steel-dd); height: 6px; }
+.night .progress-bar-fill { background: var(--cyan); box-shadow: 0 0 4px var(--cyan); }
+.night .sort-select { border-radius: 0; background: var(--steel-dd); }
+.night .task-list.drag-over { background: rgba(90, 209, 255, 0.06); outline: 2px dashed var(--cyan); outline-offset: -4px; border-radius: 0; }
+
+/* ── seznam + detail projektu ────────────────────────────────────── */
+.night .lv-cards-container .task-card { border-left-color: var(--gold); }
+.night .expanded-card { padding: 1.4rem 1.5rem; }
+.night .expanded-card-header { border-bottom: 2px solid var(--steel-l); }
+.night .expanded-card-header h2 { font: 700 20px var(--read); }
+.night .form-group label { color: var(--text-secondary); font-weight: 600; }
+.night .form-group input, .night .form-group textarea, .night .form-group select,
+.night .custom-task-input-group input, .night .contact-input-group input {
+    border-radius: 0 !important; background: var(--steel-dd) !important; border: 2px solid var(--steel-l) !important; color: var(--text-primary);
+}
+.night .form-group input:focus, .night .form-group textarea:focus, .night .form-group select:focus, .night .custom-task-input-group input:focus { border-color: var(--cyan) !important; }
+.night .checkbox-label, .night .custom-task-item, .night .contact-input-group, .night .contact-item { border-radius: 0; background: var(--steel-d); border: 1px solid var(--steel-l); }
+.night .checkbox-label input, .night .custom-task-item input { accent-color: var(--gold); }
+.night .contact-item { border-left: 3px solid var(--cyan); }
+
+/* ── modální okna ─────────────────────────────────────────────────── */
+.night .modal { background: rgba(5, 8, 22, 0.72); backdrop-filter: none; }
+.night .modal-content { padding: 1.6rem 1.8rem; }
+.night .modal-header h2 { font: 700 20px var(--read); }
+.night .modal-actions { border-top: 2px solid var(--steel-l); }
+.night #close-danger-btn { background: #b00000; color: #fff; letter-spacing: 1px; box-shadow: inset 0 -4px 0 #5a0000, 0 3px 0 #000; }
+.night #ninja-dismiss-btn { background: var(--gold); color: #2a1a00; box-shadow: inset 0 -4px 0 var(--gold-d), 0 3px 0 #000; }
+.night #login-btn { background: var(--gold); color: #2a1a00; box-shadow: inset 0 -4px 0 var(--gold-d), 0 3px 0 var(--steel-dd); }
+.night .danger-content { background: #160307 !important; box-shadow: inset 0 0 0 3px #5a0d16, 0 0 40px rgba(255,0,0,.35) !important; }
+
+/* ── časová osa ───────────────────────────────────────────────────── */
+.night .timeline-container { padding: 1.8rem; }
+.night .timeline-header h2 { font: 800 22px var(--read); color: var(--gold); text-shadow: 2px 2px 0 #3a2500; }
+.night .year-selector { border-radius: 0; background: var(--steel-dd); border: 2px solid var(--steel-l); }
+.night .year-selector h3 { color: var(--gold); font-family: var(--pixel); }
+.night .tl-block { border-radius: 0; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.12) !important; }
+.night .tl-count { border-radius: 0; }
+.night .tl-project-row { border-radius: 0; background: var(--steel-d); border: 1px solid var(--steel-l); }
+.night .tl-project-row:hover { background: var(--steel-l); }
+.night .chart-container { border-bottom: 3px solid var(--steel-l); }
+
+/* ── portály ──────────────────────────────────────────────────────── */
+.night .portals-section-title { font: 800 22px var(--read); color: var(--gold); text-shadow: 2px 2px 0 #3a2500; }
+.night .portal-card:hover { transform: translateY(-3px); background: var(--steel-l); box-shadow: inset 0 0 0 3px var(--cyan-d), inset 0 0 0 6px var(--steel-d); }
+.night .portal-icon { border-radius: 0; background: var(--steel-dd); border: 2px solid var(--steel-l); }
+.night .portals-divider { background: repeating-linear-gradient(90deg, var(--steel-l) 0 8px, transparent 8px 14px); height: 3px; border-radius: 0; opacity: 1; }
+
+/* ── posuvníky ───────────────────────────────────────────────────── */
+.night * { scrollbar-color: var(--steel-l) transparent; }
+
+/* ── tablet a telefon ─────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+    .night .app-container { height: auto; padding: 12px; }
+    .night header { margin-bottom: 0; }
+    .night .top-nav { display: flex; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+    .night .top-nav::-webkit-scrollbar { display: none; }
+    .night .nav-btn { flex: 0 0 auto; padding: 9px 12px; }
+    /* seznam + detail: karty jako vodorovný pás nahoře, detail pod nimi na celou šířku */
+    .night .list-view { flex-direction: column; }
+    .night .lv-cards-container.split-mode { flex: none; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding: 0 0 6px; }
+    .night .lv-cards-container.split-mode .task-card { flex: 0 0 230px !important; min-width: 0 !important; }
+    .night .lv-detail-panel.visible { width: 100%; overflow: visible; }
+    .night .lv-cards-container:not(.split-mode) .task-card { flex: 1 1 260px !important; }
+    .night .expanded-card-header { flex-wrap: wrap; gap: 0.6rem; }
+    .night .expanded-card-header > div:first-child { flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+    .brand-title { font-size: 19px; }
+    .night h1.brand { gap: 8px; }
+    #user-badge { margin-left: 0 !important; }
+    .night header { padding: 10px 12px 12px; }
+    .night .header-top { margin-bottom: 8px; }
+    .night .top-nav { margin-bottom: 8px !important; }
+    .night .nav-btn { padding: 7px 10px; font-size: 12px; }
+    .night .header-actions { gap: 6px !important; }
+    .night .header-actions > * { flex: 1 1 calc(50% - 6px); justify-content: center; font-size: 12px !important; padding: 7px 8px !important; }
+    .night .header-actions #logout-btn { margin-left: 0; flex: 1 1 100%; padding: 5px 8px !important; }
+    #user-badge { font-size: 12px !important; padding: 4px 8px !important; }
+    .night .title-sign { padding: 18px 18px 16px; }
+    .night .column { flex: 0 0 86%; scroll-snap-align: start; }
+    .night .board { scroll-snap-type: x mandatory; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .night .nav-btn:hover, .night .nav-btn.active, .night .task-card:hover, .night .primary-btn:hover, .night .portal-card:hover { transform: none; }
+}

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Projektový Plánovač</title>
-    <meta name="theme-color" content="#0d1117">
+    <meta name="theme-color" content="#0b1026">
     <link rel="manifest" href="/manifest.json">
     <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -13,19 +13,23 @@
     <meta name="apple-mobile-web-app-title" content="SB projekt">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <script src="/pwa.js" defer></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-    <link rel="stylesheet" href="styles.css?v=10">
+    <link rel="stylesheet" href="styles.css?v=11">
+    <link rel="stylesheet" href="theme-night.css?v=1">
 </head>
-<body>
+<body class="night">
+    <canvas id="scene-bg" aria-hidden="true"></canvas>
     <!-- Auth Overlay (Firebase Login) -->
     <div id="auth-overlay" class="auth-overlay">
+        <div class="title-sign px-frame">
+            <span class="brand-logo big">SB<b>⚡</b>projekt</span>
+            <div class="neon-title">Projekt<br>Manager</div>
+            <div class="neon-sub">plánování projektů · termíny · úřady</div>
+        </div>
         <div class="auth-box">
-            <h2 style="margin-top:0;"><span style="color:var(--brand-blue);">SB</span><span style="color:var(--brand-yellow);">⚡</span><span style="color:var(--text-primary); font-weight:600;">projekt</span></h2>
-            <p style="color:var(--text-secondary); margin-bottom:1.5rem;">Zabezpečený cloudový přístup</p>
             <input type="text" id="login-email" placeholder="Přihlašovací jméno" class="auto-save-input" style="width:100%; margin-bottom:1rem; padding:0.8rem; border-radius:8px;">
             <input type="password" id="login-pass" placeholder="Heslo" class="auto-save-input" style="width:100%; margin-bottom:1rem; padding:0.8rem; border-radius:8px;">
             <button id="login-btn" class="primary-btn" style="width:100%; font-size:1.1rem; padding:0.8rem; justify-content:center;">Přihlásit</button>
@@ -45,7 +49,7 @@
     <div class="app-container">
         <header>
             <div class="header-top">
-                <h1 style="font-weight: 800; font-size: 1.8rem; letter-spacing: -0.5px;"><span style="color: var(--brand-blue);">SB</span><span style="color: var(--brand-yellow);">⚡</span><span style="color: var(--text-primary); font-weight: 600;">projekt</span></h1>
+                <h1 class="brand"><span class="brand-logo">SB<b>⚡</b>projekt</span><span class="brand-title">Projekt Manager</span></h1>
             </div>
             
             <nav class="top-nav" id="top-nav" style="margin-bottom: 2rem;">
@@ -548,6 +552,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=10"></script>
+    <script src="scene-night.js?v=1"></script>
+    <script src="app.js?v=11"></script>
 </body>
 </html>
