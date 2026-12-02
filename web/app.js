@@ -401,15 +401,18 @@ document.addEventListener('DOMContentLoaded', () => {
         
         const months = ['Led', 'Úno', 'Bře', 'Dub', 'Kvě', 'Čvn', 'Čvc', 'Srp', 'Zář', 'Říj', 'Lis', 'Pro'];
         const counts = new Array(12).fill(0);
+        const monthProjects = Array.from({ length: 12 }, () => []);
         
         projects.forEach(p => {
             if(p.deadline && p.status !== 'done' && p.status !== 'archive') {
                 const d = new Date(p.deadline);
                 if(!isNaN(d.getTime()) && d.getFullYear() === currentTimelineYear) {
                     counts[d.getMonth()]++;
+                    monthProjects[d.getMonth()].push(p);
                 }
             }
         });
+        monthProjects.forEach(list => list.sort((a, b) => new Date(a.deadline) - new Date(b.deadline)));
         
         container.innerHTML = '';
 
@@ -434,9 +437,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             let blocksHTML = '';
-            for (let i = 0; i < count; i++) {
-                blocksHTML += `<div class="tl-block" style="background:${fill}; border-color:${borderColor}; box-shadow:0 0 8px ${glow} inset;"></div>`;
-            }
+            // každý čtvereček = jeden projekt; klik ho otevře
+            monthProjects[index].forEach(p => {
+                const label = `${p.title} – ${new Date(p.deadline).toLocaleDateString('cs-CZ')}`;
+                blocksHTML += `<div class="tl-block" role="button" tabindex="0" data-pid="${escapeHtml(p.id)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}" style="background:${fill}; border-color:${borderColor}; box-shadow:0 0 8px ${glow} inset;"></div>`;
+            });
 
             const wrapper = document.createElement('div');
             wrapper.className = 'chart-bar-wrapper';
@@ -562,7 +567,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         : '';
 
                     return `
-                    <div class="tl-project-row">
+                    <div class="tl-project-row" role="button" tabindex="0" data-pid="${escapeHtml(p.id)}" title="Otevřít projekt">
                         <div class="tl-col-name">
                             <span class="tl-status-dot" style="background:${statusColor};" title="${statusLabel}"></span>
                             <span class="tl-project-title">${escapeHtml(p.title)}</span>
@@ -589,6 +594,20 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
     }
+
+    // ---- Časová osa: klik na čtvereček nebo řádek projektu otevře projekt ----
+    function openFromTimeline(e) {
+        const el = e.target.closest('[data-pid]');
+        if (!el) return;
+        if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+        if (e.type === 'keydown') e.preventDefault();
+        const project = projects.find(p => p.id === el.dataset.pid);
+        if (project) openModal(project);
+    }
+    ['chart-container-inner', 'timeline-projects-list'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.addEventListener('click', openFromTimeline); el.addEventListener('keydown', openFromTimeline); }
+    });
 
     // ---- Eventy Oběd Hub ----
     if (lunchHubBtn) {
@@ -807,6 +826,13 @@ document.addEventListener('DOMContentLoaded', () => {
             lbl.innerHTML = `<input type="checkbox" name="phase" value="${phase}"> ${phase}`;
             lbl.querySelector('input').addEventListener('change', updateModalProgress);
             phasesContainer.appendChild(lbl);
+        });
+    }
+
+    // nový termín v okně projektu → Dodatek se vynuluje
+    if (inputDeadline && inputDodatek) {
+        inputDeadline.addEventListener('change', () => {
+            if (currentModalProject && inputDeadline.value !== (currentModalProject.deadline || '')) inputDodatek.value = '';
         });
     }
 
@@ -1446,6 +1472,12 @@ document.addEventListener('DOMContentLoaded', () => {
         // Auto Save Events
         cardWrapper.querySelectorAll('.auto-save-input').forEach(el => {
             el.addEventListener('change', (e) => {
+                // nový termín → Dodatek se vynuluje
+                if (e.target.dataset.field === 'deadline') {
+                    const cur = projects.find(p => p.id === project.id);
+                    const dod = cardWrapper.querySelector('[data-field="dodatek"]');
+                    if (cur && dod && e.target.value !== (cur.deadline || '')) dod.value = '';
+                }
                 lvAutoSave(cardWrapper, project.id);
                 if(e.target.dataset.field === 'status' && currentViewStatus !== 'board') {
                     if(currentViewStatus !== e.target.value) {

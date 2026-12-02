@@ -190,6 +190,8 @@ body.night { background: var(--night); background-image: none; font-family: var(
 .night .tl-count { border-radius: 0; }
 .night .tl-project-row { border-radius: 0; background: var(--steel-d); border: 1px solid var(--steel-l); }
 .night .tl-project-row:hover { background: var(--steel-l); }
+.night .tl-project-row, .night .tl-block[data-pid] { cursor: pointer; }
+.night .tl-project-row:focus-visible, .night .tl-block[data-pid]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .night .chart-container { border-bottom: 3px solid var(--steel-l); }
 
 /* ── portály ──────────────────────────────────────────────────────── */
