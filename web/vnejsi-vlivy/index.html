@@ -4,746 +4,343 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Protokol vnějších vlivů | SB Projekt</title>
-    <meta name="theme-color" content="#0d1117">
-    <link rel="manifest" href="/manifest.json">
-    <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
-    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="SB projekt">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black">
-    <script src="/pwa.js" defer></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0b1026">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<script src="/pwa.js" defer></script>
+<script src="vv-data.js"></script>
+<script src="vv-icons.js"></script>
 <style>
+@font-face { font-family: 'Pixelify Sans'; font-weight: 700; src: url(../fonts/pixelify-sans-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Pixelify Sans'; font-weight: 700; src: url(../fonts/pixelify-sans-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: 'Inter'; font-weight: 400; src: url(../fonts/inter-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 400; src: url(../fonts/inter-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url(../fonts/inter-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url(../fonts/inter-latin-ext-600-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: 'Inter'; font-weight: 700; src: url(../fonts/inter-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 700; src: url(../fonts/inter-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
 :root {
-  --bg: #0f1117;
-  --bg2: #161b27;
-  --bg3: #1e2535;
-  --bg4: #252d40;
-  --border: #2e3a52;
-  --accent: #3b82f6;
-  --accent2: #06b6d4;
-  --accent-glow: rgba(59,130,246,0.15);
-  --text: #e2e8f0;
-  --text2: #94a3b8;
-  --text3: #64748b;
-  --green: #10b981;
-  --yellow: #f59e0b;
-  --red: #ef4444;
-  --radius: 10px;
-  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  color-scheme: dark;
+  --night: #0b1026; --steel: #1c2342; --steel-l: #2b3562; --steel-d: #121731; --steel-dd: #070a1a; --panel: #202850; --rivet: #5a6699;
+  --text: #e8ecff; --muted: #9aa3cf; --gold: #f2c14e; --gold-d: #b8861f; --cyan: #5ad1ff; --cyan-d: #1f6f94;
+  --ok: #46c25a; --warn: #f2a73b; --bad: #ff5a5a;
+  --pixel: 'Pixelify Sans', 'Inter', system-ui, sans-serif; --read: 'Inter', system-ui, sans-serif;
+  --px: polygon(0 6px, 6px 6px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px, 100% calc(100% - 6px),
+        calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px));
 }
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
-a{color:var(--accent);text-decoration:none}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--night); color: var(--text); font: 15px/1.45 var(--read); min-height: 100vh; }
+#scene-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; image-rendering: pixelated; pointer-events: none; }
+.wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 14px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 14px; }
+.panel { background: var(--steel); border: 4px solid var(--steel-dd); box-shadow: inset 0 0 0 3px var(--steel-l), inset 0 0 0 6px var(--steel-d); clip-path: var(--px); padding: 18px 20px; }
+.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.logo { background: #fff6dc; color: #1769b3; font: 800 15px/1 var(--read); padding: 5px 8px; border: 2px solid var(--steel-dd); }
+.logo b { color: var(--gold-d); }
+h1 { font: 800 21px var(--read); color: var(--gold); text-shadow: 2px 0 #3a2500, -2px 0 #3a2500, 0 2px #3a2500, 0 -2px #3a2500, 3px 3px 0 #3a2500; flex: 1; min-width: 200px; }
+.tabs { display: flex; gap: 6px; width: 100%; margin-top: 10px; }
+.tab, .btn, .pm-link { font: 700 14px var(--read); padding: 9px 14px; border: 3px solid var(--steel-dd); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.tab { background: var(--steel-d); color: var(--muted); flex: 1; justify-content: center; }
+.tab[aria-selected="true"] { background: var(--gold); color: #2a1a00; box-shadow: 0 3px 0 var(--steel-dd); }
+.pm-link { background: var(--steel-l); color: var(--text); }
+.btn { background: var(--cyan); color: #04202e; box-shadow: inset 0 -4px 0 var(--cyan-d), 0 3px 0 var(--steel-dd); }
+.btn.gold { background: var(--gold); color: #2a1a00; box-shadow: inset 0 -4px 0 var(--gold-d), 0 3px 0 var(--steel-dd); }
+.btn.ghost { background: var(--steel-l); color: var(--text); box-shadow: inset 0 -4px 0 var(--steel-d), 0 3px 0 var(--steel-dd); }
+.btn.danger { background: #4a1820; color: #ffb3b3; box-shadow: inset 0 -4px 0 #2a0c12, 0 3px 0 var(--steel-dd); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn:focus-visible, .tab:focus-visible, .pm-link:focus-visible, .dev:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+h2 { font: 800 17px var(--read); margin-bottom: 12px; }
+.step { color: var(--gold); margin-right: 6px; }
+.fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+label.f { display: grid; gap: 5px; font: 600 13px var(--read); color: var(--muted); }
+label.f input { font: 600 15px var(--read); padding: 10px 12px; background: var(--steel-dd); color: var(--text); border: 2px solid var(--steel-l); width: 100%; }
+label.f input:focus { outline: none; border-color: var(--cyan); }
+label.f input[aria-invalid="true"] { border-color: var(--bad); }
+.group-title { font: 700 13px var(--read); color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin: 14px 0 8px; }
+.devs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+@media (max-width: 460px) { .devs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .dev .n { font-size: 13px; } }
+.dev { display: flex; flex-direction: column; gap: 8px; padding: 8px; background: var(--panel); border: 2px solid var(--steel-dd); box-shadow: inset 0 0 0 2px var(--steel-l); cursor: pointer; }
+.dev input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--gold); flex: none; }
+.dev-img { width: 100%; aspect-ratio: 64 / 44; image-rendering: pixelated; image-rendering: crisp-edges; display: block; border: 2px solid var(--steel-dd); background: var(--steel-dd); }
+.dev-row { display: flex; gap: 8px; align-items: flex-start; padding: 0 2px 2px; }
+.dev .n { font: 700 14px/1.3 var(--read); }
+.dev .m { font: 600 12px var(--read); color: var(--muted); margin-top: 3px; }
+.dev:has(input:checked) { background: #3a3420; box-shadow: inset 0 0 0 2px var(--gold); }
+.dev:has(input:checked) .dev-img { border-color: var(--gold); }
+.chip { font: 700 11px var(--read); padding: 1px 6px; border: 1px solid currentColor; }
+.chip.n0 { color: var(--ok); } .chip.n1 { color: var(--warn); } .chip.n2 { color: var(--bad); }
+.result { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.result .big { font: 800 20px var(--read); }
+.result .big.n0 { color: var(--ok); } .result .big.n1 { color: var(--warn); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.msg { font: 600 13px var(--read); color: var(--muted); }
+.msg.err { color: #ffb3b3; }
+.archive-list { display: grid; gap: 8px; }
+.arch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; background: var(--panel); border: 2px solid var(--steel-dd); box-shadow: inset 0 0 0 2px var(--steel-l); }
+.arch .t { flex: 1 1 260px; min-width: 0; }
+.arch .t b { display: block; }
+.arch .t span { font: 600 12px var(--read); color: var(--muted); }
+.hidden { display: none !important; }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50; background: var(--gold); color: #2a1a00; font: 700 14px var(--read); padding: 10px 16px; border: 3px solid var(--steel-dd); }
 
-/* LAYOUT */
-.app-header{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;gap:16px;height:60px;position:sticky;top:0;z-index:100}
-.app-header img{height:32px;filter:drop-shadow(0 0 8px rgba(59,130,246,0.3))}
-.app-header h1{font-size:16px;font-weight:600;color:var(--text);flex:1}
-.nav-tabs{display:flex;gap:4px}
-.nav-tab{padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);border:none;background:transparent;transition:all .2s}
-.nav-tab:hover{color:var(--text);background:var(--bg3)}
-.nav-tab.active{color:#fff;background:var(--accent)}
-
-.main{max-width:1100px;margin:0 auto;padding:24px 16px}
-
-/* CARDS */
-.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px}
-.card-title{font-size:15px;font-weight:600;margin-bottom:16px;color:var(--text);display:flex;align-items:center;gap:8px}
-.card-title span{font-size:18px}
-
-/* FORM */
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.form-grid.one{grid-template-columns:1fr}
-.form-grid.three{grid-template-columns:1fr 1fr 1fr}
-.field{display:flex;flex-direction:column;gap:5px}
-.field label{font-size:12px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
-.field input,.field select,.field textarea{background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px 10px;font-size:13px;font-family:inherit;outline:none;transition:border-color .2s}
-.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
-.field textarea{resize:vertical;min-height:64px}
-.field select option{background:var(--bg3)}
-
-/* BTNS */
-.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .2s;font-family:inherit}
-.btn-primary{background:var(--accent);color:#fff}
-.btn-primary:hover{background:#2563eb;box-shadow:0 0 16px rgba(59,130,246,0.4)}
-.btn-secondary{background:var(--bg3);color:var(--text);border:1px solid var(--border)}
-.btn-secondary:hover{background:var(--bg4)}
-.btn-danger{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.3)}
-.btn-danger:hover{background:rgba(239,68,68,0.25)}
-.btn-green{background:var(--green);color:#fff}
-.btn-green:hover{background:#059669}
-.btn-sm{padding:5px 10px;font-size:12px}
-
-/* DEVICE BLOCK */
-.device-block{background:var(--bg3);border:1px solid var(--border);border-radius:8px;margin-bottom:12px;overflow:hidden}
-.device-header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--bg4);border-bottom:1px solid var(--border)}
-.device-num{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.device-header select{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:6px 8px;font-size:13px;font-family:inherit;outline:none}
-.device-header select:focus{border-color:var(--accent)}
-.device-remove{background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;padding:4px;border-radius:4px;transition:color .2s}
-.device-remove:hover{color:var(--red)}
-
-.influence-table{width:100%;border-collapse:collapse;font-size:12px}
-.influence-table th{background:rgba(59,130,246,0.1);color:var(--text2);font-weight:600;padding:6px 8px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
-.influence-table td{padding:4px 8px;border-bottom:1px solid var(--border)}
-.influence-table tr:last-child td{border-bottom:none}
-.influence-table tr:hover td{background:var(--bg4)}
-.inf-code{font-weight:700;color:var(--accent2);font-family:monospace;font-size:13px;width:40px}
-.inf-name{color:var(--text2);font-size:11px}
-.inf-val{width:80px}
-.inf-val input{width:72px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:3px 6px;font-size:12px;text-align:center;outline:none;font-family:inherit}
-.inf-val input:focus{border-color:var(--accent)}
-.inf-val input.is-std{color:var(--text3)}
-.inf-type{font-size:10px;color:var(--text3);width:70px}
-.badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600}
-.badge-std{background:rgba(59,130,246,0.15);color:var(--accent)}
-.badge-var{background:rgba(245,158,11,0.15);color:var(--yellow)}
-.badge-empty{background:rgba(100,116,139,0.15);color:var(--text3)}
-
-/* RATING */
-.rating-row{display:flex;gap:10px;flex-wrap:wrap}
-.rating-btn{flex:1;min-width:140px;padding:12px;border-radius:8px;border:2px solid var(--border);background:var(--bg3);cursor:pointer;text-align:center;transition:all .2s}
-.rating-btn:hover{border-color:var(--accent)}
-.rating-btn.selected-normal{border-color:var(--green);background:rgba(16,185,129,0.1)}
-.rating-btn.selected-nebezpecne{border-color:var(--yellow);background:rgba(245,158,11,0.1)}
-.rating-btn.selected-zvlaste{border-color:var(--red);background:rgba(239,68,68,0.1)}
-.rating-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
-.rating-desc{font-size:10px;color:var(--text3)}
-.rating-normal .rating-label{color:var(--green)}
-.rating-nebezpecne .rating-label{color:var(--yellow)}
-.rating-zvlaste .rating-label{color:var(--red)}
-
-/* ARCHIVE */
-.proto-list{display:flex;flex-direction:column;gap:10px}
-.proto-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px 16px;display:flex;align-items:center;gap:14px;transition:border-color .2s;cursor:pointer}
-.proto-card:hover{border-color:var(--accent)}
-.proto-card-info{flex:1}
-.proto-card-title{font-weight:600;font-size:14px;margin-bottom:3px}
-.proto-card-meta{font-size:11px;color:var(--text3)}
-.proto-card-badge{padding:4px 10px;border-radius:12px;font-size:11px;font-weight:600}
-.badge-normal{background:rgba(16,185,129,0.15);color:var(--green)}
-.badge-danger{background:rgba(245,158,11,0.15);color:var(--yellow)}
-.badge-extreme{background:rgba(239,68,68,0.15);color:var(--red)}
-
-/* EMPTY */
-.empty-state{text-align:center;padding:60px 20px;color:var(--text3)}
-.empty-icon{font-size:48px;margin-bottom:12px;opacity:.4}
-.empty-state p{font-size:14px}
-
-/* TOAST */
-.toast{position:fixed;bottom:24px;right:24px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;color:var(--text);font-size:13px;box-shadow:var(--shadow);display:flex;align-items:center;gap:8px;transform:translateY(80px);opacity:0;transition:all .3s;z-index:999}
-.toast.show{transform:translateY(0);opacity:1}
-.toast.success{border-color:var(--green)}
-.toast.error{border-color:var(--red)}
-
-/* ===== PRINT STYLES ===== */
+/* ── protokol A4 ── */
+.wrap > * { min-width: 0; }
+.print-only { display: none; }
+.paper { background: #fff; color: #111; width: 210mm; min-height: 297mm; margin: 0 auto; padding: 12mm 12mm 14mm; font: 10pt/1.35 Arial, Helvetica, sans-serif; }
+.paper .ph { text-align: center; margin-bottom: 4mm; }
+.paper .ph .t1 { font-size: 15pt; font-weight: 700; letter-spacing: 1px; }
+.paper .ph .t2 { font-size: 11pt; font-weight: 700; }
+.paper table { border-collapse: collapse; width: 100%; }
+.paper .meta td { padding: 1mm 2mm; font-size: 10pt; }
+.paper .meta td:first-child { width: 32mm; font-weight: 700; }
+.paper .dev-t { margin-top: 3mm; page-break-inside: avoid; }
+.paper .dev-t caption { text-align: left; font-size: 9.5pt; padding: 1mm 0; }
+.paper .dev-t th, .paper .dev-t td { border: 1px solid #333; text-align: center; font-size: 7.5pt; padding: .6mm .2mm; }
+.paper .dev-t th:first-child, .paper .dev-t td:first-child { width: 17mm; font-weight: 700; text-align: left; padding-left: 1mm; }
+.paper .txt { margin-top: 4mm; font-size: 9pt; text-align: justify; }
+.paper .notes { margin-top: 3mm; font-size: 7.8pt; color: #222; }
+.paper .notes li { margin: .6mm 0 .6mm 4mm; }
+.paper .rating span { display: inline-block; margin-right: 7mm; font-weight: 700; }
+.paper .rating .off { text-decoration: line-through; color: #888; font-weight: 400; }
+.paper .sig { margin-top: 3mm; }
+.paper .sig td { padding: 1.5mm 2mm; vertical-align: bottom; font-size: 10pt; }
+.paper .sig td:first-child { width: 58mm; font-weight: 700; }
+.paper .sig .line { border-bottom: 1px dotted #333; min-height: 7mm; }
+.paper .sig .desc { font-size: 7.5pt; color: #444; text-align: center; }
+.paper .foot { margin-top: 5mm; font-size: 8pt; color: #333; }
+@media (max-width: 760px) { .fields { grid-template-columns: 1fr; } h1 { font-size: 19px; } }
 @media print {
-  @page { margin: 12mm 15mm; }
-  body { background: #fff; color: #000; font-family: "Times New Roman", Times, serif; font-size: 10pt; line-height: 1.15; }
-  .app-header, .nav-tabs, .no-print, .btn, .device-remove { display: none !important; }
-  .main { max-width: 100%; padding: 0; }
-  .print-view { display: block !important; }
-  .screen-view { display: none !important; }
-  
-  .print-page { width: 100%; background: #fff; color: #000; }
-  
-  /* Header */
-  .print-header { position: relative; text-align: center; margin-bottom: 3mm; }
-  .print-logo { position: absolute; left: 0; top: 0; height: 35px; } 
-  .print-main-title { font-size: 14pt; font-weight: bold; margin-bottom: 2px;}
-  .print-sub-title { font-size: 12pt; font-weight: bold; margin-bottom: 6px; }
-  
-  /* Meta Table */
-  .print-meta-table { width: 100%; border-collapse: collapse; margin-bottom: 2mm; border: 2px solid #000; }
-  .print-meta-table td { padding: 3px 6px; border: 1px solid #000; }
-  .print-meta-table .meta-label { font-weight: bold; width: 15%; border-right: 2px solid #000; }
-  .print-meta-table .meta-value { width: 85%; font-weight: bold; }
-  
-  /* Devices Tables */
-  .print-device-table { width: 100%; border-collapse: collapse; margin-bottom: 3px; border: 2px solid #000; text-align: center; font-size: 8pt; table-layout: fixed; }
-  .print-device-table th, .print-device-table td { border: 1px solid #000; padding: 1px 0; word-wrap: break-word; }
-  
-  /* Widths */
-  .print-device-table td:first-child { width: 14%; font-weight: bold; padding: 2px 4px; text-align: center; }
-  
-  .print-device-table .row-title td { text-align: left; padding-left: 6px; font-weight: bold; font-size: 8pt; }
-  .print-device-table .row-title td:first-child { text-align: center; font-weight: bold; font-family: "Times New Roman", serif;} 
-  
-  .print-device-table .row-header td { font-style: italic; font-weight: normal; }
-  .print-device-table .row-header td:first-child { line-height: 1.1; font-size: 7.5pt; font-style: italic; font-weight: normal;}
-  
-  .print-device-table .row-std td:first-child { font-style: italic; font-weight: normal; font-size: 7.5pt;} 
-  .print-device-table .row-var td:first-child { font-style: italic; font-weight: normal; font-size: 7.5pt;}
-  
-  /* Text paragraphs */
-  .print-text { margin-top: 4mm; text-align: justify; font-size: 10pt; line-height: 1.25; }
-  .print-docs { margin-top: 2mm; display: flex; font-size: 10pt;}
-  .print-docs-lbl { width: 40mm; }
-  .print-docs-val { flex: 1; }
-  
-  /* Rating line */
-  .print-rating { margin-top: 2mm; font-size: 10pt; line-height: 1.4;}
-  .rating-options { font-weight: bold; font-size: 11pt; margin-top: 2px; }
-  .rating-options span { margin: 0 10mm; }
-  .strike { text-decoration: line-through; }
-  
-  /* Signatures */
-  .sig-table { width: 100%; margin-top: 4mm; page-break-inside: avoid; }
-  .sig-table td { vertical-align: bottom; }
-  .sig-title { font-weight: bold; }
-  .sig-box { width: 55mm; text-align: center; padding-left: 5mm; }
-  .sig-name-line { border-bottom: 1px solid #000; width: 100%; display: inline-block; margin-bottom: 2px; font-weight: normal; font-size: 11pt; min-height: 20px;}
-  .sig-desc { font-size: 8pt; color: #000; }
-  
-  .print-note { font-weight: normal; font-size: 10pt; text-align: justify; margin-top: 3mm; line-height: 1.2; }
-  
-  .print-footer-wrap { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 3mm; font-size: 7pt; }
-  .print-footer-text { flex: 1; border-top: 1px solid #000; padding-top: 2px;}
-}
-
-/* Telefon: hlavička na více řádků, formulář do jednoho sloupce, nic nepřetéká do strany */
-@media (max-width: 700px) {
-  .app-header { flex-wrap: wrap; height: auto; padding: 10px 14px; gap: 8px 12px; }
-  .app-header h1 { font-size: 15px; flex: 1 1 140px; min-width: 0; }
-  .nav-tabs { width: 100%; }
-  .nav-tab { flex: 1; padding: 8px 10px; }
-  .form-grid, .form-grid.three { grid-template-columns: 1fr; }
-  .form-grid > *, .device-header > * { min-width: 0; }
-  .device-header select { min-width: 0; width: 100%; }
-  input, select, textarea { max-width: 100%; }
+  @page { size: A4; margin: 0; }
+  body { background: #fff; }
+  #scene-bg, .no-print, .toast { display: none !important; }
+  .wrap { padding: 0; max-width: none; display: block; }
+  .print-only { display: block; }
+  .paper { margin: 0; }
 }
 </style>
 </head>
 <body>
+<canvas id="scene-bg" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header class="panel no-print">
+    <div class="top">
+      <span class="logo">SB<b>⚡</b>projekt</span>
+      <h1>Protokol vnějších vlivů</h1>
+      <a href="/" class="pm-link">← Projekt Manager</a>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-form" aria-selected="true">✏️ Nový protokol</button>
+      <button class="tab" role="tab" id="tab-archive" aria-selected="false">📂 Archiv</button>
+    </div>
+  </header>
 
-<header class="app-header">
-  <img src="sb-logo.png" alt="SB Projekt" id="logo-img">
-  <h1>Protokol o určení vnějších vlivů</h1>
-  <a href="/" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:rgba(88,166,255,0.12);border:1px solid rgba(88,166,255,0.4);border-radius:8px;color:#94a3b8;font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap;transition:background .2s;" onmouseover="this.style.background='rgba(88,166,255,0.22)'" onmouseout="this.style.background='rgba(88,166,255,0.12)'">← Projekt Manager</a>
-  <nav class="nav-tabs">
-    <button class="nav-tab active" onclick="showView('form')" id="tab-form">✏️ Nový protokol</button>
-    <button class="nav-tab" onclick="showView('archive')" id="tab-archive">📂 Archiv</button>
-  </nav>
-</header>
-
-<div id="view-form" class="main screen-view">
-  <!-- META -->
-  <div class="card">
-    <div class="card-title"><span>📋</span> Identifikace stavby</div>
-    <div class="form-grid">
-      <div class="field">
-        <label>Název stavby</label>
-        <input type="text" id="f-nazev" placeholder="např. Rekonstrukce TS 123/456">
-      </div>
-      <div class="field">
-        <label>Číslo stavby / zakázky</label>
-        <input type="text" id="f-cislo" placeholder="např. 2025-001">
-      </div>
-      <div class="field">
-        <label>Místo</label>
-        <input type="text" id="f-misto" placeholder="obec, ulice...">
-      </div>
-      <div class="field">
-        <label>Datum vyhodnocení</label>
-        <input type="date" id="f-datum">
+  <section id="view-form" class="no-print" style="display:grid; gap:14px">
+    <div class="panel">
+      <h2><span class="step">1</span>Projekt a projektant</h2>
+      <div class="fields">
+        <label class="f">Jméno a příjmení projektanta<input id="f-projektant" autocomplete="name" placeholder="např. Vojtěch Kubalík"></label>
+        <label class="f">Název projektu<input id="f-nazev" placeholder="např. Olomouc, ul. Dlouhá, kVN, kNN"></label>
+        <label class="f">Číslo projektu<input id="f-cislo" placeholder="např. IZ-12-8004628"></label>
       </div>
     </div>
-  </div>
-
-  <!-- DEVICES -->
-  <div class="card">
-    <div class="card-title"><span>⚡</span> Zařízení v protokolu</div>
-    <div id="devices-container"></div>
-    <button class="btn btn-secondary" onclick="addDevice()" style="margin-top:8px">
-      ＋ Přidat zařízení
-    </button>
-  </div>
-
-  <!-- RATING -->
-  <div class="card">
-    <div class="card-title"><span>⚠️</span> Celkové zhodnocení</div>
-    <div class="rating-row">
-      <div class="rating-btn rating-normal" onclick="selectRating('NORMÁLNÍ')" id="r-normal">
-        <div class="rating-label">Normální</div>
-        <div class="rating-desc">Prostředí bez zvýšeného nebezpečí</div>
-      </div>
-      <div class="rating-btn rating-nebezpecne" onclick="selectRating('NEBEZPEČNÉ')" id="r-nebezpecne">
-        <div class="rating-label">Nebezpečné</div>
-        <div class="rating-desc">Prostředí s nebezpečím úrazu</div>
-      </div>
-      <div class="rating-btn rating-zvlaste" onclick="selectRating('ZVLÁŠŤ NEBEZPEČNÉ')" id="r-zvlaste">
-        <div class="rating-label">Zvlášť nebezpečné</div>
-        <div class="rating-desc">Prostředí s vysokým rizikem</div>
-      </div>
+    <div class="panel">
+      <h2><span class="step">2</span>Zařízení v projektu</h2>
+      <p class="msg">Zaškrtněte vše, co projekt obsahuje. Typ prostoru, vlivy i zhodnocení se doplní podle PNE 33 0000-2 a PNE 33 0000-1.</p>
+      <div class="group-title">Venkovní prostor a prostor pod přístřeškem (příloha 3)</div>
+      <div class="devs" id="devs-venku"></div>
+      <div class="group-title">Vnitřní prostory (příloha 2)</div>
+      <div class="devs" id="devs-uvnitr"></div>
     </div>
-    <input type="hidden" id="f-rating" value="">
-  </div>
-
-  <!-- PEOPLE & DOCS -->
-  <div class="card">
-    <div class="card-title"><span>👤</span> Osoby a dokumentace</div>
-    <div class="form-grid">
-      <div class="field">
-        <label>Jméno projektanta</label>
-        <input type="text" id="f-projektant" placeholder="Jméno a příjmení">
+    <div class="panel">
+      <h2><span class="step">3</span>Výsledek</h2>
+      <div class="result">
+        <div>Prostor dle PNE 33 0000-1: <span class="big" id="r-rating">–</span></div>
+        <div class="msg" id="r-info">Vyberte alespoň jedno zařízení.</div>
       </div>
-      <div class="field">
-        <label>Zástupce provozovatele</label>
-        <input type="text" id="f-zastupce" placeholder="Jméno a příjmení">
+      <div class="actions" style="margin-top:14px">
+        <button class="btn gold" id="btn-save">💾 Uložit do archivu</button>
+        <button class="btn" id="btn-print">🖨️ Tisk / Uložit PDF</button>
+        <button class="btn ghost hidden" id="btn-download">⬇️ Stáhnout protokol</button>
+        <button class="btn ghost" id="btn-reset">Nový prázdný protokol</button>
       </div>
-      <div class="field one">
-        <label>Použitá dokumentace</label>
-        <textarea id="f-dokumentace" placeholder="Seznam použitých norem, výkresů, podkladů..."></textarea>
-      </div>
-      <div class="field one">
-        <label>Poznámka</label>
-        <textarea id="f-poznamka" placeholder="Volitelná poznámka..."></textarea>
-      </div>
+      <p class="msg" id="form-msg" style="margin-top:8px"></p>
     </div>
-  </div>
+  </section>
 
-  <!-- ACTIONS -->
-  <div class="no-print" style="display:flex;gap:10px;justify-content:flex-end;margin-bottom:32px">
-    <button class="btn btn-secondary" onclick="resetForm()">🗑 Smazat formulář</button>
-    <button class="btn btn-secondary" onclick="previewProtocol()">👁 Náhled / Tisk</button>
-    <button class="btn btn-primary" onclick="saveProtocol()">💾 Uložit protokol</button>
-  </div>
+  <section id="view-archive" class="panel no-print hidden">
+    <h2>Uložené protokoly</h2>
+    <p class="msg" style="margin-bottom:10px">Protokoly jsou uložené v tomto prohlížeči.</p>
+    <div class="archive-list" id="archive-list"></div>
+  </section>
+
+  <!-- protokol: na obrazovce se nezobrazuje, slouží pro tisk a stažení -->
+  <section class="print-only" id="print-area" aria-hidden="true">
+    <div class="paper" id="paper"></div>
+  </section>
 </div>
-
-<!-- ARCHIVE VIEW -->
-<div id="view-archive" class="main" style="display:none">
-  <div class="card">
-    <div class="card-title"><span>📂</span> Uložené protokoly</div>
-    <div id="archive-list"></div>
-  </div>
-</div>
-
-<!-- PRINT VIEW (hidden on screen, shown on print) -->
-<div class="print-view" id="print-area"></div>
-
-<div class="toast" id="toast"></div>
-
+<div class="toast hidden" id="toast" role="status"></div>
+<script src="../scene-night.js"></script>
 <script>
-// ==================== DATABASE ====================
-const INFLUENCE_NAMES = {
-  AA:'Teplota okolí',AB:'Atmosférické podmínky',AC:'Nadmořská výška',AD:'Přítomnost vody',
-  AE:'Přítomnost cizích pevných těles',AF:'Přítomnost korozivních látek',AG:'Mechanické namáhání - vibrace',
-  AH:'Mechanické namáhání - rázy',AK:'Přítomnost rostlinstva/plísní',AL:'Přítomnost živočišné hmoty',
-  AM:'Elektromagnetické, elektrostatické vlivy',AN:'Sluneční záření',AP:'Seizmické vlivy',
-  AQ:'Blesk',AR:'Pohyb vzduchu',AS:'Vítr',AT:'Přítomnost výbušné atmosféry',AU:'Ionizující záření',
-  BA:'Schopnost osob',BB:'Elektrický odpor těla',BC:'Dotyk s potenciálem země',
-  BD:'Podmínky úniku v nebezpečí',BE:'Povaha zpracovaných či skladovaných materiálů',
-  CA:'Konstrukční uspořádání',CB:'Typ budovy'
-};
-const INFLUENCES = ['AA','AB','AC','AD','AE','AF','AG','AH','AK','AL','AM','AN','AP','AQ','AR','AS','AT','AU','BA','BB','BC','BD','BE','CA','CB'];
+(function () {
+  'use strict';
+  const V = window.VV;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const RANK = { 'NORMÁLNÍ': 0, 'NEBEZPEČNÝ': 1, 'ZVLÁŠŤ NEBEZPEČNÝ': 2 };
+  const KEY = 'vv-protokoly-v2';
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const fmtDate = (iso) => iso ? iso.split('-').reverse().map(Number).join('. ') : '';
+  let current = { id: null, datum: today() };
 
-let DEVICES = [];
-
-// Load device DB from JSON
-fetch('device_db.json')
-  .then(r => r.json())
-  .then(data => {
-    DEVICES = data;
-    // Populate all device selects
-    document.querySelectorAll('.device-select').forEach(sel => populateSelect(sel));
-  })
-  .catch(() => {
-    // Fallback: try inline
-    console.warn('Could not load device_db.json');
+  // ── výběr zařízení ──
+  ['venku', 'uvnitr'].forEach((g) => {
+    $('devs-' + g).innerHTML = V.DEVICES.filter((d) => d.group === g).map((d) => `
+      <label class="dev"><canvas class="dev-img" data-id="${d.id}" aria-hidden="true"></canvas>
+        <span class="dev-row"><input type="checkbox" value="${d.id}">
+        <span><span class="n">${esc(d.name)}</span>
+        <span class="m">typ prostoru ${d.space} · <span class="chip n${RANK[d.result]}">${d.result.toLowerCase()}</span></span></span></span>
+      </label>`).join('');
   });
+  if (window.VVIcons) document.querySelectorAll('canvas.dev-img').forEach((cv) => window.VVIcons.draw(cv, cv.dataset.id));
+  const selected = () => [...document.querySelectorAll('.dev input:checked')].map((c) => c.value);
+  const form = () => ({ projektant: $('f-projektant').value.trim(), nazev: $('f-nazev').value.trim(), cislo: $('f-cislo').value.trim(), zarizeni: selected() });
 
-// ==================== STATE ====================
-let currentDevices = [];
-let currentRating = '';
-let editingId = null;
-
-// ==================== INIT ====================
-document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('f-datum').value = new Date().toISOString().slice(0,10);
-  addDevice();
-});
-
-// ==================== VIEWS ====================
-function showView(v) {
-  document.getElementById('view-form').style.display = v==='form' ? '' : 'none';
-  document.getElementById('view-archive').style.display = v==='archive' ? '' : 'none';
-  document.getElementById('tab-form').className = 'nav-tab' + (v==='form' ? ' active' : '');
-  document.getElementById('tab-archive').className = 'nav-tab' + (v==='archive' ? ' active' : '');
-  if (v==='archive') renderArchive();
-}
-
-// ==================== DEVICE MANAGEMENT ====================
-let deviceCounter = 0;
-
-function addDevice() {
-  const id = ++deviceCounter;
-  currentDevices.push({ id, preset: -1, values: {} });
-  renderDevices();
-}
-
-function removeDevice(id) {
-  currentDevices = currentDevices.filter(d => d.id !== id);
-  renderDevices();
-}
-
-function renderDevices() {
-  const cont = document.getElementById('devices-container');
-  cont.innerHTML = '';
-  currentDevices.forEach((dev, idx) => {
-    const block = document.createElement('div');
-    block.className = 'device-block';
-    block.id = 'dev-block-' + dev.id;
-
-    const preset = dev.preset >= 0 ? DEVICES[dev.preset] : null;
-    const rows = INFLUENCES.map(inf => {
-      const stdVal = preset ? (preset.standard[inf] || '') : '';
-      const varVal = preset ? (preset.variable[inf] || '') : '';
-      const userVal = dev.values[inf] !== undefined ? dev.values[inf] : (stdVal || varVal || '');
-      const hasStd = !!stdVal;
-      const hasVar = !!varVal;
-      const isEmpty = !hasStd && !hasVar;
-      const typeLabel = isEmpty ? '<span class="badge badge-empty">–</span>' :
-        (hasStd ? '<span class="badge badge-std">STD</span>' : '') +
-        (hasVar ? ' <span class="badge badge-var">VAR</span>' : '');
-      return `<tr>
-        <td class="inf-code">${inf}</td>
-        <td class="inf-name">${INFLUENCE_NAMES[inf]||inf}</td>
-        <td class="inf-type">${typeLabel}</td>
-        <td class="inf-val"><input type="text" value="${escHtml(userVal)}" 
-          onchange="setInfluenceVal(${dev.id},'${inf}',this.value)"
-          placeholder="–" class="${hasStd&&!dev.values[inf]?'is-std':''}"></td>
-      </tr>`;
-    }).join('');
-
-    block.innerHTML = `
-      <div class="device-header">
-        <div class="device-num">${idx+1}</div>
-        <select class="device-select" onchange="onPresetChange(${dev.id}, this.value)">
-          <option value="-1">-- Vyberte typ zařízení --</option>
-          ${DEVICES.map((d,i) => `<option value="${i}" ${dev.preset===i?'selected':''}>${escHtml(d.name)}</option>`).join('')}
-        </select>
-        <button class="device-remove" onclick="removeDevice(${dev.id})" title="Odebrat">✕</button>
-      </div>
-      ${preset ? `<div style="padding:8px">
-        <table class="influence-table">
-          <thead><tr>
-            <th style="width:44px">Vliv</th>
-            <th>Název vlivu</th>
-            <th style="width:80px">Typ</th>
-            <th style="width:86px">Hodnota</th>
-          </tr></thead>
-          <tbody>${rows}</tbody>
-        </table></div>` : '<div style="padding:16px;text-align:center;color:var(--text3);font-size:12px">Vyberte typ zařízení pro zobrazení vlivů</div>'}
-    `;
-    cont.appendChild(block);
-  });
-}
-
-function onPresetChange(devId, presetIdx) {
-  const dev = currentDevices.find(d => d.id === devId);
-  if (!dev) return;
-  dev.preset = parseInt(presetIdx);
-  dev.values = {}; // reset manual overrides
-  renderDevices();
-}
-
-function setInfluenceVal(devId, inf, val) {
-  const dev = currentDevices.find(d => d.id === devId);
-  if (dev) dev.values[inf] = val;
-}
-
-function populateSelect(sel) {
-  const cur = sel.value;
-  sel.innerHTML = '<option value="-1">-- Vyberte typ zařízení --</option>' +
-    DEVICES.map((d,i) => `<option value="${i}">${escHtml(d.name)}</option>`).join('');
-  sel.value = cur;
-}
-
-// ==================== RATING ====================
-function selectRating(val) {
-  currentRating = val;
-  document.getElementById('f-rating').value = val;
-  document.getElementById('r-normal').className = 'rating-btn rating-normal' + (val==='NORMÁLNÍ'?' selected-normal':'');
-  document.getElementById('r-nebezpecne').className = 'rating-btn rating-nebezpecne' + (val==='NEBEZPEČNÉ'?' selected-nebezpecne':'');
-  document.getElementById('r-zvlaste').className = 'rating-btn rating-zvlaste' + (val==='ZVLÁŠŤ NEBEZPEČNÉ'?' selected-zvlaste':'');
-}
-
-// ==================== SAVE ====================
-function collectForm() {
-  return {
-    id: editingId || Date.now().toString(),
-    savedAt: new Date().toISOString(),
-    nazev: document.getElementById('f-nazev').value.trim(),
-    cislo: document.getElementById('f-cislo').value.trim(),
-    misto: document.getElementById('f-misto').value.trim(),
-    datum: document.getElementById('f-datum').value,
-    projektant: document.getElementById('f-projektant').value.trim(),
-    zastupce: document.getElementById('f-zastupce').value.trim(),
-    dokumentace: document.getElementById('f-dokumentace').value.trim(),
-    poznamka: document.getElementById('f-poznamka').value.trim(),
-    rating: currentRating,
-    devices: currentDevices.map(dev => {
-      const preset = dev.preset >= 0 ? DEVICES[dev.preset] : null;
-      const influences = {};
-      INFLUENCES.forEach(inf => {
-        const stdVal = preset ? (preset.standard[inf]||'') : '';
-        const varVal = preset ? (preset.variable[inf]||'') : '';
-        influences[inf] = dev.values[inf] !== undefined ? dev.values[inf] : (stdVal||varVal||'');
-      });
-      return {
-        presetIdx: dev.preset,
-        presetName: preset ? preset.name : '(neurčeno)',
-        influences
-      };
-    })
-  };
-}
-
-function saveProtocol() {
-  const data = collectForm();
-  if (!data.nazev) { toast('Vyplňte název stavby', 'error'); return; }
-  if (!data.rating) { toast('Vyberte celkové zhodnocení', 'error'); return; }
-  const stored = JSON.parse(localStorage.getItem('vv-protocols') || '[]');
-  const idx = stored.findIndex(p => p.id === data.id);
-  if (idx >= 0) stored[idx] = data; else stored.unshift(data);
-  localStorage.setItem('vv-protocols', JSON.stringify(stored));
-  editingId = data.id;
-  toast('Protokol uložen ✓', 'success');
-}
-
-// ==================== ARCHIVE ====================
-function renderArchive() {
-  const stored = JSON.parse(localStorage.getItem('vv-protocols') || '[]');
-  const cont = document.getElementById('archive-list');
-  if (!stored.length) {
-    cont.innerHTML = '<div class="empty-state"><div class="empty-icon">📄</div><p>Žádné uložené protokoly</p></div>';
-    return;
+  // ── protokol ──
+  function protocolHTML(data) {
+    const ev = V.evaluate(data.zarizeni);
+    const head = '<tr><th>Označení prostředí a vlivu</th>' + V.INFLUENCES.map((k) => `<th>${k}</th>`).join('') + '</tr>';
+    const tables = ev.items.map((it) => `
+      <table class="dev-t">
+        <caption><b>Druh zařízení:</b> ${esc(it.device.name)}, typ prostoru „${it.device.space}“ (${esc(it.spaceName)})</caption>
+        <thead>${head}</thead>
+        <tbody>
+          <tr><td>Standardní</td>${V.INFLUENCES.map((k) => `<td>${esc(it.std[k])}</td>`).join('')}</tr>
+          <tr><td>Variabilní</td>${V.INFLUENCES.map((k) => `<td>${esc(it.vari[k])}</td>`).join('')}</tr>
+        </tbody>
+      </table>`).join('') || '<p class="txt"><i>Zatím nebylo vybráno žádné zařízení.</i></p>';
+    const r = ev.rating;
+    const rs = (name) => `<span class="${r && r !== name ? 'off' : ''}">${name}</span>`;
+    return `
+      <div class="ph"><div class="t1">PROTOKOL</div><div class="t2">o určení vnějších vlivů dle PNE 33 0000-2</div></div>
+      <table class="meta">
+        <tr><td>Název stavby:</td><td>${esc(data.nazev)}</td></tr>
+        <tr><td>Číslo stavby:</td><td>${esc(data.cislo)}</td></tr>
+      </table>
+      ${tables}
+      <p class="txt">Standardní vnější vlivy jsou stanoveny dle tabulky 6, variabilní vnější vlivy dle tabulky 7 PNE 33 0000-2 (u variabilních vlivů je uveden rozsah tříd, které se v daném prostoru mohou vyskytovat). V konkrétních případech, kdy je v zařízení zjištěna odchylka od standardu vnějších vlivů dle PNE 33 0000-2 čl. 4.1 a čl. 4.2, musí být provedeno jeho samostatné vyhodnocení a následné určení prostoru. Variabilní vlivy musí být rovněž upraveny podle skutečnosti.</p>
+      ${ev.notes.length ? `<div class="notes"><b>Poznámky dle PNE 33 0000-2:</b><ul>${ev.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
+      <p class="txt"><b>Použitá dokumentace:</b> ${esc(V.DOCS)}</p>
+      <div class="txt rating"><b>Celkové zhodnocení:</b><br>Na základě uvedených podkladů a posouzení příslušného elektrického zařízení (objektu) je prostor definován dle PNE 33 0000-1 (čl. 2.1.1 – posuzuje se podle nejnebezpečnějšího vnějšího vlivu) jako:<br>
+        <span style="display:inline-block;margin-top:1.5mm">${rs('NORMÁLNÍ')}${rs('NEBEZPEČNÝ')}${rs('ZVLÁŠŤ NEBEZPEČNÝ')}</span> <span style="font-size:8pt">(nehodící škrtnuto)</span></div>
+      <p class="txt"><b>Vyhodnocení bylo provedeno dne:</b> ${fmtDate(data.datum)}</p>
+      <p class="txt"><b>Vyhodnocení vnějších vlivů vypracovali:</b></p>
+      <table class="sig">
+        <tr><td>Projektant:</td><td><div class="line">${esc(data.projektant)}</div><div class="desc">(jméno příjmení – podpis)</div></td></tr>
+        <tr><td>Zástupce provozovatele zařízení:</td><td><div class="line"></div><div class="desc">(jméno příjmení – podpis)</div></td></tr>
+      </table>
+      <p class="foot">Poznámka: Definování a zařazení energetických zařízení do prostoru „NEBEZPEČNÝ“ neomezuje či jinak nesnižuje bezpečnost elektrického zařízení, které je standardně do těchto prostor uvažované a výrobcem k tomu uzpůsobené. Protokol o určení vnějších vlivů u projektovaných zařízení vypracovává projektant ve spolupráci s budoucím provozovatelem příslušného zařízení (PNE 33 0000-2, kap. 6).</p>`;
   }
-  cont.innerHTML = '<div class="proto-list">' + stored.map(p => {
-    const badgeCls = p.rating==='NORMÁLNÍ'?'badge-normal':p.rating==='NEBEZPEČNÉ'?'badge-danger':'badge-extreme';
-    const devCount = p.devices ? p.devices.length : 0;
-    const date = p.datum || p.savedAt?.slice(0,10) || '';
-    return `<div class="proto-card" onclick="openProtocol('${p.id}')">
-      <div class="proto-card-info">
-        <div class="proto-card-title">${escHtml(p.nazev||'(bez názvu)')} <span style="color:var(--text3);font-weight:400;font-size:12px">${escHtml(p.cislo||'')}</span></div>
-        <div class="proto-card-meta">${date} · ${devCount} zařízení · ${escHtml(p.misto||'')}</div>
-      </div>
-      <span class="proto-card-badge ${badgeCls}">${escHtml(p.rating||'–')}</span>
-      <button class="btn btn-secondary btn-sm no-print" onclick="event.stopPropagation();printProtocol('${p.id}')">🖨 Tisk</button>
-      <button class="btn btn-danger btn-sm no-print" onclick="event.stopPropagation();deleteProtocol('${p.id}')">🗑</button>
-    </div>`;
-  }).join('') + '</div>';
-}
 
-function openProtocol(id) {
-  const stored = JSON.parse(localStorage.getItem('vv-protocols') || '[]');
-  const p = stored.find(x => x.id === id);
-  if (!p) return;
-  loadProtocolIntoForm(p);
-  showView('form');
-}
+  function refresh() {
+    const data = Object.assign({}, current, form());
+    $('paper').innerHTML = protocolHTML(data);
+    const ev = V.evaluate(data.zarizeni);
+    const el = $('r-rating');
+    el.textContent = ev.rating || '–';
+    el.className = 'big' + (ev.rating ? ' n' + RANK[ev.rating] : '');
+    $('r-info').textContent = data.zarizeni.length
+      ? `${data.zarizeni.length} ${data.zarizeni.length === 1 ? 'zařízení' : data.zarizeni.length < 5 ? 'zařízení' : 'zařízení'} · rozhoduje nejnebezpečnější z nich`
+      : 'Vyberte alespoň jedno zařízení.';
+  }
+  document.addEventListener('input', (e) => { if (e.target.closest('#view-form')) { $('form-msg').textContent = ''; e.target.removeAttribute('aria-invalid'); refresh(); } });
 
-function loadProtocolIntoForm(p) {
-  editingId = p.id;
-  document.getElementById('f-nazev').value = p.nazev||'';
-  document.getElementById('f-cislo').value = p.cislo||'';
-  document.getElementById('f-misto').value = p.misto||'';
-  document.getElementById('f-datum').value = p.datum||'';
-  document.getElementById('f-projektant').value = p.projektant||'';
-  document.getElementById('f-zastupce').value = p.zastupce||'';
-  document.getElementById('f-dokumentace').value = p.dokumentace||'';
-  document.getElementById('f-poznamka').value = p.poznamka||'';
-  if (p.rating) selectRating(p.rating);
-  currentDevices = [];
-  deviceCounter = 0;
-  (p.devices||[]).forEach(pd => {
-    const id = ++deviceCounter;
-    const values = pd.influences || {};
-    currentDevices.push({ id, preset: pd.presetIdx !== undefined ? pd.presetIdx : -1, values });
-  });
-  renderDevices();
-}
-
-function deleteProtocol(id) {
-  if (!confirm('Smazat tento protokol?')) return;
-  let stored = JSON.parse(localStorage.getItem('vv-protocols') || '[]');
-  stored = stored.filter(p => p.id !== id);
-  localStorage.setItem('vv-protocols', JSON.stringify(stored));
-  renderArchive();
-}
-
-// ==================== PRINT ====================
-function previewProtocol() {
-  const data = collectForm();
-  buildPrintArea(data);
-  window.print();
-}
-
-function printProtocol(id) {
-  const stored = JSON.parse(localStorage.getItem('vv-protocols') || '[]');
-  const p = stored.find(x => x.id === id);
-  if (!p) return;
-  buildPrintArea(p);
-  window.print();
-}
-
-function buildPrintArea(data) {
-  const cols = ["AA","AB","AC","AD","AE","AF","AG","AH","AK","AL","AM","AN","AP","AQ","AR","AS","AT","AU","BA","BB","BC","BD","BE","CA","CB"];
-  
-  let devicesHtml = '';
-  // Vykreslíme pevně 6 tabulek za sebou
-  for(let i=0; i<6; i++) {
-    const dev = (data.devices && i < data.devices.length) ? data.devices[i] : null;
-    const isUsed = dev && dev.presetIdx >= 0;
-    const name = dev ? (dev.presetName || '') : '';
-    
-    // Header Row
-    let headerRow = '<td><i>Označení<br>prostředí a<br>vlivu</i></td>';
-    cols.forEach(c => { headerRow += `<td>${c}</td>`; });
-    
-    // Standard Row
-    let stdRow = '<td><i>Standardní</i></td>';
-    // Variable Row
-    let varRow = '<td><i>Variabilní</i></td>';
-    
-    cols.forEach(c => {
-      let uVal = dev ? ((dev.influences||{})[c] || '') : '';
-      let stdBase = isUsed && DEVICES[dev.presetIdx].standard ? (DEVICES[dev.presetIdx].standard[c] || '') : '';
-      let varBase = isUsed && DEVICES[dev.presetIdx].variable ? (DEVICES[dev.presetIdx].variable[c] || '') : '';
-      
-      let sVal = stdBase ? uVal : '';
-      let vVal = (varBase || (!stdBase && uVal)) ? uVal : '';
-      
-      stdRow += `<td>${escHtml(sVal)}</td>`;
-      varRow += `<td>${escHtml(vVal)}</td>`;
+  function validate() {
+    const d = form(); const missing = [];
+    [['f-projektant', d.projektant, 'jméno projektanta'], ['f-nazev', d.nazev, 'název projektu'], ['f-cislo', d.cislo, 'číslo projektu']].forEach(([id, v, n]) => {
+      if (!v) { missing.push(n); $(id).setAttribute('aria-invalid', 'true'); }
     });
-    
-    devicesHtml += `
-    <table class="print-device-table">
-      <tr class="row-title">
-        <td>Druh zařízení:</td>
-        <td colspan="25">${escHtml(name)}</td>
-      </tr>
-      <tr class="row-header">${headerRow}</tr>
-      <tr class="row-std">${stdRow}</tr>
-      <tr class="row-var">${varRow}</tr>
-    </table>
-    `;
+    if (!d.zarizeni.length) missing.push('alespoň jedno zařízení');
+    const m = $('form-msg');
+    if (missing.length) { m.textContent = 'Doplňte: ' + missing.join(', ') + '.'; m.className = 'msg err'; return null; }
+    m.className = 'msg'; return d;
   }
-  
-  const r = data.rating || '';
-  const st = (val) => r === val ? '' : 'strike';
-  
-  const datStr = data.datum ? data.datum.split('-').reverse().join('.') : '';
 
-  document.getElementById('print-area').innerHTML = `
-    <div class="print-page">
-      <div class="print-header">
-        <img src="sb-logo.png" class="print-logo" alt="SB Projekt">
-        <div class="print-main-title">PROTOKOL</div>
-        <div class="print-sub-title">o určení vnějších vlivů dle PNE 33 0000-2</div>
-      </div>
-      
-      <table class="print-meta-table">
-        <tr><td class="meta-label">Název stavby:</td><td class="meta-value">${escHtml(data.nazev||'')}</td></tr>
-        <tr><td class="meta-label">Číslo stavby:</td><td class="meta-value">${escHtml(data.cislo||'')}</td></tr>
-      </table>
+  // ── archiv (v prohlížeči) ──
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const store = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
+  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('hidden'), 2600); }
 
-      ${devicesHtml}
-
-      <div class="print-text">
-        V konkrétních případech, kdy je v zařízení zjištěna odchylka od standardu vnějších vlivů dle PNE 33 0000-2 čl. 4.1. a čl. 4.2., 
-        musí být provedeno jeho samostatné vyhodnocení a následné určení prostoru. Variabilní vlivy musí být rovněž upraveny podle 
-        skutečnosti.
-      </div>
-      
-      <div class="print-docs">
-        <div class="print-docs-lbl">Použitá dokumentace:</div>
-        <div class="print-docs-val">${escHtml(data.dokumentace||'')}</div>
-      </div>
-      
-      <div class="print-rating">
-        <div><b>Celkové zhodnocení:</b><br>
-        Na základě uvedených podkladů a posouzení příslušného elektrického zařízení (objektu) je prostor definován dle PNE 33 0000-1 jako:</div>
-        <div class="rating-options">
-          <span class="${st('NORMÁLNÍ')}">NORMÁLNÍ</span>
-          <span class="${st('NEBEZPEČNÉ')}">NEBEZPEČNÝ</span>
-          <span class="${st('ZVLÁŠŤ NEBEZPEČNÉ')}">ZVLÁŠŤ NEBEZPEČNÝ</span>
-          <span style="font-weight:normal; font-size:8pt; margin-left:1mm">(nehodící škrtnuto)</span>
-        </div>
-      </div>
-      
-      <div style="margin-top: 3mm; font-size: 10pt;">
-        <b>Vyhodnocení bylo provedeno dne:</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ${datStr}
-      </div>
-      <div style="margin-top: 2mm; font-size: 10pt;">
-        <b>Vyhodnocení vnějších vlivů vypracovali:</b>
-      </div>
-
-      <table class="sig-table">
-        <tr>
-          <td class="sig-title">Projektant:</td>
-          <td class="sig-box">
-             <div class="sig-name-line">${escHtml(data.projektant||'')}</div>
-             <div class="sig-desc">(jméno příjmení - podpis)</div>
-          </td>
-        </tr>
-      </table>
-      
-      <table class="sig-table">
-        <tr>
-          <td class="sig-title">Zástupce provozovatele zařízení:</td>
-          <td class="sig-box">
-             <div class="sig-name-line">${escHtml(data.zástupce||'')}</div>
-             <div class="sig-desc">(jméno příjmení - podpis)</div>
-          </td>
-        </tr>
-      </table>
-      
-      <div class="print-note">
-        <b>Poznámka:</b> Definování a zařazení energetických zařízení do prostoru „NEBEZPEČNÝ“, neomezuje či jinak nesnižuje 
-        bezpečnost elektrického zařízení, které je standardně do těchto prostor uvažované a výrobcem k tomu uzpůsobené.
-      </div>
-      
-      <div class="print-footer-wrap">
-        <div class="print-footer-text">Protokol o určení vnějších vlivů u projektovaných zařízení vypracovává projektant ve spolupráci s budoucím provozovatelem příslušného zařízení.</div>
-        <div style="width: 20mm;"></div>
-      </div>
-      <div class="print-footer-number">01/2017_J13682</div>
-    </div>`;
-}
-// ==================== RESET ====================
-function resetForm() {
-  if (!confirm('Smazat obsah formuláře?')) return;
-  editingId = null;
-  currentDevices = [];
-  deviceCounter = 0;
-  currentRating = '';
-  selectRating('');
-  ['f-nazev','f-cislo','f-misto','f-projektant','f-zastupce','f-dokumentace','f-poznamka'].forEach(id => {
-    document.getElementById(id).value = '';
+  $('btn-save').addEventListener('click', () => {
+    const d = validate(); if (!d) return;
+    const list = load();
+    const rec = Object.assign({}, current, d, { rating: V.evaluate(d.zarizeni).rating, ulozeno: new Date().toISOString() });
+    if (!rec.id) rec.id = 'vv_' + Date.now();
+    current.id = rec.id;
+    const i = list.findIndex((p) => p.id === rec.id);
+    if (i >= 0) list[i] = rec; else list.unshift(rec);
+    toast(store(list) ? 'Protokol uložen do archivu' : 'Uložení se nepodařilo – prohlížeč nepovoluje ukládání');
+    renderArchive();
   });
-  document.getElementById('f-datum').value = new Date().toISOString().slice(0,10);
-  addDevice();
-}
+  $('btn-print').addEventListener('click', () => { if (validate()) window.print(); });
+  $('btn-reset').addEventListener('click', () => {
+    current = { id: null, datum: today() };
+    ['f-projektant', 'f-nazev', 'f-cislo'].forEach((id) => { $(id).value = ''; $(id).removeAttribute('aria-invalid'); });
+    document.querySelectorAll('.dev input').forEach((c) => { c.checked = false; });
+    $('form-msg').textContent = ''; refresh();
+  });
 
-// ==================== UTILS ====================
-function escHtml(s) {
-  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
+  function openRec(p) {
+    current = { id: p.id, datum: p.datum || today() };
+    $('f-projektant').value = p.projektant || ''; $('f-nazev').value = p.nazev || ''; $('f-cislo').value = p.cislo || '';
+    document.querySelectorAll('.dev input').forEach((c) => { c.checked = (p.zarizeni || []).includes(c.value); });
+    showView('form'); refresh();
+  }
+  function renderArchive() {
+    const list = load(); const box = $('archive-list');
+    if (!list.length) { box.innerHTML = '<p class="msg">Zatím žádné uložené protokoly.</p>'; return; }
+    box.innerHTML = list.map((p) => `
+      <div class="arch" data-id="${esc(p.id)}">
+        <div class="t"><b>${esc(p.nazev)}</b><span>${esc(p.cislo)} · ${fmtDate(p.datum)} · ${esc(p.projektant)} · ${(p.zarizeni || []).length} zař. · ${esc((p.rating || '').toLowerCase())}</span></div>
+        <button class="btn ghost" data-act="open">Otevřít</button>
+        <button class="btn danger" data-act="del">Smazat</button>
+      </div>`).join('');
+  }
+  $('archive-list').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-act]'); if (!b) return;
+    const id = b.closest('.arch').dataset.id; const list = load(); const p = list.find((x) => x.id === id);
+    if (b.dataset.act === 'open' && p) openRec(p);
+    if (b.dataset.act === 'del') {
+      if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Opravdu smazat?'; return; }
+      store(list.filter((x) => x.id !== id)); renderArchive(); toast('Protokol smazán');
+    }
+  });
 
-function toast(msg, type='success') {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.className = 'toast show ' + type;
-  setTimeout(() => { el.className = 'toast'; }, 3000);
-}
+  function showView(v) {
+    $('view-form').classList.toggle('hidden', v !== 'form');
+    $('view-archive').classList.toggle('hidden', v !== 'archive');
+    $('tab-form').setAttribute('aria-selected', v === 'form');
+    $('tab-archive').setAttribute('aria-selected', v === 'archive');
+    if (v === 'archive') renderArchive();
+  }
+  $('tab-form').addEventListener('click', () => showView('form'));
+  $('tab-archive').addEventListener('click', () => showView('archive'));
 
-// Logo fallback
-document.getElementById('logo-img').onerror = function() { this.style.display='none'; };
+  // ── stažení protokolu (na claude.ai, kde tisk z rámečku nejde) ──
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('downloads').then((dl) => {
+      if (!dl) return;
+      const b = $('btn-download'); b.classList.remove('hidden');
+      b.addEventListener('click', async () => {
+        const d = validate(); if (!d) return;
+        const css = [...document.querySelectorAll('style')].map((s) => s.textContent).join('\n');
+        const html = `<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><title>Protokol vnějších vlivů – ${esc(d.nazev)}</title><style>${css}\nbody{background:#fff}</style></head><body><div class="paper">${protocolHTML(Object.assign({}, current, d))}</div><script>window.onload=function(){window.print()}<\/script></body></html>`;
+        try { await dl.save({ filename: 'Protokol-vnejsi-vlivy-' + (d.cislo || 'projekt').replace(/[^\w.-]+/g, '_') + '.html', data: new Blob([html], { type: 'text/html' }) }); toast('Protokol stažen – otevřete ho a vytiskněte do PDF'); }
+        catch (e) { toast('Stažení bylo zrušeno nebo se nepodařilo'); }
+      });
+    }).catch(() => {});
+  }
+
+  refresh();
+})();
 </script>
 </body>
 </html>

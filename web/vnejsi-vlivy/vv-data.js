@@ -1,0 +1,152 @@
+/*
+ * vv-data.js – data a výpočet protokolu o určení vnějších vlivů
+ * Zdroj: PNE 33 0000-2 ed.6 vč. změny Z1 (tabulky 6 a 7, přílohy 2 a 3, kap. 7)
+ *        PNE 33 0000-1 ed.7 vč. opravy 1 (čl. 2.1.1 – členění prostorů)
+ * Hodnoty jsou přepsané z norem 1:1 (u AM ponechán zápis normy, např. „2-8“).
+ * Uživatel volí jen zařízení; vše ostatní se určí odsud.
+ */
+(function (root) {
+  'use strict';
+
+  const INFLUENCES = ['AA', 'AB', 'AC', 'AD', 'AE', 'AF', 'AG', 'AH', 'AK', 'AL', 'AM', 'AN', 'AP', 'AQ', 'AR', 'AS', 'AT', 'AU', 'BA', 'BB', 'BC', 'BD', 'BE', 'CA', 'CB'];
+
+  const NAMES = {
+    AA: 'Teplota okolí', AB: 'Atmosférické podmínky', AC: 'Nadmořská výška', AD: 'Výskyt vody', AE: 'Cizí pevná tělesa',
+    AF: 'Korozivní a znečišťující látky', AG: 'Mechanické namáhání – rázy', AH: 'Vibrace', AK: 'Rostlinstvo a plísně',
+    AL: 'Živočichové', AM: 'Elektromagnetická, elektrostatická a ionizující působení', AN: 'Sluneční záření', AP: 'Seismické účinky',
+    AQ: 'Bouřková činnost', AR: 'Pohyb vzduchu', AS: 'Vítr', AT: 'Sněhová pokrývka', AU: 'Námraza',
+    BA: 'Schopnost osob', BB: 'Elektrický odpor lidského těla', BC: 'Dotyk osob s potenciálem země',
+    BD: 'Podmínky úniku v případě nebezpečí', BE: 'Povaha zpracovávaných nebo skladovaných látek',
+    CA: 'Stavební materiály', CB: 'Konstrukce budovy'
+  };
+
+  // Typy prostoru (PNE 33 0000-2, kap. 7)
+  const SPACES = {
+    I: 'vnitřní prostor – plně klimatizovaná místa',
+    II: 'vnitřní prostor s trvalou regulací teploty',
+    III: 'vnitřní prostor s možností regulace teploty',
+    IV: 'vnitřní prostor bez regulace teploty',
+    V: 'pod přístřeškem',
+    VI: 'prostor přímo vystavený působení venkovního klimatu'
+  };
+
+  // Tabulka 6 – standardní vnější vlivy. 'V' = variabilní (viz tab. 7), '-' = nevyhodnocuje se.
+  // Pořadí hodnot odpovídá INFLUENCES.
+  const T6 = {
+    I:   ['5', '5', '1', '1', '1', '1', '1', '1', '1', '1', '2-1', '1', '1', '1', '1', '-', '-', '-', '5', '1', '2', '1', '1', '1', '1'],
+    II:  ['5', '5', '1', '1', '1', '1', 'V', 'V', '1', '1', '2-8', '2', '1', 'V', '1', '-', '-', '-', '5', '1', '2', '1', '1', '1', '1'],
+    III: ['5', '5', '1', '2', '1', '1', 'V', 'V', '1', '1', '2-8', '2', '1', 'V', '1', '-', '-', '-', '5', '2', '3', '1', '1', '1', '1'],
+    IV:  ['4', '4', '1', '2', '1', '1', 'V', 'V', '1', '1', '2-8', '2', '1', 'V', '1', '-', '-', '-', '5', '2', '3', '1', '1', '1', '1'],
+    // AR ve venkovním prostoru a pod přístřeškem se nevyhodnocuje – obsažen ve vlivu AS (čl. 6.1)
+    V:   ['8', '8', '1', '3', 'V', 'V', 'V', 'V', 'V', 'V', 'V', '3', '1', 'V', '-', 'V', 'V', 'V', '5', '2', '3', '1', '1', '1', '1'],
+    VI:  ['8', '8', '1', '4', 'V', 'V', 'V', 'V', 'V', 'V', 'V', '3', '1', 'V', '-', 'V', 'V', 'V', '5', '2', '3', '1', '1', '1', '1']
+  };
+
+  // Tabulka 7 – variabilní vnější vlivy (rozsahy tříd)
+  const T7 = {
+    II:  { AG: '1–2', AH: '1–2', AQ: '1–2' },
+    III: { AG: '1–2', AH: '1–2', AQ: '1–2' },
+    IV:  { AG: '1–2', AH: '1–2', AQ: '1–2' },
+    V:   { AE: '2–6', AF: '1–3', AG: '1–2', AH: '1–2', AK: '1–2', AL: '2', AM: '2-31', AQ: '3', AS: '1–3', AT: '1–3', AU: '1–4' },
+    VI:  { AE: '2–6', AF: '1–3', AG: '1–2', AH: '1–2', AK: '1–2', AL: '2', AM: '2-31', AQ: '3', AS: '1–3', AT: '1–3', AU: '1–4' }
+  };
+
+  // Poznámky k tabulkám 6 a 7, které se do protokolu vypíšou podle zvolených prostorů
+  const NOTES = {
+    AB_V: 'Prostor V je třeba řešit tak, aby jeho střecha při slunečných dnech nezvyšovala teplotu přes 40 °C pod přístřeškem. Potom lze navrhnout elektrické zařízení pro třídu AB8 nebo pro složení tříd AB3 s AB5; kde to nejde technickými opatřeními docílit, uvažuje se třída AB7 (tab. 6, pozn. 3).',
+    AD_34: 'V prostorech III a IV se připouští možnost občasné kondenzace vodních par (tab. 6, pozn. 4).',
+    AN_24: 'Pro prostor II až IV je stanovena třída AN2 s ohledem na možnost prostor s okny; v prostorách bez oken (např. transformovny vn/nn ve sklepních prostorách) postačuje třída AN1 (tab. 6, pozn. 6).',
+    BA: 'S ohledem na energetické provozy se předpokládá přístup osob s odbornou způsobilostí – třída BA5 (připouští se i BA4 – osoby poučené, za dodržení podmínek jejich bezpečnosti). Ochranu neživých částí, ke kterým se mohou na veřejných prostranstvích přiblížit a dotýkat osoby-laici (BA1), je třeba řešit (tab. 6, pozn. 8).',
+    BC: 'Třída vlivu BC3 je přípustná pro obsluhu zařízení osobami se schopností BA5 (tab. 6, pozn. 9).',
+    BE: 'Pro prostor rozvodných zařízení je požadováno provedení odpovídající třídě BE1; prostor se stanovištěm olejových transformátorů, tlumivek a vypínačů odpovídá třídě BE2 (tab. 6, pozn. 10).',
+    AF_VVI: 'Pro energetická zařízení provést opatření tak, aby prostor nebyl ve třídě AF4, protože je potom definován jako zvlášť nebezpečný (tab. 7, pozn. 3).',
+    AGAH: 'V případě, že vlivy AG a AH jsou oba ve třídě 1, je prostor normální (tab. 7, pozn. 4).',
+    AQ_24: 'Třída AQ1 až AQ2 platí u zařízení, která nejsou napájena z venkovního vedení (tab. 7, pozn. 5).',
+    AR: 'Vliv AR (pohyb vzduchu) se v prostorách venkovních a pod přístřeškem nevyhodnocuje – je obsažen ve vlivu AS (vítr), čl. 6.1. Vlivy AS, AT a AU se ve vnitřních prostorách nevyskytují.'
+  };
+
+  // Druhy zařízení – PNE 33 0000-2, příloha 2 (vnitřní) a příloha 3 (venkovní a pod přístřeškem)
+  // result: zařazení prostoru dle PNE 33 0000-1; overrides: odchylka od standardu uvedená v příloze
+  const DEVICES = [
+    // ── příloha 3 ──
+    { id: 'kab-zem', group: 'venku', name: 'Kabelové vedení v zemi', space: 'VI', result: 'NEBEZPEČNÝ',
+      notes: ['Kabelové vedení v zemi je zařazeno do typu prostoru VI, protože je vystaveno s určitým časovým zpožděním a věcným omezením působení vlivu AB8 (příloha 3, pozn. 2).'] },
+    { id: 'kab-skrine', group: 'venku', name: 'Kabelové vedení – kabelové skříně', space: 'V', result: 'NEBEZPEČNÝ' },
+    { id: 'kab-zaves', group: 'venku', name: 'Kabelové vedení závěsné – izolované vodiče ve vzduchu', space: 'VI', result: 'NEBEZPEČNÝ' },
+    { id: 'venk-vedeni', group: 'venku', name: 'Venkovní vedení zvn, vvn, vn a nn', space: 'VI', result: 'NEBEZPEČNÝ' },
+    { id: 'ts-stozar', group: 'venku', name: 'TS vn/nn stožárová', space: 'VI', result: 'NEBEZPEČNÝ' },
+    { id: 'ts-blok', group: 'venku', name: 'TS vn/nn bloková', space: 'VI', result: 'NEBEZPEČNÝ',
+      notes: ['Blokové TS vn/nn jsou zařazeny do typu prostoru VI jako celek. Jejich výrobce odpovídá za provedení vnitřního elektrického zařízení vn i nn dle podmínek pro prostor typu IV (příloha 3, pozn. 3).'] },
+    { id: 'venk-rozvodna', group: 'venku', name: 'Venkovní rozvodna', space: 'VI', result: 'NEBEZPEČNÝ' },
+    { id: 'venk-trafo', group: 'venku', name: 'Venkovní stanoviště trafa / tlumivky', space: 'VI', result: 'NEBEZPEČNÝ' },
+    // ── příloha 2 ──
+    { id: 'ts-kiosk', group: 'uvnitr', name: 'TS vn/nn kiosková', space: 'IV', result: 'NEBEZPEČNÝ' },
+    { id: 'ts-vest', group: 'uvnitr', name: 'TS vn/nn vestavěná', space: 'III', result: 'NEBEZPEČNÝ' },
+    { id: 'ts-vest-pod', group: 'uvnitr', name: 'TS vn/nn vestavěná – podzemí', space: 'IV', result: 'NEBEZPEČNÝ' },
+    { id: 'rozv-nn', group: 'uvnitr', name: 'Vnitřní rozvodna nn', space: 'III', result: 'NEBEZPEČNÝ' },
+    { id: 'rozv-vn', group: 'uvnitr', name: 'Vnitřní rozvodna vn', space: 'IV', result: 'NEBEZPEČNÝ' },
+    { id: 'vnitr-trafo', group: 'uvnitr', name: 'Vnitřní stanoviště trafa / tlumivky', space: 'IV', result: 'NEBEZPEČNÝ' },
+    { id: 'kolektor', group: 'uvnitr', name: 'Kabelové kolektory, kabelové prostory', space: 'IV', result: 'NEBEZPEČNÝ',
+      notes: ['Jsou-li kabelová vedení v městských kolektorech včetně dalších inženýrských zařízení (zejména plynová vedení), musí být provedeno samostatné vyhodnocení a přijata řešení pro případ prostoru zvlášť nebezpečného (kap. 7, pozn. 1).'] },
+    { id: 'ochrany', group: 'uvnitr', name: 'Místnost ochran el. stanice', space: 'III', result: 'NEBEZPEČNÝ' },
+    { id: 'domek-3', group: 'uvnitr', name: 'Domek ochran (s možností regulace teploty)', space: 'III', result: 'NEBEZPEČNÝ' },
+    { id: 'domek-4', group: 'uvnitr', name: 'Domek ochran (bez regulace teploty)', space: 'IV', result: 'NEBEZPEČNÝ' },
+    { id: 'dozorna', group: 'uvnitr', name: 'Dozorna el. stanice', space: 'II', result: 'NEBEZPEČNÝ' },
+    { id: 'ridici', group: 'uvnitr', name: 'Místnost řídící techniky v el. stanici, VF místnost', space: 'II', result: 'NEBEZPEČNÝ' },
+    { id: 'vypocetni', group: 'uvnitr', name: 'Místnost výpočetní a řídící techniky', space: 'I', result: 'NORMÁLNÍ' },
+    { id: 'kompresor', group: 'uvnitr', name: 'Kompresorovna', space: 'III', result: 'NEBEZPEČNÝ' },
+    { id: 'akumulator', group: 'uvnitr', name: 'Akumulátorovna', space: 'IV', result: 'NEBEZPEČNÝ', overrides: { AF: '3' },
+      notes: ['Akumulátorovny je třeba řešit v provedení do třídy AF3 (tab. 6, pozn. 5). Vnější vlivy (zejména AF a BE) je třeba vyhodnotit s ohledem na typ použitých akumulátorů dle ČSN EN IEC 62485-2 (příloha 2, pozn. 3).'] },
+    { id: 'olej-hosp', group: 'uvnitr', name: 'Olejové hospodářství', space: 'III', result: 'NEBEZPEČNÝ', overrides: { BE: '2', AM: '1–2', AQ: '1' },
+      notes: ['V prostorech olejového hospodářství, skladu olejů a skladu technických plynů se požadují třídy vlivu AM1–2 a AQ1 (příloha 2, pozn. 2). Odchylka od standardu: BE2.'] },
+    { id: 'olej-sklad', group: 'uvnitr', name: 'Sklad olejů', space: 'IV', result: 'NEBEZPEČNÝ', overrides: { BE: '2', AM: '1–2', AQ: '1' },
+      notes: ['V prostorech olejového hospodářství, skladu olejů a skladu technických plynů se požadují třídy vlivu AM1–2 a AQ1 (příloha 2, pozn. 2). Odchylka od standardu: BE2.'] },
+    { id: 'plyny', group: 'uvnitr', name: 'Sklad technických plynů', space: 'IV', result: 'NEBEZPEČNÝ', overrides: { AM: '1–2', AQ: '1' },
+      notes: ['V prostorech skladu technických plynů se požadují třídy vlivu AM1–2 a AQ1 (příloha 2, pozn. 2).'] }
+  ];
+
+  const RANK = { 'NORMÁLNÍ': 0, 'NEBEZPEČNÝ': 1, 'ZVLÁŠŤ NEBEZPEČNÝ': 2 };
+
+  /** Řádky standardních a variabilních vlivů pro jedno zařízení. */
+  function deviceRows(dev) {
+    const std = {}, vari = {};
+    INFLUENCES.forEach((k, i) => {
+      let s = T6[dev.space][i];
+      let v = '';
+      if (s === 'V') { v = (T7[dev.space] || {})[k] || ''; s = ''; }
+      else if (s === '-') { s = ''; }
+      std[k] = s; vari[k] = v;
+    });
+    // odchylky od standardu dané přílohou 2 (požadovaná třída je pevná, ne variabilní)
+    if (dev.overrides) Object.entries(dev.overrides).forEach(([k, val]) => { std[k] = val; vari[k] = ''; });
+    return { std, vari };
+  }
+
+  /** Vyhodnocení celého protokolu pro zvolená zařízení. */
+  function evaluate(deviceIds) {
+    const devices = deviceIds.map((id) => DEVICES.find((d) => d.id === id)).filter(Boolean);
+    const items = devices.map((d) => Object.assign({ device: d, spaceName: SPACES[d.space] }, deviceRows(d)));
+    let rating = null;
+    devices.forEach((d) => { if (rating === null || RANK[d.result] > RANK[rating]) rating = d.result; });
+    // poznámky z norem jen ty, které se zvolených prostorů týkají
+    const spaces = new Set(devices.map((d) => d.space));
+    const has = (...s) => s.some((x) => spaces.has(x));
+    const notes = [];
+    if (has('V')) notes.push(NOTES.AB_V);
+    if (has('III', 'IV')) notes.push(NOTES.AD_34);
+    if (has('II', 'III', 'IV')) notes.push(NOTES.AN_24, NOTES.AGAH, NOTES.AQ_24);
+    if (has('V', 'VI')) notes.push(NOTES.AF_VVI, NOTES.AGAH);
+    if (devices.length) notes.push(NOTES.BA);
+    if (has('III', 'IV', 'V', 'VI')) notes.push(NOTES.BC);
+    if (has('II', 'III', 'IV', 'V', 'VI')) notes.push(NOTES.BE);
+    notes.push(NOTES.AR);
+    devices.forEach((d) => (d.notes || []).forEach((n) => notes.push(n)));
+    return { items, rating, notes: Array.from(new Set(notes)) };
+  }
+
+  const DOCS = 'PNE 33 0000-2 ed.6 vč. změny Z1, PNE 33 0000-1 ed.7 vč. opravy 1, ČSN 33 2000-5-51 ed.3, ČSN EN 60721-2-1, ČSN EN 60721-2-2, ČSN EN 50341-1';
+
+  const api = { INFLUENCES, NAMES, SPACES, T6, T7, DEVICES, NOTES, DOCS, deviceRows, evaluate };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.VV = api;
+})(typeof window !== 'undefined' ? window : globalThis);
