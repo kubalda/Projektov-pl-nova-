@@ -97,11 +97,6 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
 .paper .lst { margin: 1mm 0 0 5mm; font-size: 9pt; }
 .paper .lst li { margin: .5mm 0; }
 .paper .verdict { margin: 2mm 0; font-size: 13pt; font-weight: 700; letter-spacing: 1px; }
-.paper .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; margin-top: 5mm; page-break-inside: avoid; }
-.paper .sig-box { display: grid; grid-template-rows: auto 9mm auto 11mm auto; }
-.paper .sig-title { font-weight: 700; font-size: 10pt; }
-.paper .sig-line { border-bottom: 1px solid #333; display: flex; align-items: flex-end; padding-bottom: .8mm; font-size: 10pt; }
-.paper .sig-desc { font-size: 7.5pt; color: #444; text-align: center; margin-top: .6mm; }
 @media (max-width: 760px) { .fields { grid-template-columns: 1fr; } h1 { font-size: 19px; } }
 @media print {
   @page { size: A4; margin: 12mm 12mm 14mm; }
@@ -208,7 +203,6 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
         </tbody>
       </table>
       <p class="ip">Minimální stupeň ochrany krytem: <b>${esc(ipText(it.ip))}</b></p>`).join('') || '<p class="txt"><i>Zatím nebylo vybráno žádné zařízení.</i></p>';
-    const sig = (title) => `<div class="sig-box"><div class="sig-title">${title}</div><div class="sig-line">${title === 'Zástupce projektanta' ? esc(data.projektant) : ''}</div><div class="sig-desc">(firma, jméno, funkce)</div><div class="sig-line"></div><div class="sig-desc">podpis</div></div>`;
     return `
       <div class="ph"><div class="t1">PROTOKOL</div><div class="t2">o určení vnějších vlivů dle PNE 33 0000-2</div></div>
       <div class="sec">I. Posuzovaný objekt (elektrické zařízení)</div>
@@ -227,9 +221,9 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
       <div class="sec">IV. Celkové zhodnocení</div>
       <p class="txt">Na základě uvedených podkladů a posouzení příslušného elektrického zařízení (objektu) je prostor definován dle PNE 33 0000-1 jako:</p>
       <p class="verdict">${ev.rating ? esc(ev.rating) : '–'}</p>
-      <div class="sec">V. Vyhodnocení bylo provedeno dne ${fmtDate(data.datum)} za účasti:</div>
-      <div class="sigs">${sig('Zástupce projektanta')}${sig('Zástupce budoucího provozovatele')}</div>
-      <p class="foot">Poznámka: Definování a zařazení energetických zařízení do prostoru „NEBEZPEČNÝ“ neomezuje či jinak nesnižuje bezpečnost elektrického zařízení, které je standardně do těchto prostor uvažované a výrobcem k tomu uzpůsobené. Protokol o určení vnějších vlivů u projektovaných zařízení vypracovává projektant ve spolupráci s budoucím provozovatelem příslušného zařízení.</p>
+      <div class="sec">V. Účast na vyhodnocení</div>
+      <p class="txt">Vyhodnocení bylo provedeno dne ${fmtDate(data.datum)} za účasti projektanta <b>${esc(data.projektant)}</b>, který protokol vypracoval ve spolupráci s ČEZ Distribuce, a.s.</p>
+      <p class="foot">Poznámka: Definování a zařazení energetických zařízení do prostoru „NEBEZPEČNÝ“ neomezuje či jinak nesnižuje bezpečnost elektrického zařízení, které je standardně do těchto prostor uvažované a výrobcem k tomu uzpůsobené.</p>
       </div>`;
   }
 
@@ -270,32 +264,42 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
   });
 
   // ── uložení protokolu do PDF ──
-  const H2P = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
-  let h2pLoad = null;
-  const loadH2P = () => h2pLoad || (h2pLoad = new Promise((res, rej) => {
-    if (window.html2pdf) return res(window.html2pdf);
-    const sc = document.createElement('script'); sc.src = H2P;
-    sc.onload = () => window.html2pdf ? res(window.html2pdf) : rej(new Error('html2pdf'));
-    sc.onerror = () => { h2pLoad = null; rej(new Error('html2pdf')); };
+  const LIBS = [
+    ['html2canvas', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'],
+    ['jspdf', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'],
+  ];
+  let libsLoad = null;
+  const loadLibs = () => libsLoad || (libsLoad = Promise.all(LIBS.map(([g, src]) => new Promise((res, rej) => {
+    if (window[g]) return res();
+    const sc = document.createElement('script'); sc.src = src;
+    sc.onload = () => window[g] ? res() : rej(new Error('pdf-lib'));
+    sc.onerror = () => rej(new Error('pdf-lib'));
     document.head.appendChild(sc);
-  }));
+  }))).catch((e) => { libsLoad = null; throw e; }));
   let dlCap = null;
   if (window.claude && typeof window.claude.use === 'function') {
     window.claude.use('downloads').then((dl) => { dlCap = dl || null; if (dlCap) $('btn-print').classList.add('hidden'); }).catch(() => {});
   }
+  // celý protokol vždy na jednu stranu A4 – při delším obsahu se zmenší
   async function makePDF(d) {
-    const h2p = await loadH2P();
+    await loadLibs();
+    const host = document.createElement('div');
+    host.style.cssText = 'position:absolute;left:-10000px;top:0;background:#fff';
     const el = document.createElement('div');
     el.className = 'paper';
-    el.style.cssText = 'width:186mm;min-height:0;margin:0;padding:0;background:#fff;color:#111';
+    el.style.cssText = 'width:186mm;min-height:0;margin:0;padding:0 1mm 0 0;background:#fff;color:#111';
     el.innerHTML = protocolHTML(Object.assign({}, current, d));
-    return h2p().set({
-      margin: [12, 12, 14, 12],
-      image: { type: 'jpeg', quality: 0.96 },
-      html2canvas: { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, scrollX: 0, scrollY: 0 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
-      pagebreak: { mode: ['css'], avoid: ['.dev-t', '.final', '.sigs', '.sec', 'tr', 'li', '.txt'] },
-    }).from(el).outputPdf('blob');
+    host.appendChild(el); document.body.appendChild(host);
+    try {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const canvas = await window.html2canvas(el, { scale: 3, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0, windowWidth: el.scrollWidth + 40 });
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+      const MX = 12, MT = 12, AW = 210 - 2 * MX, AH = 297 - MT - 12;
+      let w = AW, h = canvas.height * AW / canvas.width;
+      if (h > AH) { w = w * AH / h; h = AH; }
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', MX + (AW - w) / 2, MT, w, h);
+      return pdf.output('blob');
+    } finally { host.remove(); }
   }
   $('btn-pdf').addEventListener('click', async () => {
     const d = validate(); if (!d) return;
@@ -312,7 +316,7 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
       }
       toast('PDF uloženo: ' + name);
     } catch (e) {
-      toast(e && e.message === 'html2pdf' ? 'PDF se nepodařilo připravit – zkontrolujte připojení k internetu' : 'Uložení PDF bylo zrušeno nebo se nepodařilo');
+      toast(e && e.message === 'pdf-lib' ? 'PDF se nepodařilo připravit – zkontrolujte připojení k internetu' : 'Uložení PDF bylo zrušeno nebo se nepodařilo');
     } finally { b.disabled = false; b.textContent = label; }
   });
 
