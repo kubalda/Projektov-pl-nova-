@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protokol vnějších vlivů | SB Projekt</title>
+<meta name="theme-color" content="#0b1026">
+<script src="vv-data.js"></script>
+<script src="vv-icons.js"></script>
+<style>
+@font-face { font-family: 'Pixelify Sans'; font-weight: 700; src: url(../fonts/pixelify-sans-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Pixelify Sans'; font-weight: 700; src: url(../fonts/pixelify-sans-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: 'Inter'; font-weight: 400; src: url(../fonts/inter-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 400; src: url(../fonts/inter-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url(../fonts/inter-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url(../fonts/inter-latin-ext-600-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: 'Inter'; font-weight: 700; src: url(../fonts/inter-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 700; src: url(../fonts/inter-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+:root {
+  color-scheme: dark;
+  --night: #0b1026; --steel: #1c2342; --steel-l: #2b3562; --steel-d: #121731; --steel-dd: #070a1a; --panel: #202850; --rivet: #5a6699;
+  --text: #e8ecff; --muted: #9aa3cf; --gold: #f2c14e; --gold-d: #b8861f; --cyan: #5ad1ff; --cyan-d: #1f6f94;
+  --ok: #46c25a; --warn: #f2a73b; --bad: #ff5a5a;
+  --pixel: 'Pixelify Sans', 'Inter', system-ui, sans-serif; --read: 'Inter', system-ui, sans-serif;
+  --px: polygon(0 6px, 6px 6px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px, 100% calc(100% - 6px),
+        calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px));
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--night); color: var(--text); font: 15px/1.45 var(--read); min-height: 100vh; }
+#scene-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; image-rendering: pixelated; pointer-events: none; }
+.wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 14px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 14px; }
+.panel { background: var(--steel); border: 4px solid var(--steel-dd); box-shadow: inset 0 0 0 3px var(--steel-l), inset 0 0 0 6px var(--steel-d); clip-path: var(--px); padding: 18px 20px; }
+.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.logo { background: #fff6dc; color: #1769b3; font: 800 15px/1 var(--read); padding: 5px 8px; border: 2px solid var(--steel-dd); }
+.logo b { color: var(--gold-d); }
+h1 { font: 700 24px var(--pixel); white-space: nowrap; color: var(--gold); text-shadow: 2px 0 #3a2500, -2px 0 #3a2500, 0 2px #3a2500, 0 -2px #3a2500, 3px 3px 0 #3a2500; flex: 1; min-width: 200px; }
+.tab, .btn, .pm-link { font: 700 14px var(--read); padding: 9px 14px; border: 3px solid var(--steel-dd); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.pm-link { background: var(--steel-l); color: var(--text); }
+.btn { background: var(--cyan); color: #04202e; box-shadow: inset 0 -4px 0 var(--cyan-d), 0 3px 0 var(--steel-dd); }
+.btn.gold { background: var(--gold); color: #2a1a00; box-shadow: inset 0 -4px 0 var(--gold-d), 0 3px 0 var(--steel-dd); }
+.btn.ghost { background: var(--steel-l); color: var(--text); box-shadow: inset 0 -4px 0 var(--steel-d), 0 3px 0 var(--steel-dd); }
+.btn.danger { background: #4a1820; color: #ffb3b3; box-shadow: inset 0 -4px 0 #2a0c12, 0 3px 0 var(--steel-dd); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn:focus-visible, .tab:focus-visible, .pm-link:focus-visible, .dev:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+h2 { font: 800 17px var(--read); margin-bottom: 12px; }
+.step { color: var(--gold); margin-right: 6px; }
+.fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.paper .foot { margin-top: 6mm; font-size: 7.8pt; color: #333; text-align: justify; }
+label.f { display: grid; gap: 5px; font: 600 13px var(--read); color: var(--muted); }
+label.f input { font: 600 15px var(--read); padding: 10px 12px; background: var(--steel-dd); color: var(--text); border: 2px solid var(--steel-l); width: 100%; }
+label.f input:focus { outline: none; border-color: var(--cyan); }
+label.f input[aria-invalid="true"] { border-color: var(--bad); }
+.group-title { font: 700 13px var(--read); color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin: 14px 0 8px; }
+.devs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+@media (max-width: 460px) { .devs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .dev .n { font-size: 13px; } }
+.dev { display: flex; flex-direction: column; gap: 8px; padding: 8px; background: var(--panel); border: 2px solid var(--steel-dd); box-shadow: inset 0 0 0 2px var(--steel-l); cursor: pointer; }
+.dev input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--gold); flex: none; }
+.dev-img { width: 100%; aspect-ratio: 64 / 44; image-rendering: pixelated; image-rendering: crisp-edges; display: block; border: 2px solid var(--steel-dd); background: var(--steel-dd); }
+.dev-row { display: flex; gap: 8px; align-items: flex-start; padding: 0 2px 2px; }
+.dev .n { font: 700 14px/1.3 var(--read); }
+.dev .m { font: 600 12px var(--read); color: var(--muted); margin-top: 3px; }
+.dev:has(input:checked) { background: #3a3420; box-shadow: inset 0 0 0 2px var(--gold); }
+.dev:has(input:checked) .dev-img { border-color: var(--gold); }
+.chip { font: 700 11px var(--read); padding: 1px 6px; border: 1px solid currentColor; }
+.chip.n0 { color: var(--ok); } .chip.n1 { color: var(--warn); } .chip.n2 { color: var(--bad); }
+.result { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.result .big { font: 800 20px var(--read); }
+.result .big.n0 { color: var(--ok); } .result .big.n1 { color: var(--warn); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.msg { font: 600 13px var(--read); color: var(--muted); }
+.msg.err { color: #ffb3b3; }
+.hidden { display: none !important; }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50; background: var(--gold); color: #2a1a00; font: 700 14px var(--read); padding: 10px 16px; border: 3px solid var(--steel-dd); }
+
+:root[data-scene="day"] { --night: #7bc4fa; --steel: #235797; --steel-l: #4783c9; --steel-d: #1a4479; --steel-dd: #0b2244; --panel: #2a64aa; --rivet: #9cc3ef; --text: #ffffff; --muted: #d4e5ff; --cyan: #7fe0ff; --cyan-d: #2a8fc2; }
+/* ── protokol A4 ── */
+.wrap > * { min-width: 0; }
+.print-only { display: none; }
+.paper { background: #fff; color: #111; width: 210mm; min-height: 297mm; margin: 0 auto; padding: 12mm 12mm 14mm; font: 10pt/1.35 Arial, Helvetica, sans-serif; }
+.paper .ph { text-align: center; margin-bottom: 4mm; }
+.paper .ph .t1 { font-size: 15pt; font-weight: 700; letter-spacing: 1px; }
+.paper .ph .t2 { font-size: 11pt; font-weight: 700; }
+.paper table { border-collapse: collapse; width: 100%; }
+.paper .meta td { padding: 1mm 2mm; font-size: 10pt; }
+.paper .meta td:first-child { width: 34mm; font-weight: 700; white-space: nowrap; }
+.paper .dev-t { margin-top: 3mm; page-break-inside: avoid; }
+.paper .dev-t caption { text-align: left; font-size: 9.5pt; padding: 1mm 0; }
+.paper .dev-t th, .paper .dev-t td { border: 1px solid #333; text-align: center; font-size: 7.5pt; padding: .6mm .2mm; }
+.paper .dev-t th:first-child, .paper .dev-t td:first-child { width: 17mm; font-weight: 700; text-align: left; padding-left: 1mm; }
+.paper .txt { margin-top: 4mm; font-size: 9pt; text-align: justify; }
+.paper .notes { margin-top: 3mm; font-size: 7.8pt; color: #222; }
+.paper .notes li { margin: .6mm 0 .6mm 4mm; }
+.paper .sec { margin-top: 4mm; font-size: 10.5pt; font-weight: 700; border-bottom: 1px solid #333; padding-bottom: .6mm; }
+.paper .ip { font-size: 8.5pt; margin: 1mm 0 0; }
+.paper .lst { margin: 1mm 0 0 5mm; font-size: 9pt; }
+.paper .lst li { margin: .5mm 0; }
+.paper .verdict { margin: 2mm 0; font-size: 13pt; font-weight: 700; letter-spacing: 1px; }
+@media (max-width: 760px) { .fields { grid-template-columns: 1fr; } h1 { font-size: 19px; } }
+@media print {
+  @page { size: A4; margin: 12mm 12mm 14mm; }
+  :root { color-scheme: light; }
+  html, body { background: #fff !important; color: #111; }
+  #scene-bg, .no-print, .toast { display: none !important; }
+  .wrap { padding: 0; max-width: none; display: block; }
+  .print-only { display: block; }
+  .paper { margin: 0; padding: 0; width: auto; min-height: 0; }
+  .paper .sec { break-after: avoid; }
+  .paper .final { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<canvas id="scene-bg" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header class="panel no-print">
+    <div class="top">
+      <span class="logo">SB<b>⚡</b>projekt</span>
+      <h1>Protokol vnějších vlivů</h1>
+      <a href="https://kubalda.github.io/Kalkula-ka-uzemn-n-/" class="pm-link" target="_blank" rel="noopener">🧮 Kalkulačka uzemnění</a>
+      <a href="https://claude.ai/artifact/WZkuAWj8gAiESQxnLoTKdz" class="pm-link" target="_blank" rel="noopener">← Projekt Manager</a>
+    </div>
+  </header>
+
+  <section id="view-form" class="no-print" style="display:grid; gap:14px">
+    <div class="panel">
+      <h2><span class="step">1</span>Projekt a projektant</h2>
+      <div class="fields">
+        <label class="f">Jméno a příjmení projektanta<input id="f-projektant" autocomplete="name" placeholder="např. Vojtěch Kubalík"></label>
+        <label class="f">Název projektu<input id="f-nazev" placeholder="např. Olomouc, ul. Dlouhá, kVN, kNN"></label>
+        <label class="f">Číslo projektu<input id="f-cislo" placeholder="např. IZ-12-8004628"></label>
+      </div>
+    </div>
+    <div class="panel">
+      <h2><span class="step">2</span>Zařízení v projektu</h2>
+      <p class="msg">Zaškrtněte vše, co projekt obsahuje. Typ prostoru, vlivy i zhodnocení se doplní podle PNE 33 0000-2 a PNE 33 0000-1.</p>
+      <div class="group-title">Venkovní prostor a prostor pod přístřeškem (příloha 3)</div>
+      <div class="devs" id="devs-venku"></div>
+      <div class="group-title">Vnitřní prostory (příloha 2)</div>
+      <div class="devs" id="devs-uvnitr"></div>
+    </div>
+    <div class="panel">
+      <h2><span class="step">3</span>Výsledek</h2>
+      <div class="result">
+        <div>Prostor dle PNE 33 0000-1: <span class="big" id="r-rating">–</span></div>
+        <div class="msg" id="r-info">Vyberte alespoň jedno zařízení.</div>
+      </div>
+      <div class="actions" style="margin-top:14px">
+        <button class="btn gold" id="btn-pdf">📄 Uložit protokol do PDF</button>
+        <button class="btn" id="btn-print">🖨️ Tisk</button>
+        <button class="btn ghost" id="btn-reset">Nový prázdný protokol</button>
+      </div>
+      <p class="msg" id="form-msg" style="margin-top:8px"></p>
+    </div>
+  </section>
+
+  <!-- protokol: na obrazovce se nezobrazuje, slouží pro tisk a stažení -->
+  <section class="print-only" id="print-area" aria-hidden="true">
+    <div class="paper" id="paper"></div>
+  </section>
+</div>
+<div class="toast hidden" id="toast" role="status"></div>
+<script src="../scene-night.js?v=2"></script>
+<script>
+(function () {
+  'use strict';
+  const V = window.VV;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const RANK = { 'NORMÁLNÍ': 0, 'NEBEZPEČNÝ': 1, 'ZVLÁŠŤ NEBEZPEČNÝ': 2 };
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const fmtDate = (iso) => iso ? iso.split('-').reverse().map(Number).join('. ') : '';
+  let current = { id: null, datum: today() };
+
+  // ── výběr zařízení ──
+  ['venku', 'uvnitr'].forEach((g) => {
+    $('devs-' + g).innerHTML = V.DEVICES.filter((d) => d.group === g).map((d) => `
+      <label class="dev"><canvas class="dev-img" data-id="${d.id}" aria-hidden="true"></canvas>
+        <span class="dev-row"><input type="checkbox" value="${d.id}">
+        <span><span class="n">${esc(d.name)}</span>
+        <span class="m">typ prostoru ${d.space} · <span class="chip n${RANK[d.result]}">${d.result.toLowerCase()}</span></span></span></span>
+      </label>`).join('');
+  });
+  if (window.VVIcons) document.querySelectorAll('canvas.dev-img').forEach((cv) => window.VVIcons.draw(cv, cv.dataset.id));
+  const selected = () => [...document.querySelectorAll('.dev input:checked')].map((c) => c.value);
+  const form = () => ({ projektant: $('f-projektant').value.trim(), nazev: $('f-nazev').value.trim(), cislo: $('f-cislo').value.trim(), datum: today(), zarizeni: selected() });
+
+  // ── protokol – struktura dle PNE 33 0000-2, příloha 1 ──
+  function protocolHTML(data) {
+    const ev = V.evaluate(data.zarizeni);
+    const head = '<tr><th>Označení prostředí a vlivu</th>' + V.INFLUENCES.map((k) => `<th>${k}</th>`).join('') + '</tr>';
+    const ipText = (ip) => ip.min === 'IP00' && ip.max === 'IP00'
+      ? 'z hlediska vnějších vlivů se nepředepisuje'
+      : ip.min + (ip.max !== ip.min ? ` (při nejvyšších třídách variabilních vlivů až ${ip.max})` : '') + (ip.rec ? `; ${ip.rec}` : '');
+    const tables = ev.items.map((it) => `
+      <table class="dev-t">
+        <caption><b>${esc(it.device.name)}</b> – typ prostoru „${it.device.space}“ (${esc(it.spaceName)})</caption>
+        <thead>${head}</thead>
+        <tbody>
+          <tr><td>Standardní</td>${V.INFLUENCES.map((k) => `<td>${esc(it.std[k])}</td>`).join('')}</tr>
+          <tr><td>Variabilní</td>${V.INFLUENCES.map((k) => `<td>${esc(it.vari[k])}</td>`).join('')}</tr>
+        </tbody>
+      </table>
+      <p class="ip">Minimální stupeň ochrany krytem: <b>${esc(ipText(it.ip))}</b></p>`).join('') || '<p class="txt"><i>Zatím nebylo vybráno žádné zařízení.</i></p>';
+    return `
+      <div class="ph"><div class="t1">PROTOKOL</div><div class="t2">o určení vnějších vlivů dle PNE 33 0000-2</div></div>
+      <div class="sec">I. Posuzovaný objekt (elektrické zařízení)</div>
+      <table class="meta">
+        <tr><td>Název stavby:</td><td>${esc(data.nazev)}</td></tr>
+        <tr><td>Číslo stavby:</td><td>${esc(data.cislo)}</td></tr>
+        <tr><td>Druh zařízení:</td><td>${esc(ev.items.map((it) => it.device.name).join(', '))}</td></tr>
+        <tr><td>Datum vytvoření:</td><td>${fmtDate(data.datum)}</td></tr>
+      </table>
+      <div class="sec">II. Použitá dokumentace</div>
+      <p class="txt">${esc(V.DOCS)}</p>
+      <div class="sec">III. Vyhodnocení</div>
+      ${tables}
+      <p class="txt">V konkrétních případech, kdy je v zařízení zjištěna odchylka od standardu vnějších vlivů dle PNE 33 0000-2 čl. 4.1 a čl. 4.2, musí být provedeno jeho samostatné vyhodnocení a následné určení prostoru. Variabilní vlivy musí být rovněž upraveny podle skutečnosti.</p>
+      <div class="final">
+      <div class="sec">IV. Celkové zhodnocení</div>
+      <p class="txt">Na základě uvedených podkladů a posouzení příslušného elektrického zařízení (objektu) je prostor definován dle PNE 33 0000-1 jako:</p>
+      <p class="verdict">${ev.rating ? esc(ev.rating) : '–'}</p>
+      <div class="sec">V. Účast na vyhodnocení</div>
+      <p class="txt">Vyhodnocení bylo provedeno dne ${fmtDate(data.datum)} za účasti projektanta <b>${esc(data.projektant)}</b>, který protokol vypracoval ve spolupráci s ČEZ Distribuce, a.s.</p>
+      <p class="foot">Poznámka: Definování a zařazení energetických zařízení do prostoru „NEBEZPEČNÝ“ neomezuje či jinak nesnižuje bezpečnost elektrického zařízení, které je standardně do těchto prostor uvažované a výrobcem k tomu uzpůsobené.</p>
+      </div>`;
+  }
+
+  function refresh() {
+    const data = Object.assign({}, current, form());
+    $('paper').innerHTML = protocolHTML(data);
+    const ev = V.evaluate(data.zarizeni);
+    const el = $('r-rating');
+    el.textContent = ev.rating || '–';
+    el.className = 'big' + (ev.rating ? ' n' + RANK[ev.rating] : '');
+    $('r-info').textContent = data.zarizeni.length
+      ? `${data.zarizeni.length} ${data.zarizeni.length === 1 ? 'zařízení' : data.zarizeni.length < 5 ? 'zařízení' : 'zařízení'} · rozhoduje nejnebezpečnější z nich`
+      : 'Vyberte alespoň jedno zařízení.';
+  }
+  document.addEventListener('input', (e) => { if (e.target.closest('#view-form')) { $('form-msg').textContent = ''; e.target.removeAttribute('aria-invalid'); refresh(); } });
+
+  function validate() {
+    const d = form(); const missing = [];
+    [['f-projektant', d.projektant, 'jméno projektanta'], ['f-nazev', d.nazev, 'název projektu'], ['f-cislo', d.cislo, 'číslo projektu']].forEach(([id, v, n]) => {
+      if (!v) { missing.push(n); $(id).setAttribute('aria-invalid', 'true'); }
+    });
+    if (!d.zarizeni.length) missing.push('alespoň jedno zařízení');
+    const m = $('form-msg');
+    if (missing.length) { m.textContent = 'Doplňte: ' + missing.join(', ') + '.'; m.className = 'msg err'; return null; }
+    m.className = 'msg'; return d;
+  }
+
+  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('hidden'), 2600); }
+
+  $('btn-print').addEventListener('click', () => { if (validate()) window.print(); });
+  $('btn-reset').addEventListener('click', () => {
+    current = { id: null, datum: today() };
+    ['f-projektant', 'f-nazev', 'f-cislo'].forEach((id) => { $(id).value = ''; $(id).removeAttribute('aria-invalid'); });
+    document.querySelectorAll('.dev input').forEach((c) => { c.checked = false; });
+    $('form-msg').textContent = ''; refresh();
+  });
+
+  // ── uložení protokolu do PDF ──
+  const LIBS = [
+    ['html2canvas', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'],
+    ['jspdf', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'],
+  ];
+  let libsLoad = null;
+  const loadLibs = () => libsLoad || (libsLoad = Promise.all(LIBS.map(([g, src]) => new Promise((res, rej) => {
+    if (window[g]) return res();
+    const sc = document.createElement('script'); sc.src = src;
+    sc.onload = () => window[g] ? res() : rej(new Error('pdf-lib'));
+    sc.onerror = () => rej(new Error('pdf-lib'));
+    document.head.appendChild(sc);
+  }))).catch((e) => { libsLoad = null; throw e; }));
+  let dlCap = null;
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('downloads').then((dl) => { dlCap = dl || null; if (dlCap) $('btn-print').classList.add('hidden'); }).catch(() => {});
+  }
+  // celý protokol vždy na jednu stranu A4 – při delším obsahu se zmenší
+  async function makePDF(d) {
+    await loadLibs();
+    const host = document.createElement('div');
+    host.style.cssText = 'position:absolute;left:-10000px;top:0;background:#fff';
+    const el = document.createElement('div');
+    el.className = 'paper';
+    el.style.cssText = 'width:186mm;min-height:0;margin:0;padding:0 1mm 0 0;background:#fff;color:#111';
+    el.innerHTML = protocolHTML(Object.assign({}, current, d));
+    host.appendChild(el); document.body.appendChild(host);
+    try {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const canvas = await window.html2canvas(el, { scale: 3, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0, windowWidth: el.scrollWidth + 40 });
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+      const MX = 12, MT = 12, AW = 210 - 2 * MX, AH = 297 - MT - 12;
+      let w = AW, h = canvas.height * AW / canvas.width;
+      if (h > AH) { w = w * AH / h; h = AH; }
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', MX + (AW - w) / 2, MT, w, h);
+      return pdf.output('blob');
+    } finally { host.remove(); }
+  }
+  $('btn-pdf').addEventListener('click', async () => {
+    const d = validate(); if (!d) return;
+    const b = $('btn-pdf'); if (b.disabled) return;
+    b.disabled = true; const label = b.textContent; b.textContent = 'Vytvářím PDF…';
+    const name = 'Protokol-vnejsi-vlivy-' + (d.cislo || 'projekt').replace(/[^\w.-]+/g, '_') + '.pdf';
+    try {
+      const blob = await makePDF(d);
+      if (dlCap) { await dlCap.save({ filename: name, data: blob }); }
+      else {
+        const url = URL.createObjectURL(blob); const a = document.createElement('a');
+        a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+      toast('PDF uloženo: ' + name);
+    } catch (e) {
+      toast(e && e.message === 'pdf-lib' ? 'PDF se nepodařilo připravit – zkontrolujte připojení k internetu' : 'Uložení PDF bylo zrušeno nebo se nepodařilo');
+    } finally { b.disabled = false; b.textContent = label; }
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
