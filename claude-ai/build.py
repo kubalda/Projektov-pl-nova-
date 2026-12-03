@@ -43,8 +43,8 @@ banner = '''<div id="test-banner" data-state="ok" role="status" style="position:
 <style>#test-banner{display:none}#test-banner[data-state="err"]{display:flex;background:#ff8a80}#test-banner[data-state="warn"]{display:flex;background:#ffd180}</style>'''
 assert '<body class="night">' in s and '<title>Projektový Plánovač</title>' in s
 s = s.replace('<body class="night">', '<body class="night">\n' + banner, 1).replace('<title>Projektový Plánovač</title>', '<title>Projekt Manager 2.0</title>')
-# Vnější vlivy běží na claude.ai jako samostatná stránka (kvůli ukládání PDF)
-s = s.replace('<a href="vnejsi-vlivy/index.html" class="portal-card"', '<a href="https://claude.ai/artifact/YM6Dqf4im4Sy4Qj1wUmpCM" target="_blank" rel="noopener" class="portal-card"')
+# Vnější vlivy běží jako webová stránka na GitHub Pages (scripts/build-pages.py)
+s = s.replace('<a href="vnejsi-vlivy/index.html" class="portal-card"', '<a href="https://kubalda.github.io/Projektov-pl-nova-/vnejsi-vlivy/" target="_blank" rel="noopener" class="portal-card"')
 open(p, 'w', encoding='utf-8').write(s)
 left = []
 for dp, dn, fn in os.walk('.'):
