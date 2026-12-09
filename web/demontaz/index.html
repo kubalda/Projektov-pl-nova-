@@ -260,7 +260,7 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
     <details class="grp" data-g="${g}"${gi === 0 ? ' open' : ''}>
       <summary>${esc(title)} <span class="sub">${esc(sub)}</span>${tally(g)}<span class="cnt" data-cnt="${g}"></span></summary>
       <div class="items">${D.ITEMS.filter((i) => i.g === g).map((i) => {
-        const codes = i.code ? [i.code] : [...new Set(i.vars[0][2].map((p) => p[1]))];
+        const codes = i.code ? [i.code] : [...new Set(i.vars.flatMap((v) => v[2].map((p) => p[1])))];
         return `<div class="it" data-id="${i.id}" data-s="${esc((i.name + ' ' + (i.note || '') + ' ' + (i.vars || []).map((v) => v[0]).join(' ')).toLowerCase())}">
           <div class="n">${esc(i.name)}</div>
           <div class="m">${i.note ? esc(i.note) + '<br>' : ''}${codes.map((c) => `<span class="chip ${D.CODES[c][1]}">${codeLabel(c)}</span>`).join(' ')}
