@@ -20,7 +20,7 @@
 | složka / soubor | obsah |
 |---|---|
 | `web/planovac/` | Projekt Manager – hlavní stránka (`index.html`, `app.js`, styly, obrázky) |
-| `web/kalkulacka/` | Kalkulačka uzemnění DTS |
+| `web/kalkulacka/` | Kalkulačka uzemnění DTS / ÚS (verze 2, viz níže) |
 | `web/vnejsi-vlivy/` | Protokol vnějších vlivů |
 | `web/portaly/` | Rozcestník portálů |
 | `web/spolecne/` | sdílené soubory všech programů: `pwa.js`, `native-shim.js`, `scene-night.js`, manifest, ikony, písma |
@@ -29,7 +29,15 @@
 | `capacitor.config.json`, `android-extras/`, `scripts/android-setup.js` | obal pro Android |
 | `NAVOD-APP.md` | jak sestavit instalátor Windows a APK |
 
-## Co je oproti živé verzi opraveno
+## Kalkulačka uzemnění
+- `web/kalkulacka/` je převzatá z repozitáře `kubalda/Kalkula-ka-uzemn-n-` (složka `web/`, verze 2.0.12,
+  commit 87f902d ze 7. 12. 2026). Jediná úprava: uvnitř aplikace SB projekt zůstává odkaz „← Projekt Manager“.
+- Projekt Manager i Portály na ni vedou přes `/kalkulacka/` (dřív na GitHub Pages původního repozitáře).
+- Samostatné aplikace kalkulačky pro Windows a Android (`app/` v původním repozitáři) zůstaly tam: aktualizují se
+  z `raw.githubusercontent.com/kubalda/Kalkula-ka-uzemn-n-/main/web/`, takže opravy pro ně se musí vydat i tam.
+- Testy: `cd web/kalkulacka && npm test` (výpočty) a `node test/e2e-browser.js && node test/e2e-matrix.js && node test/e2e-tabs.js`
+  (prohlížeč). Složky `test/`, `scripts/` a soubory `package.json`, `ZMENY.md`, `update.json` se do aplikace nekopírují.
+
 - Psaní do poznámek v detailu projektu (Úřad aj.) se už nepřerušuje po každém písmenu.
 - Projekt přesunutý do „Dokončeno“ tam zůstane 7 dní a teprve pak jde do archivu.
 - Časová osa: 1 projekt = 1 čtvereček, víc projektů v měsíci = čtverečky nad sebou.

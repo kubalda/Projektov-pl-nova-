@@ -3,122 +3,183 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Výpočet Uzemnění DTS – SB projekt</title>
-    <meta name="theme-color" content="#0d1117">
-    <link rel="manifest" href="/manifest.json">
-    <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
-    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="SB projekt">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black">
-    <script src="/pwa.js" defer></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>Kalkulačka uzemnění</title>
+    <!-- Vše lokálně (offline / PWA / Electron / Capacitor) – žádné CDN -->
+    <link rel="stylesheet" href="vendor/pixelify/pixelify.css">
+    <link rel="stylesheet" href="vendor/inter/inter.css">
+    <link rel="stylesheet" href="vendor/katex/katex.min.css">
     <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
-    <script src="app.js?v=final" defer></script>
+    <script defer src="vendor/katex/katex.min.js"></script>
+    <script defer src="version.js"></script>
+    <script defer src="calc-core.js"></script>
+    <script defer src="pixel-covers.js"></script>
+    <script defer src="model-editor.js"></script>
+    <script defer src="scene.js"></script>
+    <script defer src="app.js"></script>
 </head>
-<body>
-    <!-- ═══════════════ VSTUPNÍ FORMULÁŘ ═══════════════ -->
-    <div class="input-wrapper" id="input-wrapper">
-        <header>
-            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-            <div class="brand">
-                <img src="images/sb-projekt-logo.png" alt="SB projekt" class="brand-logo">
+<body class="game-body">
+    <!-- pixel-art krajina na pozadí (scene.js) -->
+    <canvas id="scene-bg" aria-hidden="true"></canvas>
+
+    <!-- ═══════════════ HRA: OTÁZKY KROK ZA KROKEM ═══════════════ -->
+    <div class="input-wrapper game" id="input-wrapper">
+        <header class="game-top hidden" id="game-top">
+            <div class="game-top-row">
+                <div class="game-brand">
+                    <img class="brand-logo" src="images/sb-projekt-logo.png" alt="SB projekt" onerror="this.remove()">
+                    <span class="game-brand-title">Kalkulačka uzemnění</span>
+                </div>
+                <a href="../" class="pm-link">← Projekt Manager</a>
             </div>
-            <a href="/" class="no-print" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:rgba(88,166,255,0.12);border:1px solid rgba(88,166,255,0.4);border-radius:8px;color:#58a6ff;font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap;">← Projekt Manager</a>
-            </div>
-            <p class="subtitle">Výpočet uzemnění DTS dle PNE 33 0000-4 · ČEZd TST 0017</p>
+            <ol class="quest" id="quest" aria-label="Postup">
+                <li data-q="mereni"><canvas data-icon="sun" aria-hidden="true"></canvas><span>Měření</span></li>
+                <li data-q="rho"><canvas data-icon="probe" aria-hidden="true"></canvas><span>Rezistivita</span></li>
+                <li data-q="stavba"><canvas data-icon="pole" aria-hidden="true"></canvas><span>Stavba</span></li>
+                <li data-q="zemnic"><canvas data-icon="ring" aria-hidden="true"></canvas><span>Zemnič</span></li>
+                <li data-q="posouzeni"><canvas data-icon="bolt" aria-hidden="true"></canvas><span>Posouzení</span></li>
+                <li data-q="model"><canvas data-icon="map" aria-hidden="true"></canvas><span>Model</span></li>
+                <li data-q="protokol"><canvas data-icon="scroll" aria-hidden="true"></canvas><span>Protokol</span></li>
+            </ol>
         </header>
 
-        <div class="form-single">
-            <section class="card">
-                <!-- Parametry měření -->
-                <h2>🌱 Parametry měření</h2>
-                <div class="form-row">
+        <!-- ── ÚVODNÍ OBRAZOVKA ── -->
+        <section class="screen title-screen" id="scr-title">
+            <div class="title-sign">
+                <span class="nail tl"></span><span class="nail tr"></span><span class="nail bl"></span><span class="nail br"></span>
+                <img class="title-logo" src="images/sb-projekt-logo.png" alt="SB projekt" onerror="this.remove()">
+                <h1 class="title-text">Kalkulačka<br>uzemnění</h1>
+                <p class="title-sub">DTS · ÚS · PNE 33 0000-4 ed.6 · TST 0017</p>
+            </div>
+            <button type="button" id="start-btn" class="wood-btn big">▶ Začít</button>
+            <a href="../" class="pm-link title-pm">← Projekt Manager</a>
+        </section>
+
+        <!-- ── 1: MĚŘENÍ ── -->
+        <section class="screen dialog hidden" id="scr-mereni" aria-labelledby="h-mereni">
+            <div class="dialog-head"><canvas data-icon="sun" aria-hidden="true"></canvas><h2 id="h-mereni">Kdy a za jakého počasí jsi měřil?</h2></div>
+            <div class="fg">
+                <label for="measure-date">Datum měření rezistivity</label>
+                <input id="measure-date" type="date">
+            </div>
+            <div class="choice-grid two" role="radiogroup" aria-label="Podmínky při měření">
+                <label class="choice"><input type="radio" name="weather" value="sucho" checked><canvas data-icon="sun" aria-hidden="true"></canvas><b>Sucho</b><small>křivka 2</small></label>
+                <label class="choice"><input type="radio" name="weather" value="dest"><canvas data-icon="rain" aria-hidden="true"></canvas><b>Déšť / mokro</b><small>křivka 1</small></label>
+            </div>
+            <p class="hint">Koeficient počasí K se určí automaticky z data a podmínek (PNE 33 0000-1 čl. 6.3.2.2, obr. č. 2).</p>
+            <div class="screen-msgs" id="msgs-mereni"></div>
+            <nav class="dialog-nav"><button type="button" class="wood-btn ghost" data-back>← Zpět</button><button type="button" class="wood-btn" data-next>Další →</button></nav>
+        </section>
+
+        <!-- ── 2: REZISTIVITA ── -->
+        <section class="screen dialog hidden" id="scr-rho" aria-labelledby="h-rho">
+            <div class="dialog-head"><canvas data-icon="probe" aria-hidden="true"></canvas><h2 id="h-rho">Kolik jsi naměřil?</h2></div>
+            <div class="fg big-input">
+                <label for="rho-measured">Naměřená rezistivita půdy ρ</label>
+                <div class="unit-input"><input id="rho-measured" type="number" step="0.1" min="0" placeholder="236,8" inputmode="decimal"><span>Ω·m</span></div>
+            </div>
+            <div class="screen-msgs" id="msgs-rho"></div>
+            <nav class="dialog-nav"><button type="button" class="wood-btn ghost" data-back>← Zpět</button><button type="button" class="wood-btn" data-next>Další →</button></nav>
+        </section>
+
+        <!-- ── 3: STAVBA ── -->
+        <section class="screen dialog wide hidden" id="scr-stavba" aria-labelledby="h-stavba">
+            <div class="dialog-head"><canvas data-icon="pole" aria-hidden="true"></canvas><h2 id="h-stavba">Jakou stavbu uzemňuješ?</h2></div>
+            <div id="ts-picker" class="image-picker-grid ts-grid" role="radiogroup" aria-labelledby="h-stavba"></div>
+            <select id="ts-typ" class="hidden" aria-hidden="true" tabindex="-1">
+                <option value="dts_1sloup">DTS – Jednosloupová</option>
+                <option value="dts_stozar">DTS – Stožárová</option>
+                <option value="dts_kiosk">DTS – Kiosková / zděná</option>
+                <option value="us_1sloup">ÚS – Jednosloupový</option>
+                <option value="us_stozar">ÚS – Stožárový</option>
+            </select>
+            <div class="screen-msgs" id="msgs-stavba"></div>
+            <nav class="dialog-nav"><button type="button" class="wood-btn ghost" data-back>← Zpět</button><button type="button" class="wood-btn" data-next>Další →</button></nav>
+        </section>
+
+        <!-- ── 4: ZEMNIČ ── -->
+        <section class="screen dialog wide hidden" id="scr-zemnic" aria-labelledby="h-zemnic">
+            <div class="dialog-head"><canvas data-icon="ring" aria-hidden="true"></canvas><h2 id="h-zemnic">Jaký zemnič navrhuješ?</h2></div>
+            <div id="image-picker" class="image-picker-grid"></div>
+            <div class="screen-msgs" id="msgs-zemnic"></div>
+            <nav class="dialog-nav"><button type="button" class="wood-btn ghost" data-back>← Zpět</button><button type="button" class="wood-btn" data-next>Další →</button></nav>
+        </section>
+
+        <!-- ── 5: POSOUZENÍ ── -->
+        <section class="screen dialog hidden" id="scr-posouzeni" aria-labelledby="h-posouzeni">
+            <div class="dialog-head"><canvas data-icon="bolt" aria-hidden="true"></canvas><h2 id="h-posouzeni">Jaké dotykové napětí platí?</h2></div>
+            <!-- DTS -->
+            <div id="pos-dts">
+                <div class="choice-grid two" role="radiogroup" aria-label="Předpokládané dovolené dotykové napětí">
+                    <label class="choice"><input type="radio" name="uvtp-choice" value="75" checked><b class="big-num">75 V</b><span class="limit-chip">limit 5 Ω</span><small>oblast A – DTS se společným uzemněním vn a nn, místa s bosýma nohama</small></label>
+                    <label class="choice"><input type="radio" name="uvtp-choice" value="150"><b class="big-num">150 V</b><span class="limit-chip">limit 10 Ω</span><small>oblast B – vedení v obcích, u silnic, lidé obutí</small></label>
+                </div>
+                <p class="hint">Limit R<sub>tMAX</sub> = 2 · U<sub>vTp</sub> / I<sub>RES</sub> se zemním proudem 30 A podle ČEZd TST 0017 kap. 3.2.6.2 (PNE 33 3301-1 ed.2 čl. 5.1, tab. 5.1).</p>
+            </div>
+            <!-- ÚS – prostředí -->
+            <div id="pos-us" class="hidden">
+                <div class="choice-grid three" role="radiogroup" aria-label="Prostředí úsekového spínače">
+                    <label class="choice"><input type="radio" name="us-env" value="A"><b class="env-letter">A</b><b>Bosí lidé</b><b class="big-num">75 V</b><span class="limit-chip" data-env-limit="A">–</span><small>hřiště, koupaliště, kempy, zahrady, rekreační plochy – lidé mohou chodit bosí</small></label>
+                    <label class="choice"><input type="radio" name="us-env" value="B" checked><b class="env-letter">B</b><b>Obec – lidé obutí</b><b class="big-num">150 V</b><span class="limit-chip" data-env-limit="B">–</span><small>města, obce, zastavěná místa nedaleko obcí, u silnic a turistických tras</small></label>
+                    <label class="choice"><input type="radio" name="us-env" value="C"><b class="env-letter">C</b><b>Odlehlé místo</b><b class="big-num" id="env-c-uvtp">vypočte se</b><span class="limit-chip" data-env-limit="C">–</span><small>pole, louky, lesy – lidé se tu vyskytují zřídka a jsou obutí</small></label>
+                </div>
+                <div id="remote-box" class="remote-box hidden">
+                    <h3>Co je odlehlé místo?</h3>
+                    <p>Podle PNE 33 0000-1 ed.7 (poznámka 4 k tabulce č. 4) se odlehlým místem rozumí okolí podpěrného bodu, kde se lidé vyskytují zřídka. Vzdálenosti v bodech a)–d) se měří od nejbližší neživé části podpěrného bodu.</p>
+                    <table class="remote-table"><tbody id="remote-def"></tbody></table>
                     <div class="fg">
-                        <label>Datum měření rezistivity</label>
-                        <input id="measure-date" type="date">
+                        <label for="rho-s">Rezistivita povrchové vrstvy ρ<sub>S</sub> <span class="muted">(nepovinné – jinak se použije naměřená ρ)</span></label>
+                        <div class="unit-input"><input id="rho-s" type="number" step="0.1" min="0" inputmode="decimal"><span>Ω·m</span></div>
                     </div>
-                    <div class="fg">
-                        <label>Naměřená ρ<sub>z</sub> [Ω·m]</label>
-                        <input id="measure-rho" type="number" placeholder="Např. 35.5" step="0.1">
-                    </div>
+                    <p class="hint" id="remote-calc"></p>
                 </div>
-                <div class="fg">
-                    <label>Podmínky při měření</label>
-                    <div class="radio-group">
-                        <label class="radio-btn"><input type="radio" name="weather" value="dry" checked><span>☀️ Sucho (křivka 2)</span></label>
-                        <label class="radio-btn"><input type="radio" name="weather" value="rainy"><span>🌧️ Déšť / mokro (křivka 1)</span></label>
-                    </div>
-                </div>
-
-                <!-- Typ TS -->
-                <div class="fg" style="margin-top:1rem;">
-                    <label>Typ trafostanice / objektu</label>
-                    <select id="ts-typ">
-                        <option value="DTS_jednosloup">DTS – Jednosloupová</option>
-                        <option value="DTS_stoz">DTS – Stožárová</option>
-                        <option value="DTS_kiosek">DTS – Kioskový objekt</option>
-                        <option value="US_jednosloup">US – Jednosloupový</option>
-                        <option value="US_stoz">US – Stožárový</option>
-
-                    </select>
-                </div>
-
-                <!-- Výběr zemniče – obrázky -->
-                <div class="fg" style="margin-top:1rem;">
-                    <label>Typ uzemnění – klikněte na schéma</label>
-                    <div id="image-picker" class="image-picker-grid"></div>
-                </div>
-
-                <!-- Dynamické vstupy rozměrů -->
-                <div id="dim-inputs" class="dim-inputs hidden"></div>
-
-                <!-- Max R + live preview + tlačítko -->
-                <div class="form-row" style="margin-top:1rem;align-items:flex-end;">
-                    <div class="fg">
-                        <div class="live-result" style="margin:0;">
-                            <div class="lr-item"><span>Korekční k:</span><strong id="out-k">–</strong></div>
-                            <div class="lr-item"><span>ρ<sub>E</sub>:</span><strong class="yellow" id="out-rho">– Ω·m</strong></div>
-                        </div>
+                <div class="ie-us-box">
+                    <p class="ie-line">Zemní proud <b>I<sub>RES</sub> = <span id="ie-us-show">30</span> A</b> <span class="muted">(ČEZd TST 0017 kap. 3.2.6.2)</span></p>
+                    <label class="check-row" for="ie-custom"><input type="checkbox" id="ie-custom"> Zemní proud není 30 A – chci zadat jinou hodnotu</label>
+                    <div id="ie-box" class="fg hidden">
+                        <label for="ie-us">Skutečný zemní proud I<sub>RES</sub></label>
+                        <div class="unit-input"><input id="ie-us" type="number" step="1" min="30" value="30" inputmode="decimal"><span>A</span></div>
+                        <p class="hint">Podle ČEZd TST 0017 kap. 3.2.6.2 se počítá s 30 A; je-li skutečný proud vyšší, použije se ta vyšší hodnota. Nižší než 30 A zadat nelze.</p>
                     </div>
                 </div>
+                <p class="hint">Kontroluje se odpor R<sub>E</sub> ≤ k · U<sub>vTp</sub> / I<sub>E</sub> (k = 5 pro 2 kruhy, 7,5 pro 3 kruhy – PNE 33 0000-1 čl. 3.4.3.1.2 c); TST 0017 kap. 3.2.6.2) a dotykové napětí U<sub>vT</sub> = k<sub>kr</sub> · ρ<sub>1</sub> · I<sub>RES</sub> &lt; U<sub>vTp</sub> (PNE 33 3301-1 ed.2 čl. 7.2.2, vzorec (18)).</p>
+            </div>
+            <select id="u-vtp" class="hidden" aria-hidden="true" tabindex="-1"><option value="75">75 V</option><option value="150">150 V</option></select>
+            <input id="i-e" type="hidden" value="30">
+            <div class="screen-msgs" id="msgs-posouzeni"></div>
+            <nav class="dialog-nav"><button type="button" class="wood-btn ghost" data-back>← Zpět</button><button type="button" id="next-btn" class="wood-btn green" data-next>Pokračovat k modelu →</button></nav>
+        </section>
 
-                <button id="calc-btn" class="primary-btn" style="margin-top:1rem;">⚡ Vygenerovat výpočet</button>
-            </section>
-        </div>
+        <!-- ── 6: MODEL ZEMNIČE ── -->
+        <section class="screen dialog wide hidden" id="scr-model" aria-labelledby="model-title">
+            <div class="dialog-head"><canvas data-icon="map" aria-hidden="true"></canvas><h2 id="model-title">Model zemniče</h2></div>
+            <p class="hint">Táhni za modré úchyty (pata / půdorys, konec pásku). Kruhy drží vzdálenosti podle normy a kóty se přepočítávají. Na žlutou kótu můžeš kliknout a hodnotu napsat přesně.</p>
+            <div class="model-tools">
+                <button type="button" id="unlock-btn" class="wood-btn small">🔓 Odemknout tvar zemniče</button>
+                <button type="button" id="del-pt-btn" class="wood-btn small hidden">✕ Smazat vybraný bod</button>
+                <span class="hint" id="unlock-hint">Atyp (např. výsek kvůli sousední stavbě): odemkni a tahej body obvodů.</span>
+            </div>
+            <div class="model-wrap"><canvas id="model-canvas" tabindex="0" aria-label="Model zemniče – pohled shora"></canvas></div>
+            <div id="dim-inputs" class="dim-inputs hidden"></div>
+            <div class="live-result">
+                <div class="lr-item"><span>Koeficient K</span><strong id="out-k">–</strong></div>
+                <div class="lr-item"><span>Výpočtová rezistivita ρ<sub>vyp</sub></span><strong id="out-rho">–</strong></div>
+                <div class="lr-item"><span>Výsledný odpor R</span><strong id="out-r">–</strong></div>
+            </div>
+            <div id="live-msgs"></div>
+            <nav class="dialog-nav"><button type="button" id="prev-btn" class="wood-btn ghost">← Zpět</button><button type="button" id="calc-btn" class="wood-btn green">⚡ Vygenerovat protokol</button></nav>
+        </section>
     </div>
 
     <!-- ═══════════════ VÝSTUPNÍ PROTOKOL ═══════════════ -->
     <div id="protocol-wrapper" class="protocol-wrapper hidden">
-        <div class="doc-header">
-            <div class="doc-title-block">
-                <div class="doc-title">Výpočet uzemnění dle PNE 33 0000 – 4 – 6. vydání</div>
-                <div class="doc-meta-row" id="doc-meta-row"></div>
-            </div>
-            <div class="doc-logo">
-                <img src="images/sb-projekt-logo.png" alt="SB projekt" class="doc-logo-img">
-            </div>
-        </div>
-
-        <div class="proto-2col">
-            <div class="calc-col" id="calc-col"></div>
-            <div class="schema-col">
-                <div class="schema-title" id="schema-title">Schéma uzemnění</div>
-                <svg id="earth-schema" style="display:none;"></svg>
-                <!-- real img inserted by JS -->
-                <div id="trench-info" style="margin-top: 1.4rem;"></div>
-            </div>
-        </div>
-
+        <div id="proto-head" class="game proto-head no-print"></div>
         <div class="proto-actions no-print">
-            <a href="/" class="no-print" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:rgba(88,166,255,0.12);border:1px solid rgba(88,166,255,0.4);border-radius:8px;color:#58a6ff;font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap;">← Projekt Manager</a>
-            <button onclick="document.getElementById('protocol-wrapper').classList.add('hidden'); document.getElementById('input-wrapper').classList.remove('hidden');" class="sec-btn">← Upravit vstup</button>
-            <button onclick="window.print()" class="primary-btn" style="width:auto;padding:0.7rem 2rem;">🖨️ Tisk / Uložit PDF</button>
+            <a href="../" class="pm-link">← Projekt Manager</a>
+            <button type="button" id="back-btn" class="wood-btn ghost">← Upravit model</button>
+            <button type="button" id="print-btn" class="wood-btn green">🖨️ Tisk / Uložit PDF</button>
         </div>
+        <div id="proto-pages" class="proto-pages"></div>
+        <div id="proto-stage" class="proto-stage" aria-hidden="true"></div>
     </div>
-
 </body>
 </html>

@@ -23,6 +23,8 @@ const PARTS = [
   ['vnejsi-vlivy', 'vnejsi-vlivy'],
   ['portaly', 'portaly'],
 ];
+// Kalkulačka má vlastní testy a nástroje pro vývoj – do aplikace nepatří
+const KALK_DEV = ['test', 'scripts', 'package.json', 'ZMENY.md', 'update.json'];
 const NO_VENDOR = process.argv.includes('--no-vendor');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
@@ -131,6 +133,7 @@ async function vendorize(htmlFiles) {
   for (const [dir, dest] of PARTS) {
     const from = path.join(SRC, dir);
     for (const f of walk(from)) {
+      if (dir === 'kalkulacka' && KALK_DEV.some(x => path.relative(from, f).split(path.sep)[0] === x)) continue;
       const target = path.join(OUT, dest, path.relative(from, f));
       if (fs.existsSync(target)) throw new Error('Dva programy mají stejný soubor: ' + path.relative(OUT, target));
       fs.mkdirSync(path.dirname(target), { recursive: true });

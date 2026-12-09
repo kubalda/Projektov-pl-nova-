@@ -1,939 +1,1173 @@
+/*
+ * app.js – UI a protokol kalkulačky uzemnění DTS/ÚS (v2).
+ * Veškeré výpočty jsou v calc-core.js (window.CalcCore); zde jen formulář, náhled a protokol.
+ */
 document.addEventListener('DOMContentLoaded', () => {
-
-    // ─── K-FACTOR (PNE 33 0000-1) ──────────────────────────────────
-    const K_FACTOR = {
-        rainy: [1.3,1.3,1.4,1.5,1.7,1.8,2.0,2.0,1.8,1.6,1.4,1.3],
-        dry:   [1.0,1.0,1.05,1.1,1.2,1.3,1.4,1.4,1.3,1.2,1.1,1.05]
-    };
-    const MONTHS_CZ = ['Leden','Únor','Březen','Duben','Květen','Červen','Červenec','Srpen','Září','Říjen','Listopad','Prosinec'];
-
-    // ─── MATERIÁL FeZn 30×4 mm ─────────────────────────────────────
-    const STRIP_D    = 0.015;   // polovina šířky pásku [m]
-    const STRIP_Z1   = 0.6;     // hloubka vnitřního kruhu [m]
-    const STRIP_Z2   = 0.8;     // hloubka vnějšího kruhu [m]
-    const ETA_DOUBLE = 0.77;
-    const ETA_KKK    = 0.68;   // koef. využití tří obvodových zemničů – Tab. 3.5
-    const ETA_PN     = 0.96;   // koef. využití dvou pásků mezi sebou – Tab. 3.4.1 PNE 33 0000-4
-    const ETA_OP_2   = 0.78;   // koef. využití obvodového zemniče + 2 pásky – Tab. 3.6
-    // Tab. 3.6 – η_OP závisí na počtu pásků
-    function getEtaOP(nStrip) { return nStrip >= 2 ? 0.78 : 0.85; }
-    // Tab. 3.7 – η_OT závisí na počtu tyčí
-    function getEtaOT(nRod)   { return nRod >= 8 ? 0.66 : 0.74; }
-    const ROD_D      = 0.030;
+    const C = window.CalcCore;
+    const CFG = C.CONFIG;
+    const MONTHS_CZ = ['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
+    const STORE_KEY = 'uzemneni-v2-form';
 
     // ─── DEFINICE OBRÁZKŮ ZEMNIČŮ ──────────────────────────────────
-    // tsGroup: 'sloup' = stožárová + jednosloupová
-    //          'nekruhovy' = DTS kiosek + zděná + ÚS
     const EARTHING_IMAGES = [
-        {
-            file: 'nekruhovy-dvojity.png',
-            tsGroup: 'nekruhovy',
-            type: 'double_ring',
-            label: 'Dvojitý kruhový',
-            dims: [
-                { id:'a1', label:'a₁ – délka vnitřního obdélníku [m]', placeholder:'Např. 5.5', rectPair:'1' },
-                { id:'b1', label:'b₁ – šířka vnitřního obdélníku [m]', placeholder:'Např. 5.5', rectPair:'1' },
-                { id:'a2', label:'a₂ – délka vnějšího obdélníku [m]',  placeholder:'Např. 9.5', rectPair:'2' },
-                { id:'b2', label:'b₂ – šířka vnějšího obdélníku [m]',  placeholder:'Např. 9.5', rectPair:'2' }
-            ]
-        },
-        {
-            file: 'nekruhovy-dvojity-pasek.png',
-            tsGroup: 'nekruhovy',
-            type: 'double_ring_strip',
-            label: 'Dvojitý kruhový + 2× pásek FeZn',
-            dims: [
-                { id:'a1', label:'a₁ – délka vnitřního obdélníku [m]', placeholder:'Např. 5.5', rectPair:'1' },
-                { id:'b1', label:'b₁ – šířka vnitřního obdélníku [m]', placeholder:'Např. 5.5', rectPair:'1' },
-                { id:'a2', label:'a₂ – délka vnějšího obdélníku [m]',  placeholder:'Např. 9.5', rectPair:'2' },
-                { id:'b2', label:'b₂ – šířka vnějšího obdélníku [m]',  placeholder:'Např. 9.5', rectPair:'2' },
-                { id:'Lp', label:'Délka jednoho pásku Lp [m]',            placeholder:'Např. 12.5'  }
-            ]
-        },
-
-        {
-            file: 'sloup-dvojity.png',
-            tsGroup: 'sloup',
-            type: 'double_ring',
-            label: 'Dvojitý kruhový',
-            dims: [
-                { id:'Dbase', label:'Průměr vnitřního kruhu [m]', placeholder:'Např. 6.0' }
-            ]
-        },
-        {
-            file: 'sloup-dvojity-pasek.png',
-            tsGroup: 'sloup',
-            type: 'single_ring_strip',
-            label: 'Dvojitý kruhový + pásek FeZn',
-            dims: [
-                { id:'Dbase', label:'Průměr vnitřního kruhu [m]', placeholder:'Např. 6.0' },
-                { id:'Lp',    label:'Délka pásku Lp [m]',         placeholder:'Např. 10'  }
-            ]
-        },
-        {
-            file: 'sloup-dvojity-tyc.png',
-            tsGroup: 'sloup',
-            type: 'rod_ring',
-            label: 'Dvojitý kruhový + tyče',
-            dims: [
-                { id:'Dbase', label:'Průměr vnitřního kruhu [m]',     placeholder:'Např. 6.0' },
-                { id:'nRod',  label:'Počet tyčí SR02 (délka 1,5 m)', placeholder:'Např. 8'   }
-            ]
-        },
-        {
-            file: 'sloup-trojity.png',
-            tsGroup: 'sloup',
-            type: 'triple_ring',
-            label: 'Trojitý kruhový',
-            dims: [
-                { id:'Dbase', label:'Průměr vnitřního kruhu [m]', placeholder:'Např. 6.0' }
-            ]
-        }
+        { file: 'sloup-dvojity.png',           shape: 'pole',  system: 'KK',  label: 'Dvojitý kruhový' },
+        { file: 'sloup-dvojity-pasek.png',     shape: 'pole',  system: 'KKP', label: 'Dvojitý kruhový + pásek FeZn' },
+        { file: 'sloup-dvojity-tyc.png',       shape: 'pole',  system: 'KKT', label: 'Dvojitý kruhový + tyče' },
+        { file: 'sloup-trojity.png',           shape: 'pole',  system: 'KKK', label: 'Trojitý kruhový' },
+        { file: 'nekruhovy-dvojity.png',       shape: 'kiosk', system: 'KK',  label: 'Dvojitý obvodový' },
+        { file: 'nekruhovy-dvojity-pasek.png', shape: 'kiosk', system: 'KKP', label: 'Dvojitý obvodový + pásky FeZn' },
+        { file: 'nekruhovy-dvojity-tyc.png',   shape: 'kiosk', system: 'KKT', label: 'Dvojitý obvodový + tyče' }
     ];
 
     // ─── STAV ──────────────────────────────────────────────────────
-    let selectedImage = null; // currently selected EARTHING_IMAGES entry
+    const $ = (id) => document.getElementById(id);
+    const state = {
+        dims: { pole: '', poleMaker: '0', Dbase: '', a0: '', b0: '', a1: '', b1: '', a2: '', b2: '', Lp: '', nStrips: '1', nRods: '8', etaTn: '' },
+        system: null
+    };
+    let selectedImage = null;
+    let lastResult = null;
 
-    // ─── DOM REFS ──────────────────────────────────────────────────
-    const measureDate = document.getElementById('measure-date');
-    const measureRho  = document.getElementById('measure-rho');
-    const tsTyp       = document.getElementById('ts-typ');
-    const picker      = document.getElementById('image-picker');
-    const dimInputs   = document.getElementById('dim-inputs');
-    const calcBtn     = document.getElementById('calc-btn');
+    const measureDate = $('measure-date');
+    const tsTyp = $('ts-typ');
+    const picker = $('image-picker');
+    const dimInputs = $('dim-inputs');
 
-    measureDate.value = new Date().toISOString().split('T')[0];
+    // ─── POMOCNÉ ───────────────────────────────────────────────────
+    const F = (n, d = 2) => C.fmt(n, d);
+    const num = (v) => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? x : NaN; };
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const radioVal = (name) => { for (const r of document.getElementsByName(name)) if (r.checked) return r.value; return null; };
+    const setRadio = (name, v) => { for (const r of document.getElementsByName(name)) r.checked = (r.value === v); };
+    const shapeOf = (b) => C.BUILDINGS[b].shape;
+    const fmtDate = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? `${+m[3]}. ${+m[2]}. ${m[1]}` : '–'; };
 
-    // ─── LIVE K/ρE PREVIEW ─────────────────────────────────────────
-    [measureDate, measureRho].forEach(el => el.addEventListener('input', updateLive));
-    document.getElementsByName('weather').forEach(r => r.addEventListener('change', updateLive));
-
-    function getWeather() {
-        for (let r of document.getElementsByName('weather')) if (r.checked) return r.value;
-        return 'dry';
+    // ─── ULOŽENÍ FORMULÁŘE (jen pohodlí – funguje i bez něj) ─────
+    function save() {
+        try {
+            localStorage.setItem(STORE_KEY, JSON.stringify({
+                date: measureDate.value, weather: radioVal('weather'),
+                rho: $('rho-measured').value, ts: tsTyp.value,
+                system: selectedImage ? selectedImage.system : null, dims: state.dims,
+                uvtp: $('u-vtp').value, ie: $('i-e').value,
+                usEnv: radioVal('us-env'), rhoS: $('rho-s').value,
+                ieCustom: $('ie-custom').checked, ieUs: $('ie-us').value
+            }));
+        } catch (e) { /* úložiště nedostupné */ }
     }
-    function getKAndMonth() {
-        const d = new Date(measureDate.value);
-        const month = isNaN(d.getMonth()) ? 5 : d.getMonth();
-        return { k: K_FACTOR[getWeather()][month], month };
+    function restore() {
+        let s = null;
+        try { s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { s = null; }
+        if (!s) return;
+        if (s.date) measureDate.value = s.date;
+        if (s.weather) setRadio('weather', s.weather);
+        if (s.rho) $('rho-measured').value = s.rho;
+        if (s.ts && C.BUILDINGS[s.ts]) tsTyp.value = s.ts;
+        if (s.dims) Object.assign(state.dims, s.dims);
+        state.system = s.system || null;
+        if (s.uvtp) $('u-vtp').value = s.uvtp;
+        syncUvtp();
+        if (s.usEnv) setRadio('us-env', s.usEnv);
+        if (s.rhoS) $('rho-s').value = s.rhoS;
+        $('ie-custom').checked = !!s.ieCustom;
+        if (s.ieUs) $('ie-us').value = s.ieUs;
+        $('i-e').value = String(CFG.IE_MIN); // zemní proud napevno 30 A (TST 0017)
     }
-    function updateLive() {
-        const { k, month } = getKAndMonth();
-        document.getElementById('out-k').textContent = k.toFixed(2) + ' (' + MONTHS_CZ[month] + ')';
-        const rM = parseFloat(measureRho.value);
-        document.getElementById('out-rho').textContent = (!isNaN(rM) && rM > 0) ? (rM * k).toFixed(2) + ' Ω·m' : '– Ω·m';
-    }
-    updateLive();
 
-    // ─── IMAGE PICKER – populate & re-populate when TS type changes ─
-    function getTsGroup(val) {
-        return (val === 'DTS_stoz' || val === 'DTS_jednosloup' || val === 'US_stoz' || val === 'US_jednosloup') ? 'sloup' : 'nekruhovy';
-    }
 
+    // ─── PICKER ZEMNIČŮ ────────────────────────────────────────────
     function buildPicker() {
         picker.innerHTML = '';
-        selectedImage = null;
-        dimInputs.innerHTML = '';
-        dimInputs.classList.add('hidden');
-
-        const group = getTsGroup(tsTyp.value);
-        const relevant = EARTHING_IMAGES.filter(e => e.tsGroup === group);
-
-        relevant.forEach(entry => {
-            const card = document.createElement('div');
+        const shape = shapeOf(tsTyp.value);
+        const relevant = EARTHING_IMAGES.filter((e) => e.shape === shape);
+        let toSelect = null;
+        relevant.forEach((entry) => {
+            const card = document.createElement('button');
+            card.type = 'button';
             card.className = 'picker-card';
-            card.innerHTML = `<img src="images/${entry.file}" alt="${entry.label}"><span>${entry.label}</span>`;
+            if (window.PixelCovers) {
+                // pixel-art náhled podle typu stavby a zemniče (pixel-covers.js)
+                const cv = document.createElement('canvas');
+                cv.className = 'pixel-cover';
+                cv.setAttribute('aria-hidden', 'true');
+                window.PixelCovers.draw(cv, tsTyp.value, entry.system);
+                const lab = document.createElement('span'); lab.textContent = entry.label;
+                card.append(cv, lab);
+            } else {
+                card.innerHTML = `<img src="images/${entry.file}" alt=""><span>${entry.label}</span>`;
+            }
             card.addEventListener('click', () => selectEntry(entry, card));
             picker.appendChild(card);
+            if (entry.system === state.system) toSelect = [entry, card];
         });
+        if (toSelect) selectEntry(toSelect[0], toSelect[1]);
+        else { selectedImage = null; dimInputs.classList.add('hidden'); dimInputs.innerHTML = ''; }
     }
 
     function selectEntry(entry, card) {
-        // Deselect all
-        picker.querySelectorAll('.picker-card').forEach(c => c.classList.remove('selected'));
+        if (!selectedImage || selectedImage.system !== entry.system) state.dims.custom = null; // jiný typ → tvar podle normy
+        picker.querySelectorAll('.picker-card').forEach((c) => c.classList.remove('selected'));
         card.classList.add('selected');
         selectedImage = entry;
+        state.system = entry.system;
+        renderDims();
+        update();
+    }
 
-        // Build dimension inputs
-        // Group rect pairs for nekruhovy group with note
-        const isNekruhovy = entry.tsGroup === 'nekruhovy';
-        let dimHTML = `<h3>📐 Rozměry zemniče — ${entry.label}</h3>`;
+    function field(id, label, opts = {}) {
+        const v = state.dims[id];
+        return `<div class="fg"><label for="dim-${id}">${label}</label>
+            <input id="dim-${id}" data-dim="${id}" type="number" step="${opts.step || 0.1}" ${opts.min != null ? `min="${opts.min}"` : ''}
+                   value="${esc(v)}" placeholder="${opts.ph || ''}">${opts.hint ? `<p class="hint">${opts.hint}</p>` : ''}</div>`;
+    }
+    function selectField(id, label, values) {
+        const v = String(state.dims[id]);
+        return `<div class="fg"><label for="dim-${id}">${label}</label>
+            <select id="dim-${id}" data-dim="${id}">${values.map((x) => `<option value="${x}" ${String(x) === v ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`;
+    }
 
-        if (isNekruhovy) {
-            // Render rect pairs grouped with note, then remaining dims
-            const pairs = ['1', '2'];
-            pairs.forEach(pairId => {
-                const pairDims = entry.dims.filter(d => d.rectPair === pairId);
-                if (!pairDims.length) return;
-                const label = pairId === '1' ? 'Vnitřní ekvipotenciální obdélník' : 'Vnější ekvipotenciální obdélník';
-                dimHTML += `<div class="rect-pair-group">
-                    <p class="rect-pair-note">📏 <strong>${label}</strong> — zadej rozměry obdélníku (a × b), ze kterých bude vypočten náhradní průměr D = √(4·a·b/π)</p>
-                    <div class="dim-row">`;
-                pairDims.forEach(d => {
-                    dimHTML += `<div class="fg"><label>${d.label}</label><input id="dim-${d.id}" type="number" step="0.1" placeholder="${d.placeholder}"></div>`;
-                });
-                dimHTML += `</div></div>`;
+    // ─── DTS a ÚS jednosloupové: pata pevně 0,5 m, výběr sloupu z KL A0201.201A (informativně) ───
+    const fixedBase = () => tsTyp.value === 'dts_1sloup' || tsTyp.value === 'us_1sloup';
+    const chosenPole = () => (fixedBase() && state.dims.pole ? C.poleInfo(state.dims.pole, state.dims.poleMaker === '1' ? 1 : 0) : null);
+    const mmToCz = (mm) => F(mm / 1000, 3).replace(/0$/, '');
+    function poleText(p) {
+        return p ? `sloup ${p.typ} (${p.maker}): průměr paty d₂ = ${mmToCz(p.d2)} m, hloubka založení h = ${F(p.h, 1)} m, délka ${F(p.l, 1)} m, F = ${F(p.F, 0)} kN` : '';
+    }
+
+    function renderDims() {
+        const e = selectedImage;
+        if (!e) return;
+        const pole = e.shape === 'pole';
+        let html = `<h3>🎯 Přesné hodnoty — ${e.label}</h3><div class="dim-row">`;
+        if (pole && fixedBase()) {
+            state.dims.Dbase = String(CFG.POLE_BASE_D);
+            const opts = CFG.POLES.map((r) => `<option value="${r[0]}" ${r[0] === state.dims.pole ? 'selected' : ''}>${r[0].replace(',', ',')} – ${F(r[1][0], 1)} m / ${F(r[2], 0)} kN</option>`).join('');
+            html += `<div class="fg"><label for="dim-pole">Sloup (ČEZd KL A0201.201A)</label>
+                <select id="dim-pole" data-dim="pole"><option value="" ${state.dims.pole ? '' : 'selected'}>– vyber sloup –</option>${opts}</select></div>
+                <div class="fg"><label for="dim-poleMaker">Výrobce</label>
+                <select id="dim-poleMaker" data-dim="poleMaker">${CFG.POLE_MAKERS.map((m, i) => `<option value="${i}" ${String(i) === String(state.dims.poleMaker) ? 'selected' : ''}>${m}</option>`).join('')}</select></div>`;
+            html += `</div><p class="hint">Pata pro výpočet zemniče je pevně <b>${F(CFG.POLE_BASE_D)} m</b> (kruhy 1 / 3 / 5 m → D₁ = 2,50 · D₂ = 6,50 · D₃ = 10,50 m). Sloup je uveden v modelu, schématu a protokolu.</p><div class="dim-row">`;
+        } else if (pole) {
+            html += field('Dbase', 'Průměr paty sloupu / základu [m]', {
+                ph: 'Např. 0,5', min: 0.01,
+                hint: 'Kruhy 1 / 3 / 5 m od neživých částí (D₁ = D + 2, D₂ = D₁ + 4, D₃ = D₂ + 4).'
             });
-            // Remaining dims (Lp, nRod, etc.)
-            const extra = entry.dims.filter(d => !d.rectPair);
-            if (extra.length) {
-                dimHTML += `<div class="dim-row">`;
-                extra.forEach(d => {
-                    dimHTML += `<div class="fg"><label>${d.label}</label><input id="dim-${d.id}" type="number" step="0.1" placeholder="${d.placeholder}"></div>`;
-                });
-                dimHTML += `</div>`;
-            }
         } else {
-            dimHTML += `<div class="dim-row" id="dim-row">`;
-            entry.dims.forEach(d => {
-                dimHTML += `<div class="fg"><label>${d.label}</label><input id="dim-${d.id}" type="number" step="0.1" placeholder="${d.placeholder}"></div>`;
-            });
-            dimHTML += `</div>`;
+            html += field('a0', 'Půdorys DTS a [m]', { ph: 'Např. 3,5', min: 1 })
+                + field('b0', 'Půdorys DTS b [m]', { ph: 'Např. 3', min: 1 });
+            html += `</div><p class="hint">Obvody 1 m a 2 m od půdorysu (hloubky 0,6 a 0,8 m) podle TST 0017 kap. 3.3.6.2.</p><div class="dim-row">`;
         }
-
-        // US-specific inputs for Re calculation
-        const isUS = (tsTyp.value === 'US_jednosloup' || tsTyp.value === 'US_stoz');
-        let usHTML = '';
-        if (isUS) {
-            usHTML = `<div class="dim-inputs" style="margin-top:0.8rem; border-color: rgba(255,165,0,0.4); background: rgba(255,165,0,0.05);">
-                <h3 style="color:#e65100;">⚡ Parametry pro výpočet R<sub>E</sub> (dle PNE 33 0000-1)</h3>
-                <div class="fg" style="margin-bottom:0.8rem;">
-                    <label>Předpokládané dovolené dotykové napětí U<sub>vTp</sub></label>
-                    <div class="radio-group">
-                        <label class="radio-btn"><input type="radio" name="uvtp" value="75" checked>
-                            <span title="Kde je logický předpoklad pohybu bosých osob: bazény, domácí zahrady, zemědělské podniky...">🏊 75 V &nbsp;<small style="font-weight:400;opacity:0.8">(bosé osoby)</small></span></label>
-                        <label class="radio-btn"><input type="radio" name="uvtp" value="150">
-                            <span title="Ostatní případy: prostory vnitřní i venkovní mimo distribuční transformovny">🏗️ 150 V &nbsp;<small style="font-weight:400;opacity:0.8">(ostatní)</small></span></label>
-                    </div>
-                    <p style="font-size:0.75rem;color:var(--muted);margin-top:0.4rem;">
-                        <strong>75 V</strong> — možný pohyb bosých osob (bazény, zahrady, zemědělství) &nbsp;·&nbsp;
-                        <strong>150 V</strong> — prostory vn/vvn/zvn mimo distribuční transformovny
-                    </p>
-                </div>
-
-            </div>`;
+        html += '</div>';
+        if (e.system === 'KKP') {
+            html += '<div class="dim-row">';
+            html += field('Lp', 'Délka pásku L<sub>p</sub> [m]', { ph: 'Např. 12,5', min: 0.5 });
+            if (pole) html += `<div class="fg"><label>Počet pásků</label><input type="text" value="1" disabled></div>`;
+            else html += selectField('nStrips', 'Počet pásků (tab. 3.6 jen 1–2)', [1, 2]);
+            html += '</div>';
         }
-        dimInputs.innerHTML = dimHTML + usHTML;
+        if (e.system === 'KKT') {
+            html += '<div class="dim-row">';
+            html += selectField('nRods', 'Počet tyčí SR02 (L 1,5 m) – tab. 3.7', [4, 8, 9, 10]);
+            html += field('etaTn', 'η<sub>tn</sub> – přepsat (nepovinné)', { ph: 'z grafu P1', step: 0.01, min: 0.3 });
+            html += '</div>';
+        }
+        html += '<div class="derived" id="derived"></div>';
+        dimInputs.innerHTML = html;
         dimInputs.classList.remove('hidden');
+        dimInputs.querySelectorAll('[data-dim]').forEach((el) => {
+            el.addEventListener('input', () => {
+                state.dims[el.dataset.dim] = el.value;
+                update();
+                if (editor && !$('scr-model').classList.contains('hidden')) editor.refit();
+            });
+        });
     }
 
-    tsTyp.addEventListener('change', buildPicker);
-    buildPicker(); // initial
+    // ─── VÝBĚR TYPU STAVBY – pixel-art dlaždice (select #ts-typ zůstává skrytý jako hodnota) ─
+    function buildTsPicker() {
+        const box = $('ts-picker');
+        box.innerHTML = '';
+        Array.from(tsTyp.options).forEach((opt) => {
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'picker-card ts-card';
+            card.dataset.ts = opt.value;
+            card.setAttribute('role', 'radio');
+            if (window.PixelCovers) {
+                const cv = document.createElement('canvas');
+                cv.className = 'pixel-cover';
+                cv.setAttribute('aria-hidden', 'true');
+                window.PixelCovers.draw(cv, opt.value, 'none');
+                card.appendChild(cv);
+            }
+            const lab = document.createElement('span'); lab.textContent = opt.textContent;
+            card.appendChild(lab);
+            card.addEventListener('click', () => {
+                if (tsTyp.value === opt.value) return;
+                tsTyp.value = opt.value;
+                tsTyp.dispatchEvent(new Event('change'));
+            });
+            box.appendChild(card);
+        });
+        markTs();
+    }
+    function markTs() {
+        $('ts-picker').querySelectorAll('.ts-card').forEach((c) => {
+            const on = c.dataset.ts === tsTyp.value;
+            c.classList.toggle('selected', on);
+            c.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+    }
+    tsTyp.addEventListener('change', () => { state.dims.custom = null; markTs(); buildPicker(); update(); if (typeof markQuest === 'function' && current !== 'title') markQuest(current); });
 
-    // ─── VZORCE ────────────────────────────────────────────────────
-    const fmt = (n, dec = 2) => {
-        const f = Math.pow(10, dec);
-        return (Math.round((+n + Number.EPSILON) * f) / f).toFixed(dec).replace('.', ',');
-    };
-    const pi2 = Math.PI * Math.PI;
-
-    function calcRing(rho, D, z, d)      { return (rho/(2*pi2*D))*(Math.log((8*D)/d)+Math.log((Math.PI*D)/(2*z))); }
-    function calcStrip(rho, L, z, d)     { return (rho/(2*Math.PI*L))*(Math.log((2*L)/d)+Math.log(L/(2*z))); }
-    function calcRod(rho, L, d)          { return (rho/(2*Math.PI*L))*Math.log((4*L)/d); }
-    function parAlel(R1, R2, eta)        { return (R1*R2)/(R1+R2)/eta; }
-
-    // ─── VÝPOČET S ZADANÝMI ROZMĚRY ───────────────────────────────
-    function calculate(rho, entry, dims) {
-        const type = entry.type;
-        // Pro nekruhová DTS: a1,b1 → D1 a a2,b2 → D2 jsou již odvozeny v click handleru
-        const a1 = dims.a1, b1 = dims.b1, a2 = dims.a2, b2 = dims.b2;
-
-        if (type === 'double_ring') {
-            const D1 = dims.D1, D2 = dims.D2;
-            const Rk1 = calcRing(rho, D1, STRIP_Z1, STRIP_D);
-            const Rk2 = calcRing(rho, D2, STRIP_Z2, STRIP_D);
-            const Rkk = parAlel(Rk1, Rk2, ETA_DOUBLE);
-            return { type, D1, D2, a1, b1, a2, b2, Rk1, Rk2, Rkk, R: Rkk };
-        }
-        if (type === 'single_ring_strip') {
-            // Sloupové DTS – JEDEN pásek, η_OP = 0,85 dle Tab. 3.6
-            const D1 = dims.D1, D2 = dims.D2, Lp = dims.Lp;
-            const Rk1  = calcRing(rho, D1, STRIP_Z1, STRIP_D);
-            const Rk2  = calcRing(rho, D2, STRIP_Z2, STRIP_D);
-            const Rkk  = parAlel(Rk1, Rk2, ETA_DOUBLE);   // R_oo
-            const Rp1  = calcStrip(rho, Lp, STRIP_Z1, STRIP_D);  // jeden pásek (3-3)
-            const etaOP = getEtaOP(1);  // 0,85 pro 1 pásek
-            const Rcomb = parAlel(Rkk, Rp1, etaOP);  // R_OP = R_oo·R_p1/(R_oo+R_p1) · 1/η_OP
-            return { type, D1, D2, Rk1, Rk2, Rkk, Lp, Rp1, etaOP, Rcomb, R: Rcomb };
-        }
-        if (type === 'double_ring_strip') {
-            const D1 = dims.D1, D2 = dims.D2, Lp = dims.Lp;
-            const Rk1 = calcRing(rho, D1, STRIP_Z1, STRIP_D);
-            const Rk2 = calcRing(rho, D2, STRIP_Z2, STRIP_D);
-            const Rkk = parAlel(Rk1, Rk2, ETA_DOUBLE);   // R_oo
-            const Rp1 = calcStrip(rho, Lp, STRIP_Z1, STRIP_D);  // jeden pásek, vzorec (3-3)
-            const Rp2 = Rp1 / 2 / ETA_PN;                // dva pásky: R_p1/n · 1/η_pn
-            const Rcomb = parAlel(Rkk, Rp2, ETA_OP_2);  // R_OP = R_oo·R_p2/(R_oo+R_p2) · 1/η_OP
-            return { type, D1, D2, a1, b1, a2, b2, Rk1, Rk2, Rkk, Lp, Rp1, Rp2, Rcomb, R: Rcomb };
-        }
-        if (type === 'rod_ring') {
-            const D1 = dims.D1, D2 = dims.D2, Lrod = dims.Lrod, nRod = dims.nRod;
-            const etaOT = nRod > 1 ? getEtaOT(nRod) : 1.0;
-            const etaTN = nRod > 1 ? (entry.tsGroup === 'sloup' ? 0.72 : 0.7) : 1.0; // η_tn: sloup=0,72 / nekruhový=0,70 (vzorec 3-11)
-            const Rk1 = calcRing(rho, D1, STRIP_Z1, STRIP_D);
-            const Rk2 = calcRing(rho, D2, STRIP_Z2, STRIP_D);
-            const Rkk = parAlel(Rk1, Rk2, ETA_DOUBLE);
-            const RtSingle = calcRod(rho, Lrod, ROD_D);
-            const Rtn = nRod > 1 ? RtSingle / (nRod * etaTN) : RtSingle;
-            const Rcomb = parAlel(Rkk, Rtn, etaOT);
-            return { type, D1, D2, a1, b1, a2, b2, Rk1, Rk2, Kkk: Rkk, Rkk, Lrod, nRod, RtSingle, Rt: Rtn, Rcomb, etaOT, etaTN, R: Rcomb };
-        }
-        if (type === 'triple_ring') {
-            const D1 = dims.D1, D2 = dims.D2, D3 = dims.D3;
-            const Rk1 = calcRing(rho, D1, STRIP_Z1, STRIP_D);
-            const Rk2 = calcRing(rho, D2, STRIP_Z2, STRIP_D);
-            const Rk3 = calcRing(rho, D3, STRIP_Z2 + 0.2, STRIP_D);
-            const Rkk12 = parAlel(Rk1, Rk2, ETA_DOUBLE);
-            const Rkk   = parAlel(Rkk12, Rk3, ETA_KKK); // η_KKK = 0,68 dle Tab. 3.5
-            return { type, D1, D2, D3, Rk1, Rk2, Rk3, Rkk12, Rkk, R: Rkk };
-        }
-        return null;
+    // ─── SBĚR VSTUPU ───────────────────────────────────────────────
+    function readInput() {
+        const d = state.dims;
+        const input = {
+            date: measureDate.value,
+            condition: radioVal('weather'),
+            applySeasonal: true, // K vždy podle data a podmínek
+            rhoMode: 'M',
+            rhoMeasured: num($('rho-measured').value),
+            building: tsTyp.value,
+            system: selectedImage ? selectedImage.system : null,
+            Dbase: fixedBase() ? CFG.POLE_BASE_D : num(d.Dbase), a1: num(d.a1), b1: num(d.b1), a2: num(d.a2), b2: num(d.b2),
+            a0: num(d.a0), b0: num(d.b0),
+            Lp: num(d.Lp), nStrips: shapeOf(tsTyp.value) === 'pole' ? 1 : parseInt(d.nStrips, 10) || 1,
+            nRods: parseInt(d.nRods, 10), etaTnOverride: num(d.etaTn),
+            UvTp: parseInt($('u-vtp').value, 10), IE: currentIE(),
+            usEnv: radioVal('us-env') || 'B', rhoS: num($('rho-s').value)
+        };
+        if (!(input.etaTnOverride > 0)) input.etaTnOverride = undefined;
+        if (state.dims.custom && state.dims.custom.rings) input.custom = state.dims.custom; // atypický tvar z modelu
+        // kiosk: obvody vždy 1 m a 2 m od půdorysu (norma)
+        if (shapeOf(tsTyp.value) === 'kiosk' && input.a0 > 0 && input.b0 > 0) Object.assign(input, C.kioskFromFootprint(input.a0, input.b0));
+        return input;
     }
 
-    // ─── GENERÁTOR TEXTU VÝPOČTU ───────────────────────────────────
-    function generateCalcHTML(rho, rhoMeas, k, res, limit, usParams) {
-        const F = (n, d=2) => fmt(n, d);
-        // T() formatter pro LaTeX (čárka v závorce aby nedělala mezeru, např. 0{,}015)
-        const T = (n, d=2) => F(n, d).replace(/,/g, '{,}');
+    // ─── ŽIVÝ NÁHLED ───────────────────────────────────────────────
+    function update() {
+        save();
+        const msgs = [];
+        const month = measureDate.value ? parseInt(measureDate.value.slice(5, 7), 10) : (new Date().getMonth() + 1);
+        const useK = true;
+        const k = C.seasonalK(month, radioVal('weather'));
+        $('out-k').textContent = useK ? `${F(k)} (${MONTHS_CZ[month - 1]})` : 'nepoužit';
 
-        // Helper pro vygenerování KaTeX HTML z \begin{aligned} makra
-        const tex = (latexString) => {
+        const input = readInput();
+        lastResult = null;
+        const outRho = $('out-rho'), outR = $('out-r');
+        outRho.textContent = '–'; outR.textContent = '–'; outR.className = '';
+
+        // rezistivita samostatně (aby byla vidět i bez zemniče)
+        let res = null;
+        try {
+            const ropt = { applySeasonal: useK, month, condition: input.condition };
+            res = C.resistivityMeasured(input.rhoMeasured, ropt);
+            outRho.textContent = `${F(C.r1(res.rhoVyp), 1)} Ω·m`;
+        } catch (e) { /* neúplná rezistivita */ }
+
+        // odvozené rozměry
+
+        if (res && input.system) {
             try {
-                return katex.renderToString(latexString, { 
-                    displayMode: true, 
-                    throwOnError: false 
-                });
+                const r = C.computeAll(input);
+                lastResult = { r, input };
+                const ok = r.assessment.ok;
+                outR.textContent = `${F(r.earthing.R)} Ω – ${ok ? 'VYHOVUJE' : 'NEVYHOVUJE'}`;
+                outR.className = ok ? 'ok' : 'fail';
+                r.warnings.forEach((w) => msgs.push(['warn', w]));
             } catch (e) {
-                return `<div style="color:red">Chyba vzorce: ${e.message}</div>`;
+                if (e.userError) msgs.push(['err', e.message]); else { msgs.push(['err', 'Chyba výpočtu: ' + e.message]); console.error(e); }
             }
-        };
-
-        const ORDINAL = { 'a': 'prvního', 'b': 'druhého', 'c': 'třetího' };
-        // sec_ring: extra params a, b (optional) for nekruhovy D derivation display
-        const sec_ring = (label, letter, D, z, Rk, aDim, bDim) => {
-            const rLabel = label; // k1, k2, k3
-            const eq = `
-                \\begin{aligned}
-                R_{${label}} &= \\frac{\\rho_E}{2\\pi^2 D} \\left( \\ln\\frac{8D}{d} + \\ln\\frac{\\pi D}{2z} \\right) \\\\[1ex]
-                &= \\frac{${T(rho)}}{2\\pi^2 \\cdot ${T(D)}} \\left( \\ln\\frac{8 \\cdot ${T(D)}}{0{,}015} + \\ln\\frac{\\pi \\cdot ${T(D)}}{2 \\cdot ${T(z)}} \\right) \\\\[1ex]
-                &= \\mathbf{${T(Rk)}\\,\\Omega}
-                \\end{aligned}`;
-            // If a and b are provided, prepend D derivation formula
-            let derivHTML = '';
-            if (aDim !== undefined && bDim !== undefined) {
-                const eqD = `
-                    \\begin{aligned}
-                    D_{${rLabel.replace('k','')}} &= \\sqrt{\\frac{4 \\cdot a \\cdot b}{\\pi}} = \\sqrt{\\frac{4 \\cdot ${T(aDim)} \\cdot ${T(bDim)}}{\\pi}} = \\mathbf{${T(D)}\\,\\text{m}}
-                    \\end{aligned}`;
-                derivHTML = `<div class="formula-block" style="padding: 0.2rem 1rem; background: rgba(0,0,0,0.03); margin-bottom: 6px;">${tex(eqD)}</div>
-                <p style="font-size:0.82em; color:#666; margin: 2px 0 10px;">a = ${F(aDim)} m &nbsp;·&nbsp; b = ${F(bDim)} m — rozměry ekvipotenciálního obdélníku</p>`;
-            }
-            return `<div class="calc-section"><h4>${letter}) zemní odpor ${ORDINAL[letter] || ''} kruhového zemniče (${rLabel}) – dle vztahu (3-4)</h4>
-            ${derivHTML}<div class="formula-block" style="padding: 0.2rem 1rem;">${tex(eq)}</div>
-            <p>D = <strong>${F(D)} m</strong> &nbsp;&nbsp; d = 0,015 m &nbsp;&nbsp; z = ${F(z)} m</p></div>`;
-        };
-
-        let sec = '';
-
-        if (res.type === 'double_ring') {
-            const eq_d = `
-                \\begin{aligned}
-                R_{kk} &= \\frac{R_{k1} \\cdot R_{k2}}{R_{k1} + R_{k2}} \\cdot \\frac{1}{\\eta_{oo}} \\\\[1ex]
-                &= \\frac{${T(res.Rk1)} \\cdot ${T(res.Rk2)}}{${T(res.Rk1)} + ${T(res.Rk2)}} \\cdot \\frac{1}{${T(ETA_DOUBLE)}} \\\\[1ex]
-                &= \\mathbf{${T(res.Rkk)}\\,\\Omega}
-                \\end{aligned}`;
-            sec = sec_ring('k1','a', res.D1, STRIP_Z1, res.Rk1, res.a1, res.b1)
-                + sec_ring('k2','b', res.D2, STRIP_Z2, res.Rk2, res.a2, res.b2)
-                + `<div class="calc-section"><h4>c) zemní odpor dvojitého obvodového zemniče – dle vztahu (3-12)</h4>
-                <div class="formula-block" style="padding: 0.2rem 1rem;">${tex(eq_d)}</div>
-                <p class="legend-note">η<sub>oo</sub> – koef. využití dvou obvodových zemničů, který má podle tabulky 3.5 hodnotu 0,77</p></div>`;
-
-        } else if (res.type === 'single_ring_strip') {
-            // Sloupové DTS: c) R_oo, d) R_p1 (jeden pásek), e) R_OP
-            const eq_c = `
-                \\begin{aligned}
-                R_{oo} &= \\frac{R_{k1} \\cdot R_{k2}}{R_{k1} + R_{k2}} \\cdot \\frac{1}{\\eta_{oo}} \\\\[1ex]
-                &= \\frac{${T(res.Rk1)} \\cdot ${T(res.Rk2)}}{${T(res.Rk1)} + ${T(res.Rk2)}} \\cdot \\frac{1}{${T(ETA_DOUBLE)}} \\\\[1ex]
-                &= \\mathbf{${T(res.Rkk)}\\,\\Omega}
-                \\end{aligned}`;
-            const eq_p1 = `
-                \\begin{aligned}
-                R_{p1} &= \\frac{\\rho_E}{2\\pi L} \\left( \\ln\\frac{2L}{d} + \\ln\\frac{L}{2z} \\right) \\\\[1ex]
-                &= \\frac{${T(rho)}}{2\\pi \\cdot ${T(res.Lp)}} \\left( \\ln\\frac{2 \\cdot ${T(res.Lp)}}{0{,}015} + \\ln\\frac{${T(res.Lp)}}{2 \\cdot ${T(STRIP_Z1)}} \\right) \\\\[1ex]
-                &= \\mathbf{${T(res.Rp1)}\\,\\Omega}
-                \\end{aligned}`;
-            const eq_op = `
-                \\begin{aligned}
-                R_{OP} &= \\frac{R_{oo} \\cdot R_{p1}}{R_{oo} + R_{p1}} \\cdot \\frac{1}{\\eta_{OP}} \\\\[1ex]
-                &= \\frac{${T(res.Rkk)} \\cdot ${T(res.Rp1)}}{${T(res.Rkk)} + ${T(res.Rp1)}} \\cdot \\frac{1}{${T(res.etaOP)}} \\\\[1ex]
-                &= \\mathbf{${T(res.Rcomb)}\\,\\Omega}
-                \\end{aligned}`;
-            sec = sec_ring('k1','a', res.D1, STRIP_Z1, res.Rk1)
-                + sec_ring('k2','b', res.D2, STRIP_Z2, res.Rk2)
-                + `<div class="calc-section"><h4>c) zemní odpor dvojitého obvodového zemniče (R<sub>oo</sub>) – dle vztahu (3-12)</h4>
-                <div class="formula-block" style="padding: 0.2rem 1rem;">${tex(eq_c)}</div>
-                <p class="legend-note">η<sub>oo</sub> – koef. využití dvou obvodových zemničů, který má podle tabulky 3.5 hodnotu 0,77</p></div>`
-                + `<div class="calc-section"><h4>d) zemní odpor páskového zemniče FeZn (R<sub>p1</sub>) – dle vztahu (3-3)</h4>
-                <div class="formula-block" style="padding: 0.2rem 1rem;">${tex(eq_p1)}</div>
-                <p>L = <strong>${F(res.Lp)} m</strong> &nbsp;&nbsp; d = 0,015 m &nbsp;&nbsp; z = ${F(STRIP_Z1)} m</p></div>`
-                + `<div class="calc-section"><h4>e) výsledný zemní odpor – kombinace obvodového zemniče a pásku (R<sub>OP</sub>) – dle odstavce 3.4.5</h4>
-                <div class="formula-block" style="padding: 0.2rem 1rem;">${tex(eq_op)}</div>
-                <p class="legend-note">η<sub>OP</sub> = ${F(res.etaOP)} – koef. využití obvodového zemniče a jednoho vývěhového pásku dle tabulky 3.6 PNE 33 0000-4</p></div>`;
-
-        } else if (res.type === 'double_ring_strip') {
-            // c) R_oo – dvojitý obvodový zemnic
-            const eq_c = `
-                \\begin{aligned}
-                R_{oo} &= \\frac{R_{k1} \\cdot R_{k2}}{R_{k1} + R_{k2}} \\cdot \\frac{1}{\\eta_{oo}} \\\\[1ex]
-                &= \\frac{${T(res.Rk1)} \\cdot ${T(res.Rk2)}}{${T(res.Rk1)} + ${T(res.Rk2)}} \\cdot \\frac{1}{${T(ETA_DOUBLE)}} \\\\[1ex]
-                &= \\mathbf{${T(res.Rkk)}\\,\\Omega}
-                \\end{aligned}`;
-            // d) R_p1 – jeden pásek, vzorec (3-3)
-            const eq_p1 = `
-                \\begin{aligned}
-                R_{p1} &= \\frac{\\rho_E}{2\\pi L} \\left( \\ln\\frac{2L}{d} + \\ln\\frac{L}{2z} \\right) \\\\[1ex]
-                &= \\frac{${T(rho)}}{2\\pi \\cdot ${T(res.Lp)}} \\left( \\ln\\frac{2 \\cdot ${T(res.Lp)}}{0{,}015} + \\ln\\frac{${T(res.Lp)}}{2 \\cdot ${T(STRIP_Z1)}} \\right) \\\\[1ex]
-                &= \\mathbf{${T(res.Rp1)}\\,\\Omega}
-                \\end{aligned}`;
-            // e) R_p2 – dva pásky: R_p1/n · 1/η_pn, dle odstavce 3.4.1
-            const eq_p2 = `
-                \\begin{aligned}
-                R_{p2} &= \\frac{R_{p1}}{n} \\cdot \\frac{1}{\\eta_{pn}} = \\frac{${T(res.Rp1)}}{2} \\cdot \\frac{1}{${T(ETA_PN)}} \\\\[1ex]
-                &= \\mathbf{${T(res.Rp2)}\\,\\Omega}
-                \\end{aligned}`;
-            // f) R_OP – výsledná kombinace, dle odstavce 3.4.5
-            const eq_op = `
-                \\begin{aligned}
-                R_{OP} &= \\frac{R_{oo} \\cdot R_{p2}}{R_{oo} + R_{p2}} \\cdot \\frac{1}{\\eta_{OP}} \\\\[1ex]
-                &= \\frac{${T(res.Rkk)} \\cdot ${T(res.Rp2)}}{${T(res.Rkk)} + ${T(res.Rp2)}} \\cdot \\frac{1}{${T(ETA_OP_2)}} \\\\[1ex]
-                &= \\mathbf{${T(res.Rcomb)}\\,\\Omega}
-                \\end{aligned}`;
-
-            sec = sec_ring('k1','a', res.D1, STRIP_Z1, res.Rk1, res.a1, res.b1)
-                + sec_ring('k2','b', res.D2, STRIP_Z2, res.Rk2, res.a2, res.b2)
-                + `<div class="calc-section"><h4>c) zemní odpor dvojitého obvodového zemniče (R<sub>oo</sub>) – dle vztahu (3-12)</h4>
-                <div class="formula-block" style="padding: 0.2rem 1rem;">${tex(eq_c)}</div>
-                <p class="legend-note">η<sub>oo</sub> – koef. využití dvou obvodových zemničů, který má podle tabulky 3.5 hodnotu 0,77</p></div>`
-                + `<div class="calc-section"><h4>d) zemní odpor jednoho páskového zemniče FeZn (R<sub>p1</sub>) – dle vztahu (3-3)</h4>
-                <div class="formula-block" style="padding: 0.2rem 1rem;">${tex(eq_p1)}</div>
-                <p>L = <strong>${F(res.Lp)} m</strong> &nbsp;&nbsp; d = 0,015 m &nbsp;&nbsp; z = ${F(STRIP_Z1)} m</p></div>`
-                + `<div class="calc-section"><h4>e) zemní odpor dvou páskových zemničů (R<sub>p2</sub>) – dle odstavce 3.4.1</h4>
-                <div class="formula-block" style="padding: 0.2rem 1rem;">${tex(eq_p2)}</div>
-                <p class="legend-note">η<sub>pn</sub> = 0,96 – koef. využití dvou pásků mezi sebou (n = 2 pásky)</p></div>`
-                + `<div class="calc-section"><h4>f) výsledný zemní odpor – kombinace obvodového zemniče a 2 pásků (R<sub>OP</sub>) – dle odstavce 3.4.5</h4>
-                <div class="formula-block" style="padding: 0.2rem 1rem;">${tex(eq_op)}</div>
-                <p class="legend-note">η<sub>OP</sub> = 0,78 – koef. využití obvodového zemniče a dvou výběhových pásků dle tabulky 3.6 PNE 33 0000-4</p></div>`;
-
-        } else if (res.type === 'rod_ring') {
-            const eq_c = `
-                \\begin{aligned}
-                R_{kk} &= \\frac{R_{k1} \\cdot R_{k2}}{R_{k1} + R_{k2}} \\cdot \\frac{1}{\\eta_{oo}} \\\\[1ex]
-                &= \\frac{${T(res.Rk1)} \\cdot ${T(res.Rk2)}}{${T(res.Rk1)} + ${T(res.Rk2)}} \\cdot \\frac{1}{${T(ETA_DOUBLE)}} \\\\[1ex]
-                &= \\mathbf{${T(res.Rkk)}\\,\\Omega}
-                \\end{aligned}`;
-            const eq_t1 = `
-                \\begin{aligned}
-                R_{t1} &= \\frac{\\rho_E}{2\\pi L} \\ln\\frac{4L}{d} \\\\[1ex]
-                &= \\frac{${T(rho)}}{2\\pi \\cdot ${T(res.Lrod)}} \\ln\\frac{4 \\cdot ${T(res.Lrod)}}{0{,}030} \\\\[1ex]
-                &= \\mathbf{${T(res.RtSingle)}\\,\\Omega}
-                \\end{aligned}`;
-            const eq_t_n = res.nRod > 1 ? `
-                \\begin{aligned}
-                R_{t${res.nRod}} &= \\frac{R_{t1}}{n \\cdot \\eta_{tn}} \\\\[1ex]
-                &= \\frac{${T(res.RtSingle)}}{${res.nRod} \\cdot ${T(res.etaTN)}} \\\\[1ex]
-                &= \\mathbf{${T(res.Rt)}\\,\\Omega}
-                \\end{aligned}` : '';
-            const eq_e = `
-                \\begin{aligned}
-                R_{OT} &= \\frac{R_{kk} \\cdot R_{t${res.nRod}}}{R_{kk} + R_{t${res.nRod}}} \\cdot \\frac{1}{\\eta_{OT}} \\\\[1ex]
-                &= \\frac{${T(res.Rkk)} \\cdot ${T(res.Rt)}}{${T(res.Rkk)} + ${T(res.Rt)}} \\cdot \\frac{1}{${T(res.etaOT)}} \\\\[1ex]
-                &= \\mathbf{${T(res.Rcomb)}\\,\\Omega}
-                \\end{aligned}`;
-
-            sec = sec_ring('k1','a', res.D1, STRIP_Z1, res.Rk1, res.a1, res.b1)
-                + sec_ring('k2','b', res.D2, STRIP_Z2, res.Rk2, res.a2, res.b2)
-                + `<div class="calc-section"><h4>c) zemní odpor dvojitého obvodového zemniče – dle vztahu (3-12)</h4>
-                <div class="formula-block" style="padding: 0.2rem 1rem;">${tex(eq_c)}</div>
-                <p class="legend-note">η<sub>oo</sub> – koef. využití dvou obvodových zemničů, který má podle tabulky 3.5 hodnotu 0,77</p></div>`
-                + `<div class="calc-section"><h4>d) zemní odpor tyčového zemniče SR02 – dle vztahu (3-2) a (3-11)</h4>
-                <div class="formula-block" style="padding: 0.2rem 1rem;">${tex(eq_t1)}</div>
-                <p>L = <strong>${F(res.Lrod)} m</strong> &nbsp;&nbsp; d = 0,030 m (tyč ZPT Ø30 mm)</p>
-                ${res.nRod > 1 ? `<div class="formula-block" style="padding: 0.2rem 1rem; margin-top: 10px;">${tex(eq_t_n)}</div><p class="legend-note">η<sub>tn</sub> = ${F(res.etaTN)} – koef. využití skupiny tyčí</p>` : ''}</div>`
-                + `<div class="calc-section"><h4>e) výsledný zemní odpor – kombinace obvodového zemniče a tyčí – dle vztahu (3-15)</h4>
-                <div class="formula-block" style="padding: 0.2rem 1rem;">${tex(eq_e)}</div>
-                <p class="legend-note">η<sub>OT</sub> – koef. využití obvodového zemniče a tyčových zemničů dle tabulky 3.7 PNE 33 0000-4: ${res.nRod >= 8 ? '8–10 tyčí → 0,66' : '4 tyče → 0,74'}</p></div>`;
-
-        } else if (res.type === 'triple_ring') {
-            const eq_d = `
-                \\begin{aligned}
-                R_{kk} &= \\frac{R_{k1} \\cdot R_{k2}}{R_{k1} + R_{k2}} \\cdot \\frac{1}{\\eta_{oo}} \\\\[1ex]
-                &= \\frac{${T(res.Rk1)} \\cdot ${T(res.Rk2)}}{${T(res.Rk1)} + ${T(res.Rk2)}} \\cdot \\frac{1}{${T(ETA_DOUBLE)}} \\\\[1ex]
-                &= \\mathbf{${T(res.Rkk12)}\\,\\Omega}
-                \\end{aligned}`;
-            const eq_e = `
-                \\begin{aligned}
-                R_{kkk} &= \\frac{R_{kk} \\cdot R_{k3}}{R_{kk} + R_{k3}} \\cdot \\frac{1}{\\eta_{KKK}} \\\\[1ex]
-                &= \\frac{${T(res.Rkk12)} \\cdot ${T(res.Rk3)}}{${T(res.Rkk12)} + ${T(res.Rk3)}} \\cdot \\frac{1}{0{,}68} \\\\[1ex]
-                &= \\mathbf{${T(res.Rkk)}\\,\\Omega}
-                \\end{aligned}`;
-
-            sec = sec_ring('k1','a', res.D1, STRIP_Z1, res.Rk1)
-                + sec_ring('k2','b', res.D2, STRIP_Z2, res.Rk2)
-                + sec_ring('k3','c', res.D3, STRIP_Z2+0.2, res.Rk3)
-                + `<div class="calc-section"><h4>d) zemní odpor kombinace 1. a 2. kruhu – dle vztahu (3-12)</h4>
-                <div class="formula-block" style="padding: 0.2rem 1rem;">${tex(eq_d)}</div>
-                <p class="legend-note">η<sub>oo</sub> – koef. využití dvou obvodových zemničů, který má podle tabulky 3.5 hodnotu 0,77</p></div>`
-                + `<div class="calc-section"><h4>e) zemní odpor trojitého obvodového zemniče – dle vztahu (3-13)</h4>
-                <div class="formula-block" style="padding: 0.2rem 1rem;">${tex(eq_e)}</div>
-                <p class="legend-note">η<sub>KKK</sub> – koef. využití tří kruhových zemničů, který má podle odstavce 3.4.4 hodnotu 0,68</p></div>`;
+        } else if (res) {
+            res.warnings.forEach((w) => msgs.push(['warn', w]));
         }
-
-        const ok = res.R <= limit;
-        return `
-        <div class="calc-section calc-intro" style="width: 100%;">
-            <p>– Naměřená rezistivita půdy: &nbsp;<strong>ρ<sub>z</sub> = ${F(rhoMeas,1)} Ω m</strong></p>
-            <p>– Konstanta <strong>k</strong> dle PNE 33 0000-1: &nbsp;<strong>${F(k,2)}</strong></p>
-            <p>– Výsledná rezistivita půdy: &nbsp;<strong>ρ<sub>E</sub> = ${F(rhoMeas,1)} × ${F(k,2)} = ${F(rho,2)} Ω m</strong></p>
-        </div>
-        <div class="calc-results-grid">
-            ${sec}
-        </div>
-        <div class="final-result-box ${ok?'ok':'fail'}">
-            ${ok?'✅':'❌'} R = ${F(res.R)} Ω — uzemnění ${ok?'VYHOVUJE':'NEVYHOVUJE'}
-        </div>
-        ${usParams ? (() => {
-            const reOk = res.R <= usParams.Re_max;
-            const eq_re = `\\begin{aligned}
-                R_E &\\leq k \\cdot \\frac{U_{vTp}}{I_{REs}} \\\\[1ex]
-                R_E &\\leq ${T(usParams.k_Re,1)} \\cdot \\frac{${usParams.uvtp}}{${T(usParams.ires)}} \\\\[1ex]
-                R_E &\\leq \\mathbf{${T(usParams.Re_max)}\\,\\Omega}
-                \\end{aligned}`;
-            return `<div class="calc-section" style="width:100%;margin-top:1rem;border:2px solid #e65100;border-radius:6px;padding:0.8rem 1rem;">
-                <h4 style="color:#e65100;">⚡ Požadavek na zemní odpor R<sub>E</sub> – dle PNE 33 0000-1 čl. 3.4.1.2</h4>
-                <div class="formula-block">${tex(eq_re)}</div>
-                <p class="legend-note">k = ${F(usParams.k_Re,1)} &nbsp;·&nbsp; U<sub>vTp</sub> = ${usParams.uvtp} V &nbsp;·&nbsp; I<sub>REs</sub> = ${F(usParams.ires)} A</p>
-                <p class="legend-note" style="margin-top:4px;">k – součinitel dle tvaru zemniče (PNE 33 0000-1): dva ekvipotenciální kruhy → k = 5; tři ekvipotenciální kruhy → k = 7,5</p>
-                <div class="final-result-box ${reOk ? 'ok' : 'fail'}" style="margin-top:0.8rem;">
-                    ${reOk ? '✅' : '❌'} R<sub>E</sub> = ${F(res.R)} Ω ${reOk ? '≤' : '>'} R<sub>E,max</sub> = ${F(usParams.Re_max)} Ω — podmínka ${reOk ? 'SPLNĚNA' : 'NESPLNĚNA'}
-                </div>
-            </div>`;
-        })() : ''}
-        `;
+        const der = $('derived');
+        if (der && selectedImage) der.innerHTML = derivedHTML(input, res);
+        $('live-msgs').innerHTML = msgs.map(([c, t]) => `<div class="msg ${c}">${esc(t)}</div>`).join('');
+        if (typeof editor !== 'undefined' && editor && !$('scr-model').classList.contains('hidden')) editor.render();
     }
 
-    // ─── ZOBRAZENÍ SCHÉMATU – dynamické SVG dle zadaných rozměrů ─────
-    function showSchema(entry, dims, res) {
-        const col = document.querySelector('.schema-col');
-        document.getElementById('schema-title').textContent = 'Schéma uzemnění – ' + tsTyp.options[tsTyp.selectedIndex].text;
-        col.querySelectorAll('.schema-img, .schema-svg-wrap').forEach(el => el.remove());
-        const svgStr = entry.tsGroup === 'sloup'
-            ? drawSloupSVG(entry, dims, res, tsTyp.value)
-            : drawNekruhovySVG(entry, dims, res);
-        const wrap = document.createElement('div');
-        wrap.className = 'schema-svg-wrap';
-        wrap.innerHTML = svgStr;
-        // Insert before trench-info
-        const trenchEl = document.getElementById('trench-info');
-        if (trenchEl) col.insertBefore(wrap, trenchEl);
-        else col.appendChild(wrap);
+    function derivedHTML(input, res) {
+        const e = selectedImage, out = [];
+        try {
+            if (state.dims.custom && lastResult) {
+                lastResult.r.earthing.steps.filter((s) => /^D\d$/.test(s.key) && s.custom).forEach((s) => out.push(`${s.key.replace('D', '')}. obvod (atyp): S <b>${F(s.S)} m²</b> → D<sub>ekv</sub> <b>${F(s.value)} m</b>`));
+                return out.join(' · ');
+            }
+            if (fixedBase()) out.push(chosenPole() ? `<b>${esc(poleText(chosenPole()))}</b>` : '<b>Vyber sloup</b> – bez něj nelze vygenerovat protokol');
+            if (e.shape === 'pole' && input.Dbase > 0) {
+                const g = C.poleGeometry(input.Dbase);
+                out.push(`D₁ = <b>${F(g.D1)} m</b> (z 0,6)`, `D₂ = <b>${F(g.D2)} m</b> (z 0,8)`);
+                if (e.system === 'KKK') out.push(`D₃ = <b>${F(g.D3)} m</b> (z 1,0)`);
+            }
+            if (e.shape === 'kiosk' && input.a1 > 0 && input.b1 > 0 && input.a2 > 0 && input.b2 > 0) {
+                out.push(`náhradní D₁ = <b>${F(C.Deq(input.a1, input.b1))} m</b>`, `D₂ = <b>${F(C.Deq(input.a2, input.b2))} m</b> (3-7)`);
+            }
+            if (e.system === 'KKT' && res) {
+                const r = C.computeEarthing(Object.assign({}, input, { rho: C.r1(res.rhoVyp) }));
+                const sa = r.steps.find((s) => s.key === 'a'), st = r.steps.find((s) => s.key === 'Rtn');
+                const g = C.etaTn(sa.n, sa.aL);
+                out.push(`a = <b>${F(sa.value)} m</b>, a/L = <b>${F(sa.aL)}</b>`, `η<sub>tn</sub> z grafu P1 ≈ <b>${F(g.value)}</b>${st.manual ? ` (použito ručně: <b>${F(st.eta)}</b>)` : ''}`);
+            }
+        } catch (err) { /* neúplné rozměry */ }
+        return out.join(' · ');
     }
 
-    // ─── VÝPOČET DÉLKY VÝKOPŮ A OBNOVY VEGETACE ────────────────────
-    function showTrenchInfo(entry, dims, res) {
-        const el = document.getElementById('trench-info');
-        if (!el) return;
+    function modelName(m, inconclusive) {
+        if (inconclusive) return 'homogenní (měření neprůkazné)';
+        return m === 'HoL' ? 'HoL' : m === 'LoH' ? 'LoH' : 'homogenní';
+    }
 
-        const F = (n, d=2) => (Math.round(n * 10**d) / 10**d).toFixed(d).replace('.', ',');
-        const w = 0.35; // šířka výkopu [m]
-        const rows = []; // { label, L, z, perimeter }
+    ['input', 'change'].forEach((ev) => {
+        [measureDate, $('rho-measured'), $('u-vtp'), $('i-e')].forEach((el) => el.addEventListener(ev, update));
+    });
+    document.getElementsByName('weather').forEach((r) => r.addEventListener('change', update));
 
-        if (entry.tsGroup === 'sloup') {
-            // Sloupové DTS – kruhy, délka výkopu = π × D
-            const D1 = res.D1;
-            const D2 = res.D2;
-            const D3 = res.D3;
-            rows.push({ label: 'Výkop (1) – vnitřní kruh',  L: Math.PI * D1, z: STRIP_Z1 });
-            rows.push({ label: 'Výkop (2) – vnější kruh',   L: Math.PI * D2, z: STRIP_Z2 });
-            if (D3) rows.push({ label: 'Výkop (3) – třetí kruh', L: Math.PI * D3, z: STRIP_Z2 + 0.2 });
+    // ═══════════════════════════════════════════════════════════════
+    //  PROTOKOL
+    // ═══════════════════════════════════════════════════════════════
+    const T = (n, d = 2) => (+n).toFixed(d).replace('-', '-').replace('.', '{,}');
+    const tex = (latex) => {
+        try { return window.katex.renderToString(latex, { displayMode: true, throwOnError: false }); }
+        catch (e) { return `<div style="color:red">Chyba vzorce: ${esc(e.message)}</div>`; }
+    };
+    const texInline = (latex) => {
+        try { return window.katex.renderToString(latex, { displayMode: false, throwOnError: false }); }
+        catch (e) { return esc(latex); }
+    };
+    const aligned = (lines) => `\\begin{aligned}${lines.join(' \\\\[1ex] ')}\\end{aligned}`;
+    const section = (title, latex, note) => `<div class="calc-section"><h4>${title}</h4>
+        <div class="formula-block" style="padding:0.2rem 1rem;">${tex(latex)}</div>${note ? `<p class="legend-note">${note}</p>` : ''}</div>`;
+
+    function rhoHTML(res) {
+        const x = res.rows[0];
+        const rhoV = C.r1(res.rhoVyp);
+        let html = `<div class="proto-h">1. Výpočtová rezistivita půdy</div>`;
+        if (res.applySeasonal) {
+            html += `<div class="formula-block" style="padding:0.2rem 1rem;">${tex(
+                `\\rho_{vyp} = \\rho \\cdot K = ${T(x.measured, 1)} \\cdot ${T(res.K)} = \\mathbf{${T(rhoV, 1)}\\,\\Omega m}`
+            )}</div><p class="legend-note">ρ = ${F(x.measured, 1)} Ω·m – naměřená rezistivita půdy; K = ${F(res.K)} – koeficient počasí (PNE 33 0000-1 ed.7 čl. 6.3.2.2, obr. č. 2).</p>`;
         } else {
-            // Nekruhový typ (kiosek) – obdélníkový obvod = 2×(a+b)
-            if (dims.a1 && dims.b1) rows.push({ label: 'Výkop (1) – vnitřní obdélník', L: 2*(dims.a1 + dims.b1), z: STRIP_Z1 });
-            if (dims.a2 && dims.b2) rows.push({ label: 'Výkop (2) – vnější obdélník',  L: 2*(dims.a2 + dims.b2), z: STRIP_Z2 });
+            html += `<div class="formula-block" style="padding:0.2rem 1rem;">${tex(
+                `\\rho_{vyp} = \\rho = \\mathbf{${T(rhoV, 1)}\\,\\Omega m}`
+            )}</div><p class="legend-note">Naměřená rezistivita půdy; koeficient počasí K nebyl použit.</p>`;
         }
-
-        // Pásky – přidání délky výkopu pro pásek(y)
-        if (dims.Lp) {
-            const nPasku = (entry.type === 'double_ring_strip') ? 2 : 1;
-            rows.push({ label: `Výkop pásek (${nPasku}×)`, L: dims.Lp * nPasku, z: STRIP_Z1 });
-        }
-
-        const totalL = rows.reduce((s, r) => s + r.L, 0);
-
-        // Obnova vegetační plochy:
-        // Nad výkopem   = délka × šířka výkopu (0,35 m)
-        // Mimo výkop    = délka × (hloubka_výkopu + šířka_výkopu + 0,60 m)  [shoz zeminy]
-        const nadVykopem = rows.reduce((s, r) => s + r.L * w, 0);
-        const mimoVykop  = rows.reduce((s, r) => s + r.L * (r.z + w + 0.6), 0);
-        const celkem     = nadVykopem + mimoVykop;
-
-        const rowsHTML = rows.map(r => `
-            <tr>
-                <td>${r.label}</td>
-                <td class="trench-num">${F(r.L)} m</td>
-                <td class="trench-center">${r.z <= STRIP_Z1 ? '35×60 cm' : r.z <= STRIP_Z2 ? '35×80 cm' : '35×100 cm'}</td>
-            </tr>`).join('');
-        // Seskupení výkopů podle hloubky z
-        const groups = {};
-        rows.forEach(r => {
-            if (!groups[r.z]) groups[r.z] = 0;
-            groups[r.z] += r.L;
-        });
-
-        const vegRowsHTML = Object.entries(groups).map(([zStr, L]) => {
-            const z = parseFloat(zStr);
-            const nad = L * w;
-            const mimo = L * (z + w + 0.6);
-            const prurez = z <= STRIP_Z1 ? '35×60 cm' : z <= STRIP_Z2 ? '35×80 cm' : '35×100 cm';
-            
-            return `
-            <tr>
-                <td colspan="3" style="font-weight:600; padding-top:0.8rem; border-bottom:1px solid #eee; color:#444;">Podle průřezu ${prurez}</td>
-            </tr>
-            <tr>
-                <td style="padding-left:1.5rem;">Nad výkopem</td>
-                <td class="trench-num"><strong>${F(nad, 2)} m²</strong></td>
-                <td style="font-size:0.85em;color:#666;">${F(L)} m × 0,35 m</td>
-            </tr>
-            <tr>
-                <td style="padding-left:1.5rem;">Mimo výkop</td>
-                <td class="trench-num"><strong>${F(mimo, 2)} m²</strong></td>
-                <td style="font-size:0.85em;color:#666;">${F(L)} m × (${F(z)} + 0,35 + 0,60) m</td>
-            </tr>`;
-        }).join('');
-
-        el.innerHTML = `
-            <div class="trench-box">
-                <h4>⛏️ Délka výkopů</h4>
-                <table class="trench-table">
-                    <thead><tr>
-                        <th>Popis výkopu</th>
-                        <th class="trench-num">Délka</th>
-                        <th class="trench-center">Průřez (š×h)</th>
-                    </tr></thead>
-                    <tbody>${rowsHTML}</tbody>
-                </table>
-                <p class="trench-note">
-                    Průřezy: z₁ = ${F(STRIP_Z1)} m → 35×60 cm &nbsp;|&nbsp; z₂ = ${F(STRIP_Z2)} m → 35×80 cm &nbsp;|&nbsp;
-                    z₃ = ${F(STRIP_Z2+0.2)} m → 35×100 cm &nbsp;|&nbsp; Pásek FeZn 30×4 mm
-                </p>
-
-                <h4 style="margin-top:1.2rem;margin-bottom:0.6rem;">🌱 Obnova vegetační plochy (zeleň)</h4>
-                <table class="trench-table">
-                    <thead><tr>
-                        <th>Oblast</th>
-                        <th class="trench-num">Plocha</th>
-                        <th>Výpočet</th>
-                    </tr></thead>
-                    <tbody>
-                        ${vegRowsHTML}
-                    </tbody>
-                    <tfoot>
-                        <tr>
-                            <td style="padding-top:1rem; border-top: 1px solid #111;"><strong>Celkem nad výkopem</strong></td>
-                            <td class="trench-num" style="padding-top:1rem; border-top: 1px solid #111;"><strong>${F(nadVykopem, 2)} m²</strong></td>
-                            <td style="padding-top:1rem; border-top: 1px solid #111;"></td>
-                        </tr>
-                        <tr>
-                            <td style="padding-top:0.3rem;"><strong>Celkem mimo výkop</strong></td>
-                            <td class="trench-num" style="padding-top:0.3rem;"><strong>${F(mimoVykop, 2)} m²</strong></td>
-                            <td style="padding-top:0.3rem;"></td>
-                        </tr>
-                    </tfoot>
-                </table>
-                <p class="trench-note">
-                    Nad výkopem: přímé narušení vegetace šířkou výkopu &nbsp;|&nbsp;
-                    Mimo výkop: oblast shození zeminy (hloubka výkopu + šířka výkopu + 0,60 m)
-                </p>
-            </div>`;
+        return html;
     }
 
-    // ─── HLAVNÍ AKCE ───────────────────────────────────────────────
-    calcBtn.addEventListener('click', () => {
-        const rhoMeas = parseFloat(measureRho.value);
-        if (isNaN(rhoMeas) || rhoMeas <= 0) { alert('⚠️ Zadej naměřenou rezistivitu půdy!'); return; }
-        if (!selectedImage) { alert('⚠️ Klikni na schéma zemniče!'); return; }
+    function stepsHTML(e, shape, system) {
+        const pole = shape === 'pole';
+        const o = pole ? 'k' : 'o';
+        const N = { R1: `R_{${o}1}`, R2: `R_{${o}2}`, R3: `R_{${o}3}`, ROO: `R_{${o}${o}}`, ROOO: `R_{${o}${o}${o}}`,
+            ROP: `R_{${o}${o}p}`, ROT: `R_{${o}${o}t}` };
+        const ord = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
+        let i = 0;
+        const L = () => ord[i++] + ')';
+        const rho = (s) => T(s.rho, 1);
+        const st = {};
+        e.steps.forEach((s) => { st[s.key] = s; });
+        const nStr = st.Rp ? st.ROP.n : 0;
+        if (st.Rp) { N.Rp = nStr > 1 ? 'R_{p1}' : 'R_{p}'; N.Rpn = `R_{p${nStr}}`; }
+        if (st.Rt) { N.Rt = 'R_{t}'; N.Rtn = `R_{t${st.Rtn.n}}`; }
+        const ring = (s, idx, name) => section(
+            `${L()} zemní odpor ${idx}. ${pole ? 'kruhového' : 'obvodového'} zemniče (${name.replace(/[{}_]/g, '')}) – dle vztahu (3-4)`,
+            aligned([
+                `${name} &= \\frac{\\rho_{vyp}}{2\\pi^2 D} \\left( \\ln\\frac{8D}{d} + \\ln\\frac{\\pi D}{2z} \\right)`,
+                `&= \\frac{${rho(s)}}{2\\pi^2 \\cdot ${T(s.D)}} \\left( \\ln\\frac{8 \\cdot ${T(s.D)}}{${T(s.d, 3)}} + \\ln\\frac{\\pi \\cdot ${T(s.D)}}{2 \\cdot ${T(s.z, 1)}} \\right)`,
+                `&= \\mathbf{${T(s.value)}\\,\\Omega}`
+            ]),
+            `D = <strong>${F(s.D)} m</strong>${pole && !atyp ? '' : ' (náhradní průměr dle 3-7)'} &nbsp; d = ${F(s.d, 3)} m (pásek FeZn 30×4, polovina šířky – čl. 3.3.2) &nbsp; z = ${F(s.z, 1)} m`
+        );
+        const par = (title, name, a, b, s, note, eta) => section(title, aligned([
+            `${name} &= \\frac{${a} \\cdot ${b}}{${a} + ${b}} \\cdot \\frac{1}{${eta}}`,
+            `&= \\frac{${T(s.R1)} \\cdot ${T(s.R2)}}{${T(s.R1)} + ${T(s.R2)}} \\cdot \\frac{1}{${T(s.eta)}}`,
+            `&= \\mathbf{${T(s.value)}\\,\\Omega}`
+        ]), note);
 
-        // Čti rozměry
-        const dims = {};
-        let allFilled = true;
-        selectedImage.dims.forEach(d => {
-            const v = parseFloat(document.getElementById('dim-' + d.id)?.value);
-            if (isNaN(v) || (d.id === 'Dbase' ? v < 0 : v <= 0)) allFilled = false;
-            dims[d.id] = v;
+        let html = '';
+        ['D1', 'D2', 'D3'].forEach((k, j) => {
+            const s = st[k];
+            if (!s) return;
+            if (s.custom) {
+                html += section(`${L()} náhradní průměr ${j + 1}. obvodu (atypický tvar) – dle čl. 3.3.1, vztah (3-7)`,
+                    `D_{${j + 1}} = \\sqrt{\\frac{4 \\cdot S}{\\pi}} = \\sqrt{\\frac{4 \\cdot ${T(s.S)}}{\\pi}} = \\mathbf{${T(s.value)}\\,m}`,
+                    `Plocha S = ${F(s.S)} m² z modelu (${s.n} bodů), délka obvodu ${F(s.perimeter, 1)} m, nejmenší vzdálenost od ${pole ? 'paty' : 'půdorysu'} ${F(s.clearance)} m.`);
+            } else {
+                html += section(`${L()} náhradní průměr ${j + 1}. obvodu – dle vztahu (3-7)`,
+                    `D_{${j + 1}} = \\sqrt{\\frac{4 \\cdot a \\cdot b}{\\pi}} = \\sqrt{\\frac{4 \\cdot ${T(s.a)} \\cdot ${T(s.b)}}{\\pi}} = \\mathbf{${T(s.value)}\\,m}`,
+                    `Obvod ${F(s.a)} × ${F(s.b)} m (čl. 3.3.1).`);
+            }
         });
-        if (!allFilled) { alert('⚠️ Vyplň všechny rozměry zemniče!'); return; }
-
-        // Pro sloupová DTS: odvození D1, D2, D3 z průměru vnitřního kruhu
-        if (getTsGroup(tsTyp.value) === 'sloup' && dims.Dbase !== undefined) {
-            dims.D1 = dims.Dbase + 2;
-            dims.D2 = dims.D1 + 4;
-            dims.D3 = dims.D2 + 4;
+        const atyp = !!st.D1 && !!st.D1.custom;
+        html += ring(st.R1, 1, N.R1) + ring(st.R2, 2, N.R2);
+        html += par(`${L()} zemní odpor dvojitého ${pole ? 'kruhového' : 'obvodového'} zemniče – dle vztahu (3-12)`,
+            N.ROO, N.R1, N.R2, st.ROO,
+            `η<sub>OO</sub> – koef. využití dvou obvodových zemničů dle tab. 3.5: ${st.ROO.circle ? 'dva kruhové obvodové zemniče → <strong>0,77</strong>' : 'dva nekruhové obvodové zemniče → <strong>0,69</strong>'}`, '\\eta_{OO}');
+        if (st.R3) {
+            html += ring(st.R3, 3, N.R3);
+            html += par(`${L()} zemní odpor trojitého kruhového zemniče – dle vztahu (3-13)`, N.ROOO, N.ROO, N.R3, st.ROOO,
+                'η<sub>KKK</sub> – koef. využití tří kruhových zemničů dle odst. 3.4.4 → <strong>0,68</strong>', '\\eta_{KKK}');
         }
-        // Pro kiosková/nekruhová DTS: odvození D1, D2 z rozměrů obdélníku a×b
-        // D = √(4·a·b / π)  dle PNE 33 0000-4
-        if (getTsGroup(tsTyp.value) === 'nekruhovy') {
-            if (dims.a1 !== undefined && dims.b1 !== undefined) {
-                dims.D1 = Math.sqrt((4 * dims.a1 * dims.b1) / Math.PI);
+        if (st.Rp) {
+            const s = st.Rp;
+            html += section(`${L()} zemní odpor páskového zemniče FeZn – dle vztahu (3-3)`, aligned([
+                `${N.Rp} &= \\frac{\\rho_{vyp}}{2\\pi L} \\left( \\ln\\frac{2L}{d} + \\ln\\frac{L}{2z} \\right)`,
+                `&= \\frac{${rho(s)}}{2\\pi \\cdot ${T(s.L)}} \\left( \\ln\\frac{2 \\cdot ${T(s.L)}}{${T(s.d, 3)}} + \\ln\\frac{${T(s.L)}}{2 \\cdot ${T(s.z, 1)}} \\right)`,
+                `&= \\mathbf{${T(s.value)}\\,\\Omega}`
+            ]), `L = <strong>${F(s.L)} m</strong> &nbsp; d = ${F(s.d, 3)} m &nbsp; z = ${F(s.z, 1)} m`);
+            if (st.Rpn) {
+                const p = st.Rpn;
+                html += section(`${L()} zemní odpor ${p.n} pásků – dle vztahu (3-9)`, aligned([
+                    `${N.Rpn} &= \\frac{${N.Rp}}{n} \\cdot \\frac{1}{\\eta_{pn}} = \\frac{${T(p.Rp)}}{${p.n}} \\cdot \\frac{1}{${T(p.eta)}} = \\mathbf{${T(p.value)}\\,\\Omega}`
+                ]), `η<sub>pn</sub> – koef. využití prostých páskových zemničů dle tab. 3.4: ${p.n} pásky (úhel 180°) → <strong>${F(p.eta)}</strong>`);
             }
-            if (dims.a2 !== undefined && dims.b2 !== undefined) {
-                dims.D2 = Math.sqrt((4 * dims.a2 * dims.b2) / Math.PI);
+            html += par(`${L()} kombinace obvodového zemniče doplněného o výběhové pásky – dle vztahu (3-14)`,
+                N.ROP, N.ROO, nStr > 1 ? N.Rpn : N.Rp, st.ROP,
+                `η<sub>OP</sub> – koef. využití obvodového zemniče doplněného o výběhové pásky dle tab. 3.6: ${nStr} ${nStr > 1 ? 'pásky' : 'pásek'} → <strong>${F(st.ROP.eta)}</strong>`, '\\eta_{OP}');
+        }
+        if (st.Rt) {
+            const s = st.Rt, a = st.a, t = st.Rtn;
+            html += section(`${L()} zemní odpor jedné tyče SR02 – dle vztahu (3-5)`, aligned([
+                `${N.Rt} &= \\frac{\\rho_{vyp}}{2\\pi L} \\ln\\frac{4L}{d} = \\frac{${rho(s)}}{2\\pi \\cdot ${T(s.L, 1)}} \\ln\\frac{4 \\cdot ${T(s.L, 1)}}{${T(s.d, 3)}}`,
+                `&= \\mathbf{${T(s.value)}\\,\\Omega}`
+            ]), `L = ${F(s.L, 1)} m &nbsp; d = ${F(s.d, 3)} m (tyč T 30×30 mm – d dle čl. 3.3.2)`);
+            html += section(`${L()} vzdálenost sousedních tyčí – dle vztahu (3-11)`, aligned([
+                `\\varphi &= \\frac{360^\\circ}{n} = \\frac{360^\\circ}{${a.n}} = ${T(360 / a.n, 1)}^\\circ`,
+                `a &= R \\cdot \\sqrt{2 - 2\\cos\\varphi}`,
+                `&= ${T(a.Rad, 3)} \\cdot \\sqrt{2 - 2\\cos ${T(360 / a.n, 1)}^\\circ} = \\mathbf{${T(a.value)}\\,m}`,
+                `a/L &= ${T(a.value)} / 1{,}5 = \\mathbf{${T(a.aL)}}`
+            ]), `R = D₂/2 = ${F(a.Rad, 3)} m – poloměr ${pole ? 'vnějšího kruhu' : 'náhradního kruhu vnějšího obvodu (R = D/2 dle čl. 3.4.2)'}, na kterém jsou tyče.`);
+            html += section(`${L()} zemní odpor ${t.n} tyčí – dle vztahu (3-10)`, aligned([
+                `${N.Rtn} &= \\frac{${N.Rt}}{n} \\cdot \\frac{1}{\\eta_{tn}} = \\frac{${T(t.Rt)}}{${t.n}} \\cdot \\frac{1}{${T(t.eta)}} = \\mathbf{${T(t.value)}\\,\\Omega}`
+            ]), t.manual
+                ? `η<sub>tn</sub> = <strong>${F(t.eta)}</strong> – <strong>zadáno ručně</strong> (graf P1 by dal ≈ ${F(C.etaTn(t.n, t.aL).value)}).`
+                : `η<sub>tn</sub> = <strong>${F(t.eta)}</strong> – odečteno z grafu P1 (příloha A) pro n = ${t.n}, a/L = ${F(t.aL)}.`);
+            html += par(`${L()} výsledný zemní odpor – kombinace obvodového zemniče a tyčí – dle vztahu (3-15)`,
+                N.ROT, N.ROO, N.Rtn, st.ROT,
+                `η<sub>OT</sub> – koef. využití obvodového zemniče doplněného o tyčové zemniče dle tab. 3.7: ${st.ROT.n === 4 ? '4 tyče → <strong>0,74</strong>' : '8–10 tyčí → <strong>0,66</strong>'}`, '\\eta_{OT}');
+        }
+        return html;
+    }
+
+    function assessHTML(a) {
+        let html = '<ul class="check-list">';
+        a.checks.forEach((c) => {
+            if (c.key === 'rtmax') {
+                html += `<li>${c.ok ? '✅' : '❌'} ${texInline(`R_{tMAX} = ${T(c.factor, c.factor % 1 ? 1 : 0)} \\cdot \\frac{U_{vTp}}{I_{RES}} = ${T(c.factor, c.factor % 1 ? 1 : 0)} \\cdot \\frac{${c.UvTp}}{${T(c.IE, c.IE % 1 ? 1 : 0)}} = ${T(c.max)}\\,\\Omega`)}
+                    → R = <strong>${F(c.R)} Ω</strong> ${c.ok ? '≤' : '>'} ${F(c.max)} Ω → <strong>${c.ok ? 'VYHOVUJE' : 'NEVYHOVUJE'}</strong>
+                    <div class="ref">${esc(c.clause)}. U<sub>vTp</sub> = ${c.UvTp} V (${c.UvTp === 75 ? 'oblast A – DTS se společným uzemněním vn a nn' : 'oblast B'}), I<sub>RES</sub> = ${F(c.IE, 0)} A${c.IE > CFG.IE_MIN ? ' (skutečný proud vyšší než 30 A)' : ' (TST 0017 kap. 3.2.6.2)'}.</div></li>`;
+            } else if (c.key === 'us') {
+                html += `<li>${c.ok ? '✅' : '❌'} ${texInline(`R_{E,max} = k \\cdot \\frac{U_{vTp}}{I_E} = ${T(c.k, c.k % 1 ? 1 : 0)} \\cdot \\frac{${T(c.UvTp, c.UvTp % 1 ? 1 : 0)}}{${T(c.IE, c.IE % 1 ? 1 : 0)}} = ${T(c.max)}\\,\\Omega`)}
+                    → R = <strong>${F(c.R)} Ω</strong> ${c.ok ? '≤' : '>'} ${F(c.max)} Ω → <strong>${c.ok ? 'VYHOVUJE' : 'NEVYHOVUJE'}</strong>
+                    <div class="ref">PNE 33 0000-1 ed.7 čl. 3.4.3.1.2 c); ČEZd TST 0017r00 kap. 3.2.6.2. k = ${F(c.k, 1)} (${c.k === 7.5 ? 'tři' : 'dva'} ekvipotenciální kruhy), U<sub>vTp</sub> = ${F(c.UvTp, c.UvTp % 1 ? 1 : 0)} V – prostředí ${envText(c.env)} (${esc(c.uvtpClause || '')}), I<sub>E</sub> = ${F(c.IE, 0)} A${c.IE > CFG.IE_MIN ? ' (skutečný proud vyšší než 30 A)' : ''}.</div></li>`;
+            } else if (c.key === 'uvt') {
+                const kr = c.krho !== 1 ? ` \\cdot ${T(c.krho)}` : '';
+                const rat = c.ratio !== 1 ? ` \\cdot \\frac{${T(c.R)}}{${T(c.Rkr)}}` : '';
+                html += `<li>${c.ok ? '✅' : '❌'} ${texInline(`U_{vT} = k_{kr}${c.krho !== 1 ? ' \\cdot k_{\\rho 1}' : ''} \\cdot \\rho_1 \\cdot I_{RES}${c.ratio !== 1 ? ' \\cdot \\frac{R_t}{R_{t,kr}}' : ''} = ${T(c.kkr, 3)}${kr} \\cdot ${T(c.rho1, 1)} \\cdot ${T(c.IE, c.IE % 1 ? 1 : 0)}${rat} = ${T(c.UvT, 1)}\\,\\mathrm{V}`)}
+                    → U<sub>vT</sub> = <strong>${F(c.UvT, 1)} V</strong> ${c.ok ? '<' : '≥'} U<sub>vTp</sub> = ${F(c.UvTp, c.UvTp % 1 ? 1 : 0)} V → <strong>${c.ok ? 'VYHOVUJE' : 'NEVYHOVUJE'}</strong>
+                    <div class="ref">${esc(c.clause)}. k<sub>kr</sub> = ${F(c.kkr, 3)} (${c.nRings} ekvipotenciální kruhy), ρ<sub>1</sub> = naměřená rezistivita (rozteč 1 m, bez koeficientu K)${c.rho3 ? `, ρ<sub>3</sub> = ${F(c.rho3, 1)} Ω·m → k<sub>ρ1</sub> = ${F(c.krho)} (vzorec 16)` : ', k<sub>ρ1</sub> = 1 (měří se jen rozteč 1 m)'}${c.ratio !== 1 ? `, R<sub>t,kr</sub> = ${F(c.Rkr)} Ω (jen kruhy)` : ''}. I<sub>RES</sub> = ${F(c.IE, c.IE % 1 ? 1 : 0)} A${c.IE > CFG.IE_MIN ? ' (zadaný skutečný proud vyšší než 30 A)' : ' (ČEZd TST 0017 kap. 3.2.6.2)'}. Max. rezistivita pro ${c.nRings} kruhy a ${F(c.UvTp, c.UvTp % 1 ? 1 : 0)} V: ρ<sub>1max</sub> = ${c.rho1max} Ω·m (tab. 7.1).</div></li>`;
+            }
+        });
+        if (a.hint3) html += `<li class="hint3">💡 Se 2 kruhy uzemnění nevyhovuje – podle PNE 33 3301-1 ed.2 čl. 7.2.2 se prioritně použijí 3 ekvipotenciální kruhy.</li>`;
+        return html + '</ul>';
+    }
+
+    // ─── VÝKOPY A VEGETACE (karty v pravém sloupci protokolu) ─────
+    const cm = (z) => Math.round(z * 100);
+    const prurez = (z) => `${cm(CFG.TRENCH.WIDTH)}×${cm(z)} cm`;
+    function trenchRows(t) {
+        const isRing = (l) => /^\d\. (kruh|obvod)/.test(l);
+        const nRings = t.segments.filter((x) => isRing(x.label)).length;
+        const pos = nRings === 3 ? ['vnitřní', 'střední', 'vnější'] : ['vnitřní', 'vnější'];
+        let ring = 0;
+        return t.segments.map((s) => {
+            let name = s.label;
+            if (isRing(s.label)) { name = `Výkop (${ring + 1}) – ${pos[ring]} ${/obvod/.test(s.label) ? 'obvod' : 'kruh'}${/atyp/.test(s.label) ? ' (atyp)' : ''}`; ring++; }
+            else if (/^Výběhový pásek/.test(s.label)) name = `Výkop (P) – ${s.label.replace('Výběhový pásek', 'pásek')}`;
+            return { name, L: s.L, z: s.z };
+        });
+    }
+    function trenchCards(t) {
+        const rows = trenchRows(t);
+        const W = CFG.TRENCH.WIDTH, X = CFG.TRENCH.EXTRA;
+        const zs = [...new Set(rows.map((r) => r.z))].sort((a, b) => a - b);
+        let vykopy = `<div class="card-p"><div class="card-title"><canvas data-icon="probe" aria-hidden="true"></canvas>Délka výkopů</div>
+            <table class="nice-table"><thead><tr><th>Popis výkopu</th><th>Délka</th><th>Průřez (Š×H)</th></tr></thead><tbody>`;
+        rows.forEach((r) => { vykopy += `<tr><td class="l">${esc(r.name)}</td><td>${F(r.L)} m</td><td>${prurez(r.z)}</td></tr>`; });
+        vykopy += `</tbody><tfoot><tr><td class="l">Celkem</td><td>${F(t.total.L)} m</td><td></td></tr></tfoot></table>
+            <p class="card-note">Průřezy: ${zs.map((z, i) => `z = ${F(z)} m → ${prurez(z)}`).join(' │ ')} │ pásek FeZn 30×4 mm${t.nRods ? ` │ tyče SR02 ${t.nRods} ks ze dna vnějšího výkopu` : ''}. Hloubky dle ČEZd TST 0017 kap. 3.2.6.2 a PNE 33 0000-1 čl. 3.4.3.1.2. Propojení na ${CFG.TRENCH.N_CONNECT} místech${t.segments.some((s) => /vlevo a vpravo/.test(s.label)) ? ' (vlevo a vpravo od paty přes všechny kruhy, nahoře a dole jen mezi kruhy)' : ''}.</p></div>`;
+        let above = 0, outside = 0;
+        let veg = `<div class="card-p"><div class="card-title"><canvas data-icon="ring" aria-hidden="true"></canvas>Obnova vegetační plochy (zeleň)</div>
+            <table class="nice-table"><thead><tr><th>Oblast</th><th>Plocha</th><th>Výpočet</th></tr></thead><tbody>`;
+        zs.forEach((z) => {
+            const L = rows.filter((r) => r.z === z).reduce((a, r) => a + r.L, 0);
+            const A1 = L * W, A2 = L * (z + W + X);
+            above += A1; outside += A2;
+            veg += `<tr class="grp"><td colspan="3">Podle průřezu ${prurez(z)}</td></tr>
+                <tr><td>Nad výkopem</td><td class="b">${F(A1)} m²</td><td class="calc">${F(L)} m × ${F(W)} m</td></tr>
+                <tr><td>Mimo výkop</td><td class="b">${F(A2)} m²</td><td class="calc">${F(L)} m × (${F(z)} + ${F(W)} + ${F(X)}) m</td></tr>`;
+        });
+        veg += `</tbody><tfoot><tr><td>Celkem nad výkopem</td><td class="b">${F(above)} m²</td><td></td></tr>
+                <tr><td>Celkem mimo výkop</td><td class="b">${F(outside)} m²</td><td></td></tr>
+                <tr class="total"><td>Celkem</td><td class="b">${F(above + outside)} m²</td><td></td></tr></tfoot></table>
+            <p class="card-note">Nad výkopem: přímé narušení vegetace šířkou výkopu │ Mimo výkop: oblast shození zeminy (hloubka výkopu + šířka výkopu + ${F(X)} m). Křížení výkopů se neodečítá.</p></div>`;
+        return [vykopy, veg];
+    }
+
+    // ─── SVG SCHÉMA (protokol) ─────────────────────────────────────
+    function schemaSVG(r, input) {
+        const g = r.earthing.geometry, sys = input.system, Z = CFG.Z;
+        const pole = g.shape === 'pole', ME = window.ModelEditor;
+        // obvody v souřadnicích SVG (y dolů)
+        const rings = [];
+        if (g.custom) g.custom.forEach((pts) => rings.push({ type: 'poly', pts: pts.map(([x, y]) => [x, -y]) }));
+        else if (pole) { rings.push({ type: 'circle', r: g.D1 / 2 }, { type: 'circle', r: g.D2 / 2 }); if (sys === 'KKK') rings.push({ type: 'circle', r: g.D3 / 2 }); }
+        else rings.push({ type: 'rect', a: g.a1, b: g.b1 }, { type: 'rect', a: g.a2, b: g.b2 });
+        const a0 = pole ? g.Dbase : (input.a0 > 0 ? input.a0 : g.a1 - 2), b0 = pole ? g.Dbase : (input.b0 > 0 ? input.b0 : g.b1 - 2);
+        const bbox = (rg) => rg.type === 'circle' ? [-rg.r, -rg.r, rg.r, rg.r] : rg.type === 'rect' ? [-rg.a / 2, -rg.b / 2, rg.a / 2, rg.b / 2]
+            : [Math.min(...rg.pts.map((p) => p[0])), Math.min(...rg.pts.map((p) => p[1])), Math.max(...rg.pts.map((p) => p[0])), Math.max(...rg.pts.map((p) => p[1]))];
+        const ob = bbox(rings[rings.length - 1]);
+        // průsečík paprsku z počátku (směr dx,dy) s obvodem
+        const hit = (rg, dx, dy) => {
+            if (rg.type === 'circle') return rg.r;
+            if (rg.type === 'rect') return Math.min(rg.a / 2 / Math.max(Math.abs(dx), 1e-9), rg.b / 2 / Math.max(Math.abs(dy), 1e-9));
+            let best = 0; const P = rg.pts;
+            for (let i = 0; i < P.length; i++) {
+                const A = P[i], B = P[(i + 1) % P.length], ex = B[0] - A[0], ey = B[1] - A[1], den = dx * ey - dy * ex;
+                if (Math.abs(den) < 1e-12) continue;
+                const t = (A[0] * ey - A[1] * ex) / den, u = (A[0] * dy - A[1] * dx) / den;
+                if (t > 0 && u >= 0 && u <= 1) best = Math.max(best, t);
+            }
+            return best;
+        };
+        // pásky (dlouhý pásek zkráceně se značkou přerušení)
+        const outerRing = rings[Math.min(1, rings.length - 1)];
+        const stripStart = hit(outerRing, 1, 0), stripStartNeg = -hit(outerRing, -1, 0);
+        const extOut = Math.max(ob[2], -ob[0]);
+        const cut = Math.max(2.5, extOut * 0.9), vis = (L) => (L <= cut ? L : cut + (L - cut) * 0.18);
+        const strips = sys === 'KKP' ? [[stripStart, 1]].concat(!pole && g.nStrips > 1 ? [[stripStartNeg, -1]] : []) : [];
+        const Lv = strips.length ? vis(g.Lp) : 0;
+        let x0 = Math.min(ob[0], strips.some((s) => s[1] < 0) ? stripStartNeg - Lv : ob[0]);
+        let x1 = Math.max(ob[2], strips.length ? stripStart + Lv : ob[2]);
+        const span = Math.max(x1 - x0, ob[3] - ob[1]);
+        const fs = span / 21, sw = span / 280;
+        const labW = fs * 12.5;                      // místo vpravo pro popisky výkopů
+        const pl = chosenPole();
+        const legRows = 2 + (sys === 'KKT' ? 1 : 0);   // pás, (tyče), DTS / ÚS
+        // popisky výkopů vpravo: když vpravo vede pásek, celý sloupec popisků nad osu (nic se nekříží s páskem)
+        const labBottom = ob[1] + fs * (0.6 + (rings.length - 1) * 2.3 + 1.3);
+        const labShift = strips.length && labBottom > -fs * 0.8 ? labBottom + fs * 0.8 : 0;
+        const topM = fs * (1.6 + legRows * 1.1) + labShift;
+        // řetězová kóta: když se popisek nevejde do úseku, vzdálenosti se vypíší pod kótou
+        const chainXs = g.custom ? [] : [pole ? g.Dbase / 2 : a0 / 2].concat(rings.map((rg) => (rg.type === 'circle' ? rg.r : rg.a / 2)));
+        const chainNarrow = chainXs.some((x, i) => i && (x - chainXs[i - 1]) < fs * 0.8 * 0.55 * 7);
+        const botM = fs * 6.2;
+        const vb = [x0 - fs * 6.5, ob[1] - topM, (x1 - x0) + fs * 6.5 + labW, (ob[3] - ob[1]) + topM + botM];
+        const E = [];
+        const T = (x, y, txt, o = {}) => E.push(`<text x="${x.toFixed(3)}" y="${y.toFixed(3)}" font-size="${((o.k || 1) * fs).toFixed(3)}" text-anchor="${o.a || 'start'}"${o.cls ? ` class="${o.cls}"` : ''}>${txt}</text>`);
+        const Ln = (xa, ya, xb, yb, cls) => E.push(`<line class="${cls}" x1="${xa.toFixed(3)}" y1="${ya.toFixed(3)}" x2="${xb.toFixed(3)}" y2="${yb.toFixed(3)}"/>`);
+        // osy
+        Ln(ob[0] - fs * 1.2, 0, Math.max(ob[2], x1) + fs * 0.6, 0, 'axis'); Ln(0, ob[1] - fs * 1.2, 0, ob[3] + fs * 1.2, 'axis');
+        // propojení na 4 místech – u kruhů: vlevo a vpravo celé (přes patu), nahoře a dole jen mezi kruhy
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
+            const from = pole ? (dx ? 0 : hit(rings[0], dx, dy)) : (dx ? a0 / 2 : b0 / 2);
+            const to = hit(rings[rings.length - 1], dx, dy);
+            Ln(dx * from, dy * from, dx * to, dy * to, 'conn');
+        });
+        // obvody (čárkovaně)
+        rings.forEach((rg) => {
+            if (rg.type === 'circle') E.push(`<circle class="ze" cx="0" cy="0" r="${rg.r}"/>`);
+            else if (rg.type === 'rect') E.push(`<rect class="ze" x="${-rg.a / 2}" y="${-rg.b / 2}" width="${rg.a}" height="${rg.b}"/>`);
+            else E.push(`<polygon class="ze" points="${rg.pts.map((p) => p.map((v) => v.toFixed(3)).join(',')).join(' ')}"/>`);
+        });
+        // pásky
+        strips.forEach(([st, dir]) => {
+            const end = st + dir * Lv;
+            Ln(st, 0, end, 0, 'ze strip');
+            if (g.Lp > cut) { const bx = st + dir * cut * 0.75; E.push(`<rect x="${(bx - fs * 0.35).toFixed(3)}" y="${(-fs * 0.5).toFixed(3)}" width="${(fs * 0.7).toFixed(3)}" height="${fs.toFixed(3)}" fill="#fff"/>`); Ln(bx - fs * 0.45, fs * 0.4, bx - fs * 0.05, -fs * 0.4, 'brk'); Ln(bx + fs * 0.05, fs * 0.4, bx + fs * 0.45, -fs * 0.4, 'brk'); }
+        });
+        // DTS / pata – u zvoleného sloupu jen čtverec o velikosti paty sloupu d₂ (výpočet dál s patou 0,5 m)
+        const sq = pl ? pl.d2 / 1000 : a0;
+        if (pole) {
+            E.push(`<rect class="dts" x="${-sq / 2}" y="${-sq / 2}" width="${sq}" height="${sq}"/>`);
+            if (input.building.includes('stozar')) { Ln(-a0 / 2, -b0 / 2, a0 / 2, b0 / 2, 'dtsx'); Ln(a0 / 2, -b0 / 2, -a0 / 2, b0 / 2, 'dtsx'); }
+            else if (!chosenPole()) E.push(`<circle class="dtsc" cx="0" cy="0" r="${a0 * 0.32}"/>`);
+        } else E.push(`<rect class="dts" x="${-a0 / 2}" y="${-b0 / 2}" width="${a0}" height="${b0}"/>`);
+        // kiosk: označení uvnitř půdorysu, rozměry v legendě (nic nekříží obvody ani popisky)
+        if (!pole) T(0, fs * 0.3, 'DTS', { a: 'middle', k: Math.min(0.85, a0 / fs / 2.4), cls: 'bold' });
+        const dim = (xa, ya, xb, yb, txt, vertical) => {
+            Ln(xa, ya, xb, yb, 'dim');
+            const t = fs * 0.35;
+            if (vertical) { Ln(xa - t, ya, xa + t, ya, 'dim'); Ln(xb - t, yb, xb + t, yb, 'dim'); T(xa - fs * 0.4, (ya + yb) / 2 - fs * 0.45, txt, { a: 'end', k: 0.8, cls: 'dimt' }); }
+            else { Ln(xa, ya - t, xa, ya + t, 'dim'); Ln(xb, yb - t, xb, yb + t, 'dim'); T((xa + xb) / 2, ya - fs * 0.35, txt, { a: 'middle', k: 0.8, cls: 'dimt' }); }
+        };
+        // řetězová kóta vzdáleností od DTS (vlevo pod osou)
+        if (!g.custom) {
+            const xs = chainXs;
+            const yc = ob[3] + fs * 1.6;
+            xs.forEach((x, i) => { Ln(-x, (i ? 0 : b0 / 2), -x, yc + fs * 0.3, 'ext'); });
+            for (let i = 1; i < xs.length; i++) dim(-xs[i], yc, -xs[i - 1], yc, chainNarrow ? '' : `${F(xs[i] - xs[i - 1])} m`);
+            const who = (pole ? 'paty ' : 'půdorysu ') + (input.building.startsWith('us_') ? 'ÚS' : 'DTS');
+            const list = xs.slice(1).map((x, i) => `${F(x - xs[i])} m`).join(' + ');
+            T(-xs[xs.length - 1], yc + fs * 1.25, chainNarrow ? `vzdálenost od ${who}: ${list}` : `vzdálenost od ${who}`, { k: 0.7, cls: chainNarrow ? '' : 'muted' });
+        }
+        // průměry (Ø) – vlevo dole
+        // vodorovné vynášecí čáry nad osou vlevo – nekříží kóty pod osou ani popisky výkopů
+        rings.forEach((rg, i) => {
+            const yy = -fs * (1.0 + i * 1.3);
+            let px = 0;               // průsečík vodorovné přímky y = yy s obvodem vlevo
+            if (rg.type === 'circle') px = -Math.sqrt(Math.max(rg.r * rg.r - yy * yy, 0));
+            else if (rg.type === 'rect') px = -rg.a / 2;
+            else { const P = rg.pts; for (let k = 0; k < P.length; k++) { const A = P[k], B = P[(k + 1) % P.length]; if ((A[1] - yy) * (B[1] - yy) <= 0 && A[1] !== B[1]) { const xx = A[0] + (yy - A[1]) * (B[0] - A[0]) / (B[1] - A[1]); if (xx < px) px = xx; } } }
+            const py = yy, lx = ob[0] - fs * 0.6, ly = yy + fs * 0.3;
+            Ln(px, py, lx + fs * 0.2, py, 'lead');
+            const txt = rg.type === 'circle' ? `Ø ${F(2 * rg.r)} m` : rg.type === 'rect' ? `${F(rg.a)} × ${F(rg.b)} m` : `D ekv ${F(r.earthing.steps.find((s) => s.key === 'D' + (i + 1)).value)} m`;
+            T(lx, ly, txt, { a: 'end', k: 0.85 });
+        });
+        // výkopy – oranžové popisky vpravo nahoře
+        const lx = Math.max(ob[2], 0) + fs * 1.2;
+        const lyOf = (i) => ob[1] + fs * (0.6 + (rings.length - 1 - i) * 2.3) - labShift;
+        const cross = (a, b, c, d) => { const o = (p, q, r2) => Math.sign((q[0] - p[0]) * (r2[1] - p[1]) - (q[1] - p[1]) * (r2[0] - p[0])); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
+        let vykAng = -40;
+        for (const angTry of [-40, -34, -46, -28, -52, -22]) {
+            const segs = rings.map((rg, i) => { const a = angTry * Math.PI / 180, d = hit(rg, Math.cos(a), Math.sin(a)); return [[Math.cos(a) * d, Math.sin(a) * d], [lx - fs * 0.2, lyOf(i) + fs * 0.25]]; });
+            if (!segs.some((s1, i) => segs.some((s2, j) => j > i && cross(s1[0], s1[1], s2[0], s2[1])))) { vykAng = angTry; break; }
+        }
+        rings.forEach((rg, i) => {
+            const ang = vykAng * Math.PI / 180, dx = Math.cos(ang), dy = Math.sin(ang);
+            const d = hit(rg, dx, dy), px = dx * d, py = dy * d;
+            const ly = lyOf(i);
+            Ln(px, py, lx - fs * 0.2, ly + fs * 0.25, 'vyk');
+            T(lx, ly, `Výkop (${i + 1})`, { k: 0.9, cls: 'vykt bold' });
+            T(lx, ly + fs * 1.0, `${prurez(Z[i])} (z${'₁₂₃'[i]} = ${F(Z[i])} m)`, { k: 0.78, cls: 'vykt' });
+        });
+        if (strips.length) {
+            const ly = fs * 1.9, tx = Math.max(lx, stripStart + fs * 0.6);
+            const target = Math.min(tx + fs * 1.2, stripStart + Lv - fs * 0.3);
+            Ln(target, 0, tx - fs * 0.2, ly - fs * 0.35, 'vyk');
+            T(tx, ly, `Výkop (P) – ${strips.length > 1 ? '2 × ' : ''}pásek L = ${F(g.Lp)} m`, { k: 0.9, cls: 'vykt bold' });
+            T(tx, ly + fs * 1.0, `${prurez(Z[0])} (z = ${F(Z[0])} m)`, { k: 0.78, cls: 'vykt' });
+        }
+        // tyče
+        let rods = [];
+        if (sys === 'KKT') {
+            if (g.custom && ME) rods = ME.rodPositions(ME.geometry(modelState())).map(([x, y]) => [x, -y]);
+            else if (pole) rods = Array.from({ length: g.nRods }, (_, k) => { const a = 2 * Math.PI * k / g.nRods + (g.nRods === 4 ? Math.PI / 4 : 0); return [Math.cos(a) * g.D2 / 2, Math.sin(a) * g.D2 / 2]; });
+            else rods = rectRods(g.a2, g.b2, g.nRods);
+        }
+        rods.forEach(([x, y]) => E.push(`<circle class="rod" cx="${x.toFixed(3)}" cy="${y.toFixed(3)}" r="${(fs * 0.32).toFixed(3)}"/>`));
+        // legenda vlevo nahoře
+        const lgx = vb[0] + fs * 0.6, lgy = vb[1] + fs * 1.1;
+        Ln(lgx, lgy - fs * 0.3, lgx + fs * 1.6, lgy - fs * 0.3, 'ze');
+        T(lgx + fs * 2, lgy, 'zemnící pás FeZn 30×4 – čárkovaný', { k: 0.72 });
+        let lrow = 1;
+        if (rods.length) { E.push(`<circle class="rod" cx="${(lgx + fs * 0.8).toFixed(3)}" cy="${(lgy + fs * 0.8).toFixed(3)}" r="${(fs * 0.32).toFixed(3)}"/>`); T(lgx + fs * 2, lgy + fs * 1.1, `tyč SR02 L 1,5 m (${rods.length} ks)`, { k: 0.72 }); lrow++; }
+        {
+            const yy = lgy + fs * 1.1 * lrow, q = fs * 0.32, cx = lgx + fs * 0.8, cy = yy - fs * 0.3;
+            E.push(`<rect class="dts" x="${(cx - q).toFixed(3)}" y="${(cy - q).toFixed(3)}" width="${(2 * q).toFixed(3)}" height="${(2 * q).toFixed(3)}"/>`);
+            if (input.building.includes('stozar')) { Ln(cx - q, cy - q, cx + q, cy + q, 'dtsx'); Ln(cx + q, cy - q, cx - q, cy + q, 'dtsx'); }
+            const who = input.building.startsWith('us_') ? 'ÚS' : 'DTS';
+            T(lgx + fs * 2, yy, !pole ? `DTS – půdorys ${F(a0)} × ${F(b0)} m`
+                : pl ? `${who} – sloup ${esc(pl.typ)}: pata d₂ = ${mmToCz(pl.d2)} m, h = ${F(pl.h, 1)} m`
+                    : `${who} – pata ${F(g.Dbase)} × ${F(g.Dbase)} m`, { k: 0.72 });
+        }
+        // D₁ · D₂ dole + měřítko
+        const Ds = r.earthing.steps.filter((s) => /^D\d$/.test(s.key)).map((s) => s.value);
+        const Dvals = Ds.length ? Ds : [g.D1, g.D2].concat(sys === 'KKK' ? [g.D3] : []);
+        T(vb[0] + vb[2] / 2, vb[1] + vb[3] - fs * 0.5, Dvals.map((v, i) => `D${'₁₂₃'[i]} = ${F(v)} m`).join(' · ') + (g.custom || !pole ? ' (náhradní průměr dle 3-7)' : ''), { a: 'middle', k: 0.85 });
+        const nice = [1, 2, 5, 10].find((v) => v >= span / 7) || 10;
+        const sx = vb[0] + fs * 0.6, sy = vb[1] + vb[3] - fs * 2.2;
+        Ln(sx, sy, sx + nice, sy, 'scale'); Ln(sx, sy - fs * 0.25, sx, sy + fs * 0.25, 'scale'); Ln(sx + nice, sy - fs * 0.25, sx + nice, sy + fs * 0.25, 'scale');
+        T(sx + nice + fs * 0.3, sy + fs * 0.3, `${nice} m`, { k: 0.75 });
+        return `<svg viewBox="${vb.map((v) => v.toFixed(3)).join(' ')}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schéma uzemnění v měřítku">
+            <style>
+                .ze{fill:none;stroke:#111;stroke-width:${(sw * 2.2).toFixed(4)};stroke-dasharray:${(fs * 0.55).toFixed(3)} ${(fs * 0.35).toFixed(3)}}
+                .strip{stroke-dasharray:${(fs * 0.55).toFixed(3)} ${(fs * 0.35).toFixed(3)}}
+                ${pole ? `.conn{stroke:#111;stroke-width:${(sw * 2.2).toFixed(4)};stroke-dasharray:${(fs * 0.55).toFixed(3)} ${(fs * 0.35).toFixed(3)}}
+                .axis{stroke:#c8c8c8;stroke-width:${(sw * 0.6).toFixed(4)};stroke-dasharray:${(fs * 1.2).toFixed(3)} ${(fs * 0.25).toFixed(3)} ${(fs * 0.15).toFixed(3)} ${(fs * 0.25).toFixed(3)}}`
+                : `.conn{stroke:#555;stroke-width:${(sw * 1.2).toFixed(4)}}
+                .axis{stroke:#bbb;stroke-width:${sw.toFixed(4)};stroke-dasharray:${(fs * 0.5).toFixed(3)} ${(fs * 0.3).toFixed(3)}}`}
+                .dts{fill:#f4f4f4;stroke:#111;stroke-width:${(sw * 2).toFixed(4)}}
+                .dtsc{fill:none;stroke:#111;stroke-width:${(sw * 1.5).toFixed(4)}}
+                .dtsx{stroke:#555;stroke-width:${sw.toFixed(4)}}
+                .dim,.ext{stroke:#333;stroke-width:${(sw * 0.9).toFixed(4)}}
+                .ext{stroke:#999;stroke-dasharray:${(fs * 0.2).toFixed(3)} ${(fs * 0.2).toFixed(3)}}
+                .lead{stroke:#888;stroke-width:${(sw * 0.9).toFixed(4)}}
+                .vyk{stroke:#e0641b;stroke-width:${(sw * 1.3).toFixed(4)}}
+                .brk{stroke:#111;stroke-width:${(sw * 1.4).toFixed(4)}}
+                .rod{fill:#c62828}
+                .scale{stroke:#111;stroke-width:${(sw * 1.3).toFixed(4)}}
+                text{font-family:Inter,sans-serif;fill:#222}
+                .halo{paint-order:stroke;stroke:#fff;stroke-width:${(fs * 0.28).toFixed(3)};stroke-linejoin:round} .bold{font-weight:700} .vykt{fill:#e0641b} .dimt{fill:#111} .muted{fill:#777}
+            </style>${E.join('')}</svg>`;
+    }
+
+    /** Tyče na obdélníku: nejdřív rohy, zbytek rozdělit na strany podle délky (jako obr. 7.3 normy). */
+    function rectRods(a, b, n) {
+        const pts = [[-a / 2, -b / 2], [a / 2, -b / 2], [a / 2, b / 2], [-a / 2, b / 2]];
+        if (n <= 4) return pts.slice(0, n);
+        const sides = [[pts[0], pts[1], a], [pts[1], pts[2], b], [pts[2], pts[3], a], [pts[3], pts[0], b]];
+        const m = n - 4, per = 2 * (a + b);
+        const raw = sides.map((s) => m * s[2] / per);
+        const cnt = raw.map(Math.floor);
+        let left = m - cnt.reduce((x, y) => x + y, 0);
+        raw.map((v, i) => [v - cnt[i], i]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).forEach(([, i]) => { if (left > 0) { cnt[i]++; left--; } });
+        const out = pts.slice();
+        sides.forEach(([p, q], i) => { for (let k = 1; k <= cnt[i]; k++) { const t = k / (cnt[i] + 1); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } });
+        return out;
+    }
+
+    // ─── PROTOKOL: stránky A4 na šířku, bloky se nikdy nerozdělí ───
+    function protocolBlocks() {
+        const { r, input } = lastResult;
+        const res = r.resistivity, e = r.earthing;
+        const b = C.BUILDINGS[input.building];
+        const ok = r.assessment.ok;
+        const tmp = document.createElement('div');
+        tmp.innerHTML = stepsHTML(e, b.shape, input.system);
+        const steps = Array.from(tmp.children).map((el) => el.outerHTML);
+        steps[0] = `<div class="proto-h">2. Výpočet zemního odporu <small>(PNE 33 0000-4 ed.6, kap. 3.3–3.4)</small></div>` + steps[0];
+        const left = [`<div class="calc-intro">${rhoHTML(res)}</div>`].concat(steps, [
+            `<div class="final-result-box ${ok ? 'ok' : 'fail'}">${ok ? '✅' : '❌'} R = ${F(e.R)} Ω — uzemnění ${ok ? 'VYHOVUJE' : 'NEVYHOVUJE'}</div>`,
+            `<div class="proto-h">3. Posouzení</div>${assessHTML(r.assessment)}`
+        ]);
+        const schema = `<div class="card-p schema-card"><div class="card-title">Schéma uzemnění – ${esc(b.label)} · ${esc(selectedImage.label)}</div>${schemaSVG(r, input)}</div>`;
+        const cards = trenchCards(r.trenches);
+        // Upozornění se zobrazují jen při modelování (krok Model), do protokolu / PDF se nedávají.
+        const meta = [
+            `Typ: <b>${esc(b.label)}</b>`, `Zemnič: <b>${esc(selectedImage.label)}</b>`, `Datum měření: <b>${fmtDate(input.date)}</b>`,
+            ...(chosenPole() ? [`Sloup: <b>${esc(chosenPole().typ)}</b> (${esc(chosenPole().maker)}, KL A0201.201A) – d₂ = ${mmToCz(chosenPole().d2)} m, h = ${F(chosenPole().h, 1)} m`] : []),
+            `Podmínky: <b>${input.condition === 'dest' ? 'déšť / mokro' : 'sucho'}</b> (K = ${F(res.K)}, ${MONTHS_CZ[r.month - 1]})`,
+            `ρ<sub>vyp</sub> = <b>${F(C.r1(res.rhoVyp), 1)} Ω·m</b>`,
+            ...(r.assessment.env ? [`Prostředí: <b>${esc(envText(r.assessment.env))}</b> (U<sub>vTp</sub> = ${F(r.assessment.env.UvTp, r.assessment.env.UvTp % 1 ? 1 : 0)} V)`] : [])
+        ].map((x) => `<span>${x}</span>`).join('');
+        const logo = '<img class="a4-logo" src="images/sb-projekt-logo.png" alt="SB projekt" onerror="this.remove()">';
+        const head1 = `<div class="a4-title-block"><div class="a4-title">Výpočet uzemnění dle PNE 33 0000 – 4 – 6. vydání</div>
+            <div class="a4-meta">${meta}</div><div class="a4-norms">Použité normy: ${esc(CFG.NORMS.join(' · '))}</div></div>${logo}`;
+        const headN = `<div class="a4-title-block"><div class="a4-title small">Výpočet uzemnění – ${esc(b.label)} · ${esc(selectedImage.label)}</div></div>${logo}`;
+        const foot = `SB projekt · Kalkulačka uzemnění ${esc(VERZE)} · ${esc(b.label)} · měření ${fmtDate(input.date)}`;
+        return { left, schema, cards, head1, headN, foot };
+    }
+
+    function pageShell(head, foot, small) {
+        return `<section class="a4${small ? ' cont' : ''}"><header class="a4-head">${head}</header>
+            <div class="a4-body"><div class="a4-left"></div><div class="a4-right"></div></div>
+            <footer class="a4-foot"><span>${foot}</span><span class="a4-pg"></span></footer></section>`;
+    }
+
+    /**
+     * Rozložení protokolu jako sloupce v novinách:
+     *  - strana 1: schéma vpravo nahoře, výpočty tečou levým sloupcem a pak vpravo pod schématem,
+     *  - další strany: výpočty vlevo, pak vpravo,
+     *  - po výpočtech karty (délka výkopů, obnova vegetace, upozornění) – pokud se vejdou pod výpočty,
+     *    zůstanou na stejné stránce, jinak pokračují na další.
+     * Žádný blok se nedělí; výšky se měří na neviditelné zkušební stránce.
+     */
+    async function paginate(P, slack = 0) {
+        const stage = $('proto-stage');
+        stage.innerHTML = pageShell(P.head1, P.foot, false) + pageShell(P.headN, P.foot, true);
+        const [p1, pn] = stage.querySelectorAll('.a4');
+        const col = p1.querySelector('.a4-left');
+        const mk = (html) => { const w = document.createElement('div'); w.className = 'blk'; w.innerHTML = html; return w; };
+        const flow = P.left.concat(P.cards);
+        const els = flow.map((h) => { const e = mk(h); col.appendChild(e); return e; });
+        const schemaEl = mk(P.schema); p1.querySelector('.a4-right').appendChild(schemaEl);
+        if (window.PixelCovers) window.PixelCovers.paintIcons(stage);
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        const H = (el) => [el.getBoundingClientRect().height, parseFloat(getComputedStyle(el).marginBottom || 0)];
+        const hs = els.map(H), hSchema = H(schemaEl);
+        const cap1 = col.clientHeight - 2 - slack, capN = pn.querySelector('.a4-left').clientHeight - 2 - slack;
+        const newPage = (first) => ({ cols: [{ used: 0, list: [] }, { used: first ? hSchema[0] + hSchema[1] : 0, list: [] }], cap: first ? cap1 : capN });
+        const pages = [newPage(true)];
+        let pi = 0, ci = 0;
+        flow.forEach((html, i) => {
+            const [h, gap] = hs[i];
+            for (;;) {
+                const pg = pages[pi], c = pg.cols[ci];
+                const emptyPage = !pg.cols[0].list.length && !pg.cols[1].list.length && pi > 0;
+                if (c.used + h <= pg.cap || (emptyPage && ci === 0)) { c.list.push(html); c.used += h + gap; break; }
+                if (ci === 0) ci = 1; else { pages.push(newPage(false)); pi++; ci = 0; }
+            }
+        });
+        const out = $('proto-pages');
+        out.innerHTML = '';
+        pages.forEach((pg, i) => {
+            const wrap = document.createElement('div');
+            wrap.innerHTML = pageShell(i === 0 ? P.head1 : P.headN, P.foot, i > 0);
+            const page = wrap.firstElementChild;
+            const [L, R] = [page.querySelector('.a4-left'), page.querySelector('.a4-right')];
+            if (i === 0) R.appendChild(mk(P.schema));
+            pg.cols[0].list.forEach((h) => L.appendChild(mk(h)));
+            pg.cols[1].list.forEach((h) => R.appendChild(mk(h)));
+            page.querySelector('.a4-pg').textContent = `strana ${i + 1} / ${pages.length}`;
+            out.appendChild(page);
+        });
+        if (window.PixelCovers) window.PixelCovers.paintIcons(out);
+        stage.innerHTML = '';
+        // pojistka: když něco ve skutečné stránce přeteče (zaokrouhlení, písma), rozložit znovu s rezervou
+        const over = [...out.querySelectorAll('.a4-left, .a4-right')].some((c) => c.scrollHeight > c.clientHeight + 1);
+        if (over && slack < 48) return paginate(P, slack + 12);
+        fitPages();
+    }
+    /** Na obrazovce stránky zmenšit na šířku okna (při tisku plná velikost). */
+    function fitPages() {
+        const out = $('proto-pages');
+        const a4 = out.querySelector('.a4');
+        if (!a4) return;
+        out.style.zoom = '';
+        const w = a4.offsetWidth, avail = Math.max(280, out.parentElement.clientWidth - 8);
+        out.style.zoom = String(Math.min(1, avail / w));
+    }
+    window.addEventListener('resize', () => { if (!$('protocol-wrapper').classList.contains('hidden')) fitPages(); });
+
+    async function generateProtocol() {
+        await paginate(protocolBlocks());
+    }
+
+    /** Chybová hláška přímo ve formuláři (alert() se v náhledu ani v některých WebView nezobrazí). */
+    function formError(text, boxId) {
+        const box = $(boxId || 'live-msgs');
+        box.insertAdjacentHTML('afterbegin', `<div class="msg err">${esc(text)}</div>`);
+    }
+
+    // ─── OBRAZOVKY (titulka → otázky → model → protokol) ──────────
+    const SCREENS = ['title', 'mereni', 'rho', 'stavba', 'zemnic', 'posouzeni', 'model'];
+    const QUEST = ['mereni', 'rho', 'stavba', 'zemnic', 'posouzeni', 'model', 'protokol'];
+    let current = 'title';
+    let reached = -1; // nejvzdálenější krok, na který se uživatel už dostal (do něj se dá klikem vrátit)
+    const isUS = () => !!C.BUILDINGS[tsTyp.value].us;
+    const skipped = () => false; // dřív se u ÚS Posouzení přeskakovalo; teď se volí prostředí A / B / C
+    function markQuest(name) {
+        const at = QUEST.indexOf(name);
+        if (at > reached) reached = at;
+        document.querySelectorAll('#quest li').forEach((li) => {
+            const i = QUEST.indexOf(li.dataset.q);
+            const skip = skipped(li.dataset.q);
+            const canGo = !skip && i !== at; // klikat jde na všechny kroky – dopředu se kontrolují vyplněné údaje
+            li.classList.toggle('active', i === at);
+            li.classList.toggle('done', i < at);
+            li.classList.toggle('skipped', skip);
+            li.classList.toggle('clickable', canGo);
+            li.tabIndex = canGo ? 0 : -1;
+            li.setAttribute('role', 'button');
+            li.setAttribute('aria-disabled', canGo ? 'false' : 'true');
+            li.title = canGo ? 'Přejít na krok' : '';
+            if (i === at) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+        });
+    }
+    /** Klik na záložku: zpět kamkoli, dopředu taky – ale jen přes vyplněné údaje (jinak zastaví na prvním nevyplněném kroku). */
+    async function goToQuest(target) {
+        const ti = QUEST.indexOf(target);
+        if (ti < 0 || skipped(target)) return;
+        const onProtocol = !$('protocol-wrapper').classList.contains('hidden');
+        const from = onProtocol ? QUEST.length - 1 : QUEST.indexOf(current);
+        if (ti === from) return;
+        // dopředu: zkontrolovat všechny kroky mezi tím
+        if (ti > from) {
+            for (let i = Math.max(from, 0); i < ti; i++) {
+                const q = QUEST[i];
+                const err = CHECKS[q] && CHECKS[q]();
+                if (err) { leaveProtocol(); show(q); formError(err, 'msgs-' + q); return; }
             }
         }
-        // Pevná délka tyčí 1,5 m pro všechny typy zemničů s tyčemi
-        if (selectedImage.type === 'rod_ring') {
-            dims.Lrod = 1.5;
+        if (target === 'protokol') { $('calc-btn').click(); return; }
+        leaveProtocol();
+        if (target === 'model') enterModel(); else show(target);
+    }
+    function leaveProtocol() {
+        if ($('protocol-wrapper').classList.contains('hidden')) return;
+        $('protocol-wrapper').classList.add('hidden');
+        $('input-wrapper').classList.remove('hidden');
+        placeQuestBar(false);
+    }
+    /** Lišta se záložkami je vidět i nad protokolem (při tisku skrytá). */
+    function placeQuestBar(onProtocol) {
+        const top = $('game-top');
+        if (onProtocol) $('proto-head').appendChild(top);
+        else $('input-wrapper').prepend(top);
+    }
+    document.querySelectorAll('#quest li').forEach((li) => {
+        li.addEventListener('click', () => goToQuest(li.dataset.q));
+        li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goToQuest(li.dataset.q); } });
+    });
+    function show(name) {
+        current = name;
+        SCREENS.forEach((n) => $('scr-' + n).classList.toggle('hidden', n !== name));
+        $('game-top').classList.toggle('hidden', name === 'title');
+        markQuest(name);
+        const msgs = $('msgs-' + name); if (msgs) msgs.innerHTML = '';
+        window.scrollTo({ top: 0 });
+        const scr = $('scr-' + name);
+        const focusEl = scr.querySelector('input:not([type=radio]):not([disabled]), .picker-card.selected, .picker-card, [data-next]');
+        if (focusEl && name !== 'title') setTimeout(() => focusEl.focus({ preventScroll: true }), 30);
+        if (name === 'model' && editor) setTimeout(() => editor.refit(), 0);
+        if (name === 'posouzeni') refreshPosouzeni();
+    }
+    // ─── POSOUZENÍ: DTS (75 / 150 V) nebo ÚS (prostředí A / B / C) ───
+    // zemní proud: DTS vždy 30 A; ÚS 30 A, pokud projektant nezaškrtne jinou hodnotu
+    function currentIE() { return isUS() && $('ie-custom').checked ? num($('ie-us').value) : CFG.IE_MIN; }
+    const envText = (env) => env ? `${env.env} – ${CFG.US_ENV[env.env].label.toLowerCase()}` : '';
+    function usRemoteUvtp() {
+        const rhoS = num($('rho-s').value) > 0 ? num($('rho-s').value) : num($('rho-measured').value);
+        try { return C.uvtpRemote(rhoS); } catch (e) { return null; }
+    }
+    function refreshPosouzeni() {
+        const us = isUS();
+        $('pos-dts').classList.toggle('hidden', us);
+        $('pos-us').classList.toggle('hidden', !us);
+        $('h-posouzeni').textContent = us ? 'V jakém prostředí stojí úsekový spínač?' : 'Jaké dotykové napětí platí?';
+        if (!us) return;
+        const sys = selectedImage ? C.SYSTEMS[selectedImage.system] : C.SYSTEMS.KK;
+        const custom = $('ie-custom').checked;
+        $('ie-box').classList.toggle('hidden', !custom);
+        const k = CFG.K_US[sys.kUS], nR = sys.kUS === 'threeRings' ? 3 : 2;
+        const IE = currentIE() >= CFG.IE_MIN ? currentIE() : CFG.IE_MIN;
+        $('ie-us-show').textContent = F(IE, IE % 1 ? 1 : 0);
+        const rem = usRemoteUvtp();
+        $('env-c-uvtp').textContent = rem ? `${F(rem.UvTp, 1)} V` : 'vypočte se';
+        ['A', 'B', 'C'].forEach((e) => {
+            const U = e === 'C' ? (rem && rem.UvTp) : CFG.US_ENV[e].UvTp;
+            document.querySelector(`[data-env-limit="${e}"]`).textContent = U ? `limit ${F(C.r2(k * U / IE))} Ω (${nR} kruhy)` : `${nR} kruhy`;
+        });
+        const isC = radioVal('us-env') === 'C';
+        $('remote-box').classList.toggle('hidden', !isC);
+        if (!$('remote-def').children.length) {
+            $('remote-def').innerHTML = CFG.US_REMOTE_DEF.map((t, i) => `<tr><td>${'abcdef'[i]})</td><td>${esc(t)}</td></tr>`).join('');
         }
+        const R = CFG.US_REMOTE;
+        $('remote-calc').innerHTML = rem
+            ? `U<sub>vTp</sub> = U<sub>Tp</sub> · (1 + (R<sub>F1</sub> + 1,5 · ρ<sub>S</sub>) / Z<sub>T</sub>) = ${R.UTp} · (1 + (${R.RF1} + 1,5 · ${F(rem.rhoS, 1)}) / ${R.ZT}) = <b>${F(rem.UvTp, 1)} V</b><br>U<sub>Tp</sub> = ${R.UTp} V, R<sub>F1</sub> = ${R.RF1} Ω (boty), Z<sub>T</sub> = ${R.ZT} Ω (lidské tělo) – PNE 33 3301-1 ed.2 vzorec (1), PNE 33 0000-1 ed.7 příloha č. 10.`
+            : 'Zadej rezistivitu – z ní se vypočte U<sub>vTp</sub>.';
+    }
+    document.getElementsByName('us-env').forEach((r) => r.addEventListener('change', () => { refreshPosouzeni(); save(); }));
+    ['rho-s', 'ie-us'].forEach((id) => $(id).addEventListener('input', () => { refreshPosouzeni(); save(); }));
+    $('ie-custom').addEventListener('change', () => { refreshPosouzeni(); save(); if ($('ie-custom').checked) $('ie-us').focus(); });
+    // kontrola před „Další“
+    const CHECKS = {
+        rho: () => (num($('rho-measured').value) > 0 ? null : 'Zadej naměřenou rezistivitu půdy (kladné číslo v Ω·m).'),
+        zemnic: () => (selectedImage ? null : 'Vyber typ zemniče – klikni na obrázek.'),
+        posouzeni: () => (currentIE() >= CFG.IE_MIN ? null : `Zemní proud I_RES musí být alespoň ${CFG.IE_MIN} A (ČEZd TST 0017 kap. 3.2.6.2) – při vyšším skutečném proudu zadej ten vyšší.`)
+    };
+    function next() {
+        const err = CHECKS[current] && CHECKS[current]();
+        if (err) { const box = $('msgs-' + current); box.innerHTML = ''; formError(err, 'msgs-' + current); return; }
+        if (current === 'posouzeni') { enterModel(); return; }
+        show(SCREENS[SCREENS.indexOf(current) + 1]);
+    }
+    function back() {
+        let i = Math.max(1, SCREENS.indexOf(current) - 1);
+        if (skipped(SCREENS[i])) i--;
+        show(SCREENS[i]);
+    }
+    document.querySelectorAll('[data-next]').forEach((b) => b.addEventListener('click', next));
+    document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => (current === 'mereni' ? show('title') : back())));
+    $('start-btn').addEventListener('click', () => show('mereni'));
+    // Enter = Další (mimo model a tlačítka)
+    $('input-wrapper').addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || current === 'title' || current === 'model') return;
+        if (e.target.tagName === 'BUTTON' || e.target.closest('#quest')) return;
+        e.preventDefault(); next();
+    });
+    // volba U_vTp dlaždicemi → skrytý select
+    document.getElementsByName('uvtp-choice').forEach((r) => r.addEventListener('change', () => {
+        $('u-vtp').value = r.value; $('u-vtp').dispatchEvent(new Event('change'));
+    }));
+    function syncUvtp() { document.getElementsByName('uvtp-choice').forEach((r) => { r.checked = r.value === $('u-vtp').value; }); }
 
-        const { k, month } = getKAndMonth();
-        const rho   = rhoMeas * k;
-        const isUS = (tsTyp.value === 'US_jednosloup' || tsTyp.value === 'US_stoz');
-        const limit = 5.0; // Pevně daný limit 5 Ω pro ČEZd TST 0017
+    function enterModel() {
+        const d = state.dims;
+        if (!(num(d.Dbase) > 0)) d.Dbase = '0.5';
+        if (!(num(d.a0) > 0)) d.a0 = '3.5';
+        if (!(num(d.b0) > 0)) d.b0 = '3';
+        if (!(num(d.Lp) > 0)) d.Lp = '12.5';
+        renderDims();
+        $('model-title').textContent = `Model zemniče — ${C.BUILDINGS[tsTyp.value].label} · ${selectedImage.label}`;
+        updateModelTools();
+        show('model');
+        update();
+    }
+    $('prev-btn').addEventListener('click', () => show('posouzeni'));
 
-        // US: collect UvTp and IREs, compute Re_max = k_Re * UvTp / IREs
-        let usParams = null;
-        if (isUS) {
-            const uvtpEl = document.querySelector('input[name="uvtp"]:checked');
-            const uvtp = uvtpEl ? parseFloat(uvtpEl.value) : 75;
-            const ires = 30; // pevně dáno: I_REs = 30 A
-            // k_Re dle PNE 33 0000-1 podle typu zemniče
-            const k_Re_map = { double_ring: 5, single_ring_strip: 5, rod_ring: 5, triple_ring: 7.5 };
-            const k_Re = k_Re_map[selectedImage.type] || 5;
-            const Re_max = k_Re * uvtp / ires;
-            usParams = { uvtp, ires, k_Re, Re_max };
-        }
-
-        const result = calculate(rho, selectedImage, dims);
-        if (!result) { alert('Chyba výpočtu.'); return; }
-
-        document.getElementById('doc-meta-row').innerHTML =
-            `<span>Typ: ${tsTyp.options[tsTyp.selectedIndex].text}</span>
-             <span>Datum: ${measureDate.value}</span>`;
-
-        document.getElementById('calc-col').innerHTML = generateCalcHTML(rho, rhoMeas, k, result, limit, usParams);
-        showSchema(selectedImage, dims, result);
-        showTrenchInfo(selectedImage, dims, result);
-
-        document.getElementById('input-wrapper').classList.add('hidden');
-        document.getElementById('protocol-wrapper').classList.remove('hidden');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+    // ─── ODEMČENÍ TVARU (atypický zemnič) ─────────────────────────
+    function updateModelTools() {
+        const on = !!state.dims.custom;
+        $('unlock-btn').textContent = on ? '🔒 Vrátit tvar podle normy' : '🔓 Odemknout tvar zemniče';
+        $('unlock-btn').classList.toggle('active', on);
+        $('del-pt-btn').classList.toggle('hidden', !on);
+        $('unlock-hint').textContent = on
+            ? 'Tahej bílé body; za malé „+“ uprostřed hrany přidáš bod; bod smažeš dvojklikem nebo klávesou Delete. Výpočet použije náhradní průměr z plochy (čl. 3.3.1).'
+            : 'Atyp (např. výsek kvůli sousední stavbě): odemkni a tahej body obvodů.';
+    }
+    $('unlock-btn').addEventListener('click', () => {
+        if (!window.ModelEditor) return;
+        state.dims.custom = state.dims.custom ? null : { rings: window.ModelEditor.toPolygons(modelState()) };
+        updateModelTools();
+        update();
+        if (editor) editor.refit();
+    });
+    $('del-pt-btn').addEventListener('click', () => {
+        if (!editor || !editor.deleteSelected()) formError('Vyberte bod obvodu (klikněte na bílý čtvereček). Obvod musí mít alespoň 3 body.');
     });
 
-    updateLive();
-});
-
-// ============================================================================
-// SVG RENDERER – nekruhové DTS (kiosek) – zaoblené obdélníky
-// ============================================================================
-function drawNekruhovySVG(entry, dims, res) {
-    const W = 500, H = 440, cx = 220, cy = H/2;
-    const f = (n, d=2) => (Math.round(n * 10**d) / 10**d).toFixed(d).replace('.', ',');
-    const a1 = dims.a1 || 5.0, b1 = dims.b1 || 5.8;
-    const a2 = dims.a2 || 7.0, b2 = dims.b2 || 7.8;
-    const D1 = res.D1, D2 = res.D2;
-    const padX = 68, padY = 68;
-    const sc = Math.min((W - padX*2) / a2, (H - padY*2) / b2);
-    const bw = Math.max(a1 - 1.4, 0.5), bh = Math.max(b1 - 1.4, 0.5);
-    const bx = cx - bw*sc/2, by = cy - bh*sc/2;
-    const bwpx = bw*sc, bhpx = bh*sc;
-    const rx1 = Math.min(a1*sc, b1*sc) * 0.12;
-    const rx2 = Math.min(a2*sc, b2*sc) * 0.12;
-    const r1L = cx-a1*sc/2, r1R = cx+a1*sc/2, r1T = cy-b1*sc/2, r1B = cy+b1*sc/2;
-    const r2L = cx-a2*sc/2, r2R = cx+a2*sc/2, r2T = cy-b2*sc/2, r2B = cy+b2*sc/2;
-    const defs = `<defs><pattern id="bh" patternUnits="userSpaceOnUse" width="14" height="14">
-      <line x1="0" y1="14" x2="14" y2="0" stroke="#b0bec5" stroke-width="0.6"/>
-    </pattern></defs>`;
-    const ring2 = `<rect x="${r2L.toFixed(1)}" y="${r2T.toFixed(1)}" width="${(a2*sc).toFixed(1)}" height="${(b2*sc).toFixed(1)}" rx="${rx2.toFixed(1)}" fill="none" stroke="#7b1fa2" stroke-width="2" stroke-dasharray="10,5"/>`;
-    const ring1 = `<rect x="${r1L.toFixed(1)}" y="${r1T.toFixed(1)}" width="${(a1*sc).toFixed(1)}" height="${(b1*sc).toFixed(1)}" rx="${rx1.toFixed(1)}" fill="#e0f7fa" stroke="#00838f" stroke-width="1.8" stroke-dasharray="8,4"/>`;
-    const bldg = `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bwpx.toFixed(1)}" height="${bhpx.toFixed(1)}" fill="#d0d0d0" stroke="#555" stroke-width="1.8"/>
-      <text x="${cx.toFixed(1)}" y="${(cy+4).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#555">Trafostanice</text>`;
-    const angV1 = -Math.PI/10;
-    const angV2 = -Math.PI/3.6;
-    const vyk1sx = r1R, vyk1sy = r1T;
-    const vyk2sx = r2R, vyk2sy = r2T;
-    const vyk1ex = vyk1sx + Math.cos(angV1)*50;
-    const vyk1ey = vyk1sy + Math.sin(angV1)*50;
-    const vyk2ex = vyk2sx + Math.cos(angV2)*50;
-    const vyk2ey = vyk2sy + Math.sin(angV2)*50;
-    const vyk1exC = Math.min(vyk1ex, W - 110);
-    const vyk2exC = Math.min(vyk2ex, W - 110);
-    const vyk2eyC = Math.max(vyk2ey, 18);
-    const vykopy = `
-      <line x1="${vyk1sx.toFixed(1)}" y1="${vyk1sy.toFixed(1)}" x2="${vyk1exC.toFixed(1)}" y2="${vyk1ey.toFixed(1)}" stroke="#e65100" stroke-width="1.3"/>
-      <rect x="${(vyk1exC+3).toFixed(1)}" y="${(vyk1ey-10).toFixed(1)}" width="126" height="25" fill="white" opacity="0.93" rx="1"/>
-      <text x="${(vyk1exC+5).toFixed(1)}" y="${(vyk1ey+0).toFixed(1)}" font-size="9" font-weight="700" fill="#e65100">Výkop (1)</text>
-      <text x="${(vyk1exC+5).toFixed(1)}" y="${(vyk1ey+12).toFixed(1)}" font-size="8.5" fill="#e65100">35×60 cm (z₁ = 0,60 m)</text>
-      <line x1="${vyk2sx.toFixed(1)}" y1="${vyk2sy.toFixed(1)}" x2="${vyk2exC.toFixed(1)}" y2="${vyk2eyC.toFixed(1)}" stroke="#e65100" stroke-width="1.3"/>
-      <rect x="${(vyk2exC+3).toFixed(1)}" y="${(vyk2eyC-10).toFixed(1)}" width="126" height="25" fill="white" opacity="0.93" rx="1"/>
-      <text x="${(vyk2exC+5).toFixed(1)}" y="${(vyk2eyC+0).toFixed(1)}" font-size="9" font-weight="700" fill="#e65100">Výkop (2)</text>
-      <text x="${(vyk2exC+5).toFixed(1)}" y="${(vyk2eyC+12).toFixed(1)}" font-size="8.5" fill="#e65100">35×80 cm (z₂ = 0,80 m)</text>`;
-    const dimH = (x1,x2,y,lbl,col,above) => {
-        const ty = above ? y-6 : y+13;
-        return `<line x1="${x1.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${col}" stroke-width="0.8"/>
-         <line x1="${x1.toFixed(1)}" y1="${(y-3).toFixed(1)}" x2="${x1.toFixed(1)}" y2="${(y+3).toFixed(1)}" stroke="${col}" stroke-width="0.8"/>
-         <line x1="${x2.toFixed(1)}" y1="${(y-3).toFixed(1)}" x2="${x2.toFixed(1)}" y2="${(y+3).toFixed(1)}" stroke="${col}" stroke-width="0.8"/>
-         <text x="${((x1+x2)/2).toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" font-size="9" fill="${col}">${lbl}</text>`;
-    };
-    const dimV = (y1,y2,x,lbl,col,right,yPos=0.5) => {
-        const tx = right ? x+14 : x-8;
-        const tm = y1 + (y2-y1)*yPos;
-        return `<line x1="${x.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="0.8"/>
-         <line x1="${(x-3).toFixed(1)}" y1="${y1.toFixed(1)}" x2="${(x+3).toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${col}" stroke-width="0.8"/>
-         <line x1="${(x-3).toFixed(1)}" y1="${y2.toFixed(1)}" x2="${(x+3).toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="0.8"/>
-         <text x="${tx.toFixed(1)}" y="${(tm+3).toFixed(1)}" text-anchor="middle" font-size="9" fill="${col}"
-           transform="rotate(${right?90:-90} ${tx.toFixed(1)} ${(tm+3).toFixed(1)})">  ${lbl}</text>`;
-    };
-    let dimLines = '';
-    dimLines += dimH(r1L, r1R, r1T-16, `${f(a1)} m`, '#00838f', true);
-    dimLines += dimV(r1T, r1B, r1L-14, `${f(b1)} m`, '#00838f', false, 0.72);
-    dimLines += dimH(r2L, r2R, r2B+14, `${f(a2)} m`, '#7b1fa2', false);
-    dimLines += dimV(r2T, r2B, r2L-30, `${f(b2)} m`, '#7b1fa2', false, 0.72);
-    const d1y = r1T + 16;
-    const d2y = (r1B + r2B) / 2 + 5;
-    const dlbls = `
-      <rect x="${(cx-46).toFixed(1)}" y="${(d1y-11).toFixed(1)}" width="92" height="15" fill="white" opacity="0.88" rx="1"/>
-      <text x="${cx}" y="${d1y.toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#00838f">D₁ = ${f(D1)} m</text>
-      <rect x="${(cx-46).toFixed(1)}" y="${(d2y-11).toFixed(1)}" width="92" height="15" fill="white" opacity="0.88" rx="1"/>
-      <text x="${cx}" y="${d2y.toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#7b1fa2">D₂ = ${f(D2)} m</text>`;
-    let stripSVG = '';
-    if (entry.type === 'double_ring_strip' && dims.Lp) {
-        const lpPx = Math.min(dims.Lp*sc, W-r2R-8);
-        const lpPxL = Math.min(dims.Lp*sc, r2L-8);
-        stripSVG += `<line x1="${r2R.toFixed(1)}" y1="${cy}" x2="${(r2R+lpPx).toFixed(1)}" y2="${cy}" stroke="#2e7d32" stroke-width="2.5"/>`;
-        stripSVG += `<line x1="${r2L.toFixed(1)}" y1="${cy}" x2="${(r2L-lpPxL).toFixed(1)}" y2="${cy}" stroke="#2e7d32" stroke-width="2.5"/>`;
-        stripSVG += `<text x="${(r2R+lpPx/2).toFixed(1)}" y="${cy-6}" text-anchor="middle" font-size="9" fill="#2e7d32">L=${f(dims.Lp)} m</text>`;
-        stripSVG += `<text x="${(r2L-lpPxL/2).toFixed(1)}" y="${cy-6}" text-anchor="middle" font-size="9" fill="#2e7d32">L=${f(dims.Lp)} m</text>`;
-    }
-    let legend = `
-      <rect x="6" y="6" width="12" height="3" rx="1" fill="#e0f7fa" stroke="#00838f" stroke-width="1" stroke-dasharray="5,2"/>
-      <text x="22" y="13" font-size="8.5" fill="#00838f">Vnitřní zem. pás – z₁ = 0,60 m</text>
-      <rect x="6" y="19" width="12" height="3" rx="1" fill="none" stroke="#7b1fa2" stroke-width="1.2" stroke-dasharray="6,3"/>
-      <text x="22" y="26" font-size="8.5" fill="#7b1fa2">Vnější zem. pás – z₂ = 0,80 m</text>`;
-    if (entry.type === 'double_ring_strip') {
-        legend += `<line x1="6" y1="35" x2="18" y2="35" stroke="#2e7d32" stroke-width="2"/>
-      <text x="22" y="39" font-size="8.5" fill="#2e7d32">Vývěh. pásek FeZn 30×4 (2×)</text>`;
-    }
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:100%;max-width:440px;background:#fff;border:1px solid #ccc;border-radius:6px;display:block;margin:0 auto;">
-      ${defs}${ring1}${ring2}${stripSVG}${bldg}${dimLines}${dlbls}${vykopy}${legend}
-    </svg>`;
-}
-
-// ============================================================================
-// SVG RENDERER – sloupové DTS (jednosloup / stožár) – kruhy + SR02
-// ============================================================================
-function drawSloupSVG(entry, dims, res, tsType) {
-    const W = 440, H = 440, cx = W/2, cy = H/2;
-    const f = (n, d=2) => (Math.round(n * 10**d) / 10**d).toFixed(d).replace('.', ',');
-    const D1 = res.D1, D2 = res.D2, D3 = res.D3;
-    const Dmax = D3 || D2;
-    const pad = 70;
-    const sc = (Math.min(W,H) - pad*2) / Dmax;
-    const R1 = D1/2*sc, R2 = D2/2*sc, R3 = D3 ? D3/2*sc : null;
-    const isStoz = (tsType === 'DTS_stoz');
-    let svg = '';
-    // Crosshair axes
-    const axLen = (R3||R2) + 24;
-    svg += `<line x1="${cx}" y1="${(cy-axLen).toFixed(1)}" x2="${cx}" y2="${(cy+axLen).toFixed(1)}" stroke="#ccc" stroke-width="0.8" stroke-dasharray="5,4"/>`;
-    svg += `<line x1="${(cx-axLen).toFixed(1)}" y1="${cy}" x2="${(cx+axLen).toFixed(1)}" y2="${cy}" stroke="#ccc" stroke-width="0.8" stroke-dasharray="5,4"/>`;
-    // Rings — all black dashed
-    if (R3) svg += `<circle cx="${cx}" cy="${cy}" r="${R3.toFixed(1)}" fill="none" stroke="#333" stroke-width="1.5" stroke-dasharray="10,6"/>`;
-    svg += `<circle cx="${cx}" cy="${cy}" r="${R2.toFixed(1)}" fill="none" stroke="#333" stroke-width="1.5" stroke-dasharray="10,6"/>`;
-    svg += `<circle cx="${cx}" cy="${cy}" r="${R1.toFixed(1)}" fill="none" stroke="#333" stroke-width="1.5" stroke-dasharray="10,6"/>`;
-    // SR02 rods on outer ring
-    const nRod = (entry.type === 'rod_ring' && dims.nRod) ? dims.nRod : 0;
-    for (let i = 0; i < nRod; i++) {
-        const angle = (2*Math.PI/nRod)*i - Math.PI/2;
-        const rx = cx + Math.cos(angle)*R2, ry = cy + Math.sin(angle)*R2;
-        svg += `<circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="6" fill="#111" stroke="#000" stroke-width="0.8"/>`;
-        const lx = cx+Math.cos(angle)*(R2+18), ly = cy+Math.sin(angle)*(R2+18);
-        svg += `<text x="${lx.toFixed(1)}" y="${(ly+3.5).toFixed(1)}" text-anchor="middle" font-size="9" fill="#222" font-weight="600">SR02</text>`;
-    }
-    // Strips
-    if (entry.type === 'single_ring_strip' && dims.Lp) {
-        const lpPx = Math.min(dims.Lp*sc, W-cx-R2-10);
-        svg += `<line x1="${(cx+R2).toFixed(1)}" y1="${cy}" x2="${(cx+R2+lpPx).toFixed(1)}" y2="${cy}" stroke="#2e7d32" stroke-width="2.5"/>`;
-        svg += `<text x="${(cx+R2+lpPx/2).toFixed(1)}" y="${cy-7}" text-anchor="middle" font-size="9" fill="#2e7d32">L=${f(dims.Lp)} m</text>`;
-    } else if (entry.type === 'double_ring_strip' && dims.Lp) {
-        const lpPx = Math.min(dims.Lp*sc, W-cx-R2-10);
-        svg += `<line x1="${(cx+R2).toFixed(1)}" y1="${cy}" x2="${(cx+R2+lpPx).toFixed(1)}" y2="${cy}" stroke="#2e7d32" stroke-width="2.5"/>`;
-        svg += `<line x1="${(cx-R2).toFixed(1)}" y1="${cy}" x2="${(cx-R2-lpPx).toFixed(1)}" y2="${cy}" stroke="#2e7d32" stroke-width="2.5"/>`;
-        svg += `<text x="${(cx+R2+lpPx/2).toFixed(1)}" y="${cy-7}" text-anchor="middle" font-size="9" fill="#2e7d32">L=${f(dims.Lp)} m</text>`;
-    }
-    // Center symbol
-    const ps = 28;
-    svg += `<rect x="${(cx-ps/2).toFixed(1)}" y="${(cy-ps/2).toFixed(1)}" width="${ps}" height="${ps}" fill="#e8e8e8" stroke="#333" stroke-width="2"/>`;
-    if (isStoz) {
-        svg += `<line x1="${(cx-ps/2+4).toFixed(1)}" y1="${(cy-ps/2+4).toFixed(1)}" x2="${(cx+ps/2-4).toFixed(1)}" y2="${(cy+ps/2-4).toFixed(1)}" stroke="#333" stroke-width="1.8"/>`;
-        svg += `<line x1="${(cx+ps/2-4).toFixed(1)}" y1="${(cy-ps/2+4).toFixed(1)}" x2="${(cx-ps/2+4).toFixed(1)}" y2="${(cy+ps/2-4).toFixed(1)}" stroke="#333" stroke-width="1.8"/>`;
-    } else {
-        svg += `<circle cx="${cx}" cy="${cy}" r="${(ps/2-5).toFixed(1)}" fill="none" stroke="#333" stroke-width="1.6"/>`;
-    }
-    svg += `<text x="${cx}" y="${(cy+ps/2+14).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#333">DTS</text>`;
-    // Diameter labels
-    const angDim = 3*Math.PI/4;
-    const drawDimLabel = (R, D) => {
-        const sx = cx + Math.cos(angDim)*R;
-        const sy = cy + Math.sin(angDim)*R;
-        const ex = sx + Math.cos(angDim)*48;
-        const ey = sy + Math.sin(angDim)*48;
-        svg += `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="#aaa" stroke-width="0.9"/>`;
-        svg += `<rect x="${(ex-66).toFixed(1)}" y="${(ey-14).toFixed(1)}" width="64" height="13" fill="white" opacity="0.88"/>`;
-        svg += `<text x="${(ex-2).toFixed(1)}" y="${(ey-3).toFixed(1)}" text-anchor="end" font-size="10" fill="#555">Ø ${f(D)} m</text>`;
-    };
-    drawDimLabel(R1, D1);
-    drawDimLabel(R2, D2);
-    if (R3) drawDimLabel(R3, D3);
-    // Výkop annotations
-    const angVyk = -Math.PI/4;
-    const drawVykop = (R, label, detail) => {
-        const sx = cx + Math.cos(angVyk)*R;
-        const sy = cy + Math.sin(angVyk)*R;
-        const ex = sx + Math.cos(angVyk)*40;
-        const ey = sy + Math.sin(angVyk)*40;
-        svg += `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="#e65100" stroke-width="1.3"/>`;
-        svg += `<rect x="${(ex+3).toFixed(1)}" y="${(ey-10).toFixed(1)}" width="122" height="25" fill="white" opacity="0.9" rx="1"/>`;
-        svg += `<text x="${(ex+5).toFixed(1)}" y="${(ey+0).toFixed(1)}" font-size="9" font-weight="700" fill="#e65100">${label}</text>`;
-        svg += `<text x="${(ex+5).toFixed(1)}" y="${(ey+12).toFixed(1)}" font-size="8.5" fill="#e65100">${detail}</text>`;
-    };
-    if (R3) {
-        const drawVykopAt = (R, ang, label, detail) => {
-            const sx = cx + Math.cos(ang)*R;
-            const sy = cy + Math.sin(ang)*R;
-            const ex = sx + Math.cos(ang)*40;
-            const ey = sy + Math.sin(ang)*40;
-            svg += `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="#e65100" stroke-width="1.3"/>`;
-            svg += `<rect x="${(ex+3).toFixed(1)}" y="${(ey-10).toFixed(1)}" width="122" height="25" fill="white" opacity="0.9" rx="1"/>`;
-            svg += `<text x="${(ex+5).toFixed(1)}" y="${(ey+0).toFixed(1)}" font-size="9" font-weight="700" fill="#e65100">${label}</text>`;
-            svg += `<text x="${(ex+5).toFixed(1)}" y="${(ey+12).toFixed(1)}" font-size="8.5" fill="#e65100">${detail}</text>`;
+    // ─── INTERAKTIVNÍ MODEL (model-editor.js) ─────────────────────
+    function modelState() {
+        const d = state.dims, b = C.BUILDINGS[tsTyp.value];
+        const rt = lastResult && (lastResult.r.assessment.checks.find((c) => c.key === 'rtmax') || lastResult.r.assessment.checks.find((c) => c.key === 'us'));
+        return {
+            shape: b.shape, tower: !!b.tower, system: selectedImage ? selectedImage.system : 'KK',
+            Dbase: fixedBase() ? CFG.POLE_BASE_D : (num(d.Dbase) > 0 ? num(d.Dbase) : 0.5),
+            lockBase: fixedBase(), pole: chosenPole(), a0: num(d.a0) > 0 ? num(d.a0) : 3.5, b0: num(d.b0) > 0 ? num(d.b0) : 3,
+            Lp: num(d.Lp) > 0 ? num(d.Lp) : 12.5, nStrips: parseInt(d.nStrips, 10) || 1, nRods: parseInt(d.nRods, 10) || 8,
+            custom: d.custom || null,
+            result: lastResult ? { R: lastResult.r.earthing.R, ok: lastResult.r.assessment.ok, max: rt ? rt.max : NaN } : null
         };
-        drawVykopAt(R1, angVyk + 0.15, 'Výkop (1)', '35×60 cm (z₁=0,60 m)');
-        drawVykopAt(R2, angVyk,        'Výkop (2)', '35×80 cm (z₂=0,80 m)');
-        drawVykopAt(R3, angVyk - 0.15, 'Výkop (3)', '35×100 cm (z₃=1,00 m)');
-    } else {
-        drawVykop(R1, 'Výkop (1)', '35×60 cm (z₁=0,60 m)');
-        drawVykop(R2, 'Výkop (2)', '35×80 cm (z₂=0,80 m)');
     }
-    // Summary line at bottom
-    svg += `<text x="${cx}" y="${H-16}" text-anchor="middle" font-size="10" fill="#333">D₁ = ${f(D1)} m · D₂ = ${f(D2)} m${R3?' · D₃ = '+f(D3)+' m':''}</text>`;
-    // Legend
-    let legend = `<circle cx="12" cy="9" r="5" fill="none" stroke="#333" stroke-dasharray="5,3" stroke-width="1.5"/>
-      <text x="21" y="13" font-size="8.5" fill="#444">Zemnící pás – čárkovaný</text>`;
-    if (nRod > 0) legend += `<circle cx="12" cy="23" r="4.5" fill="#111"/>
-      <text x="21" y="27" font-size="8.5" fill="#222">Tyčový zemnitč SR02 (${nRod}×)</text>`;
-    if (entry.type === 'single_ring_strip') legend += `<line x1="7" y1="35" x2="19" y2="35" stroke="#2e7d32" stroke-width="2"/>
-      <text x="23" y="39" font-size="8.5" fill="#2e7d32">Pásek FeZn 30×4 (1×)</text>`;
-    if (entry.type === 'double_ring_strip') legend += `<line x1="7" y1="35" x2="19" y2="35" stroke="#2e7d32" stroke-width="2"/>
-      <text x="23" y="39" font-size="8.5" fill="#2e7d32">Pásek FeZn 30×4</text>`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:100%;max-width:440px;background:#fff;border:1px solid #ccc;border-radius:6px;display:block;margin:0 auto;">
-      ${svg}${legend}
-    </svg>`;
-}
+    const editor = window.ModelEditor ? window.ModelEditor.create($('model-canvas'), {
+        get: modelState,
+        set(patch) {
+            Object.entries(patch).forEach(([k, v]) => {
+                state.dims[k] = typeof v === 'number' ? String(+v.toFixed(2)) : v;
+                const el = $('dim-' + k);
+                if (el && typeof v === 'number') el.value = state.dims[k];
+            });
+            update();
+        },
+        pick(f) { const el = $('dim-' + f); if (el) { el.focus(); if (el.select) el.select(); } }
+    }) : null;
+
+    // ─── HLAVNÍ AKCE ───────────────────────────────────────────────
+    $('calc-btn').addEventListener('click', async () => {
+        update();
+        if (!selectedImage) { formError('Vyberte typ uzemnění – klikněte na schéma zemniče.'); picker.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+        if (!lastResult) {
+            const err = document.querySelector('#live-msgs .msg.err');
+            if (!err) formError('Vyplňte rezistivitu a všechny rozměry zemniče.');
+            $('live-msgs').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+        if (fixedBase() && !chosenPole()) {
+            formError('Vyber sloup (DTS jednosloupová) – v části Přesné hodnoty pod modelem.');
+            const ps = $('dim-pole'); if (ps) { ps.scrollIntoView({ behavior: 'smooth', block: 'center' }); ps.focus(); }
+            return;
+        }
+        if (!window.katex) { formError('Nepodařilo se načíst KaTeX (vendor/katex) – vzorce nelze vykreslit.'); return; }
+        $('input-wrapper').classList.add('hidden');
+        $('protocol-wrapper').classList.remove('hidden');
+        placeQuestBar(true);
+        markQuest('protokol');
+        await generateProtocol();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    $('back-btn').addEventListener('click', () => {
+        leaveProtocol();
+        show('model');
+    });
+
+    // ─── PLATFORMA (web / Electron / Android) ──────────────────────
+    // Electron: preload.js vystaví window.uzemneniApp.savePdf(name) – dialog „Uložit“ + PDF A4.
+    // Android (Capacitor): nativní plugin „Tisk“ → systémový tisk Androidu (vč. Uložit jako PDF).
+    const cap = window.Capacitor;
+    const isAndroidApp = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+    const isDesktopApp = !!window.uzemneniApp;
+    // Webová verze (GitHub Pages): odkazy na Projekt Manager (claude.ai) a Vnější vlivy (GitHub Pages)
+    if (/github\.io$/.test(location.hostname)) {
+        const PM_URL = 'https://claude.ai/artifact/WZkuAWj8gAiESQxnLoTKdz';
+        const VV_URL = 'https://kubalda.github.io/Projektov-pl-nova-/vnejsi-vlivy/';
+        document.querySelectorAll('.pm-link').forEach((a) => {
+            a.href = PM_URL; a.target = '_blank'; a.rel = 'noopener';
+            const v = a.cloneNode(false);
+            v.href = VV_URL; v.textContent = '⚡ Vnější vlivy';
+            if (a.classList.contains('title-pm')) { a.after(v); return; }
+            const g = document.createElement('span');
+            g.style.cssText = 'display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center';
+            a.replaceWith(g); g.append(a, v);
+        });
+    }
+    // Uvnitř aplikace SB projekt (native-shim.js nastaví __SB_NATIVE__) se odkaz zpět na Projekt Manager ponechá
+    if ((isAndroidApp || isDesktopApp) && !window.__SB_NATIVE__) {
+        document.documentElement.classList.add('is-app');
+        document.querySelectorAll('.pm-link').forEach((a) => a.remove());
+    }
+    function pdfName() {
+        const b = C.BUILDINGS[tsTyp.value];
+        const d = (measureDate.value || '').replace(/-/g, '');
+        return `Uzemneni_${(b ? b.label : 'vypocet').replace(/[^A-Za-z0-9ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž]+/g, '_')}_${d}.pdf`;
+    }
+    if (window.KALK_NAHLED) {
+        const pb = $('print-btn');
+        pb.disabled = true;
+        pb.textContent = '🖨️ Tisk / PDF – jen v aplikaci';
+        pb.title = 'V náhledu nelze tisknout; v aplikaci pro Windows a Android tlačítko funguje.';
+    }
+    $('print-btn').addEventListener('click', async () => {
+        try {
+            if (isDesktopApp) { await window.uzemneniApp.savePdf(pdfName()); return; }
+            if (isAndroidApp && cap.Plugins && cap.Plugins.Tisk) { await cap.Plugins.Tisk.print({ name: pdfName().replace(/\.pdf$/, '') }); return; }
+        } catch (e) { banner('Tisk se nepodařil: ' + (e && e.message ? e.message : e), [['OK', null, true]]); return; }
+        window.print();
+    });
+
+    // ─── VERZE A AKTUALIZACE ───────────────────────────────────────
+    // Stahování a ověření (SHA-256) dělá nativní část aplikace z pevné adresy na GitHubu;
+    // stránka jen zobrazí oznámení. ready() = „nová verze naběhla“ – jinak se aplikace sama
+    // vrátí k předchozí (vestavěné) verzi.
+    const VERZE = window.KALK_VERZE || '–';
+    (() => {
+        const p = document.createElement('p');
+        p.className = 'app-version';
+        p.textContent = `Verze ${VERZE}`;
+        $('input-wrapper').appendChild(p);
+    })();
+    function banner(text, actions) {
+        const old = document.querySelector('.update-banner'); if (old) old.remove();
+        const el = document.createElement('div');
+        el.className = 'update-banner no-print';
+        el.setAttribute('role', 'status');
+        el.innerHTML = `<span>${esc(text)}</span>`;
+        actions.forEach(([label, fn, primary]) => {
+            const btn = document.createElement('button');
+            btn.type = 'button'; btn.textContent = label; btn.className = primary ? 'primary-btn' : 'sec-btn';
+            btn.addEventListener('click', () => { el.remove(); if (fn) fn(); });
+            el.appendChild(btn);
+        });
+        document.body.appendChild(el);
+    }
+    function onUpdateInfo(info, apply) {
+        if (!info) return;
+        if (info.status === 'ready') {
+            banner(`Je k dispozici nová verze kalkulačky ${info.version}.`, [['Načíst teď', apply, true], ['Později', null]]);
+        } else if (info.status === 'needs-install') {
+            banner(`Verze ${info.version} vyžaduje novou instalaci aplikace – vyžádejte si nový instalační soubor.`, [['OK', null, true]]);
+        } else if (info.status === 'reverted') {
+            banner(`Verze ${info.version} se nepodařilo spustit – aplikace se vrátila k verzi ${VERZE}.`, [['OK', null, true]]);
+        }
+    }
+    if (isDesktopApp && window.uzemneniApp.onUpdate) {
+        window.uzemneniApp.onUpdate((info) => onUpdateInfo(info, () => window.uzemneniApp.applyUpdate()));
+    }
+    const nativeUpd = isAndroidApp && cap.Plugins && cap.Plugins.Aktualizace;
+    async function androidUpdates() {
+        try {
+            const last = await nativeUpd.lastResult();
+            if (last && last.status === 'reverted') onUpdateInfo(last);
+            const info = await nativeUpd.check({ current: VERZE });
+            onUpdateInfo(info, () => nativeUpd.apply({ version: info.version }));
+        } catch (e) { /* offline nebo GitHub nedostupný – nevadí, běží stávající verze */ }
+    }
+
+    // ─── START ─────────────────────────────────────────────────────
+    measureDate.value = new Date().toISOString().split('T')[0];
+    restore();
+    if (window.PixelCovers && window.PixelCovers.paintIcons) window.PixelCovers.paintIcons();
+    buildTsPicker();
+    buildPicker();
+    update();
+
+    // Stránka úspěšně naběhla → potvrdit nativní části (pojistka aktualizací)
+    try {
+        if (isDesktopApp && window.uzemneniApp.ready) window.uzemneniApp.ready(VERZE);
+        if (nativeUpd) { nativeUpd.ready({ version: VERZE }); androidUpdates(); }
+    } catch (e) { /* ignorovat */ }
+});
