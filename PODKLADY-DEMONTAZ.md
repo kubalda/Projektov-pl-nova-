@@ -14,7 +14,8 @@ Poslední aktualizace: 9. 12. 2026
 | Konzoly a výzbroj venkovního vedení **nn** | ✅ 100 % | 48 | 48 | PNE 34 8401 |
 | Lana AlFe (AL1/ST1A) 25/4, 42/7, 70/11-1, 100/25, 110/22, 150/25 – vn i nn | ✅ 100 % | 1 | 1 | KL ČEZd A206.001.N |
 | Pramence ocelové Fe 35, 50, 70 – vn i nn | ✅ 100 % | 1 | 1 | KL ČEZd A206.002.F |
-| Lana AlFe starších průřezů (35/6, 50/8, 95/15, 120/20 – nejsou v KL ČEZd) | 🟡 | 1 | 0 | – |
+| Lana AlFe nn starších typů (ZSNP, AlFe 3/4/6 – 17 typů 16 až 70 mm²) | ✅ 100 % | 1 | 1 | ČEZd tabulka „vodiče pro vedení nn“ |
+| Lana AlFe vn jiných průřezů (95/15, 120/20) | 🟡 | 1 | 0 | – |
 | Vodiče Cu a Al holé | 🟡 | 2 | 0 | – |
 | Závěsný kabel AES (izolované vodiče nn) | 🟡 | 1 | 0 | – |
 | Izolátory nn | 🟡 | 1 | 0 | – |
@@ -30,7 +31,7 @@ Poslední aktualizace: 9. 12. 2026
 | Trafostanice (transformátory, rozvaděče, skelety, stožárové TS, akumulátory) | 🟡 | 7 | 0 | – |
 | Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | – |
 | Zemní a stavební práce, obaly, kácení | 🟡 | 13 | 0 | – |
-| **Celkem** | | **101** | **50** | |
+| **Celkem** | | **102** | **51** | |
 
 ## Kódy odpadů a nakládání s nimi
 
@@ -51,6 +52,7 @@ Poslední aktualizace: 9. 12. 2026
 | 12/2026 | PNE 34 8401 – konzoly venkovního vedení nn | hmotnosti 48 položek (příl. 01–51) |
 | 12/2026 | KL ČEZd A206.001.N – vodiče AL1/ST1A vn, nn (15. 12. 2023) | hmotnosti 6 lan AlFe, kód 17 04 07 |
 | 12/2026 | KL ČEZd A206.002.F – pramence Fe 35, 50, 70 (15. 10. 2023) | hmotnosti 3 pramenců Fe |
+| 12/2026 | ČEZd – tabulka „vodiče pro vedení nn“ (03_vodice3_nn) | hmotnosti 17 starších typů lan AlFe nn |
 | 12/2026 | VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů | způsob nakládání, požadavky investora, limit 4 t keram. izolátorů, PCB u transformátorů |
 
 ## Co by pomohlo nejvíc (podle toho, co se demontuje nejčastěji)

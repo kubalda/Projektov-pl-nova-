@@ -176,8 +176,14 @@
     // Katalogový list ČEZd A206.001.N (15. 12. 2023) – hmotnost bez maziva [kg/km] / 1000
     { id: 'alfek', g: 'vodice', name: 'Lano AlFe (AL1/ST1A)', note: 'vn i nn', unit: 'm', code: '17 04 07', src: 'ČEZd KL A206.001.N',
       vars: [['25/4', 0.09546], ['42/7', 0.1712], ['70/11-1', 0.2662], ['100/25', 0.4969], ['110/22', 0.4769], ['150/25', 0.5893]] },
-    { id: 'alfeo', g: 'vodice', name: 'Lano AlFe – starší průřezy', note: 'mimo katalogový list ČEZd', unit: 'm', code: '17 04 07', src: ORIENT,
-      vars: [['35/6', 0.149], ['50/8', 0.196], ['95/15', 0.383], ['120/20', 0.494]] },
+    // ČEZd – tabulka „vodiče pro vedení nn“ (hmotnost M [kg/km] / 1000), typy, které nejsou v KL A206.001.N
+    { id: 'alfen', g: 'vodice', name: 'Lano AlFe nn – starší typy', note: 'ZSNP a AlFe 3, 4, 6', unit: 'm', code: '17 04 07', src: 'ČEZd tab. vodiče nn',
+      vars: [['16 mm² AlFe 6', 0.06247], ['16/6 ZSNP', 0.0625], ['25 mm² AlFe 6', 0.09673], ['25/4 ZSNP', 0.09566], ['35 mm² AlFe 3', 0.1952],
+        ['35 mm² AlFe 6', 0.15113], ['42/7 ZSNP', 0.17159], ['50 mm² AlFe 3', 0.2725], ['50 mm² AlFe 4', 0.2826], ['50 mm² AlFe 6', 0.19127],
+        ['60/14 ZSNP', 0.28318], ['70/11 ZSNP', 0.28563], ['70/11-1 ZSNP', 0.26975], ['70 mm² AlFe 3', 0.3866], ['70 mm² AlFe 4', 0.3573],
+        ['70-1 mm² AlFe 6', 0.2709], ['70-2 mm² AlFe 6', 0.2728]] },
+    { id: 'alfev', g: 'vodice', name: 'Lano AlFe vn – jiné průřezy', note: 'nejsou v podkladech', unit: 'm', code: '17 04 07', src: ORIENT,
+      vars: [['95/15', 0.383], ['120/20', 0.494]] },
     { id: 'cu', g: 'vodice', name: 'Vodič Cu holý', unit: 'm', code: '17 04 01', src: ORIENT, vars: [['10 mm²', 0.09], ['16 mm²', 0.144], ['25 mm²', 0.226], ['35 mm²', 0.316]] },
     { id: 'al', g: 'vodice', name: 'Vodič Al holý', unit: 'm', code: '17 04 02', src: ORIENT, vars: [['16 mm²', 0.044], ['25 mm²', 0.069], ['35 mm²', 0.096], ['50 mm²', 0.137], ['70 mm²', 0.19]] },
     // Katalogový list ČEZd A206.002.F (15. 10. 2023) – jmenovitá hmotnost [kg/km] / 1000
