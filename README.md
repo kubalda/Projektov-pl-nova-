@@ -39,6 +39,7 @@
   způsob nakládání bere z VP_A, kde ho investor nepředvyplňuje (nebo kód v podkladu není – 17 02 02, 17 02 03, 16 02 09,
   16 06 01), doplní ho podle `AUTO` v `dm-data.js` a v protokolu to poznamená. Hlídá i limity (keramické izolátory nad 4 t)
   a transformátory (PCB).
+- Stav podkladů (co je podle dokumentu a co orientačně): `PODKLADY-DEMONTAZ.md`.
 - V Portálech (i v Projekt Manageru) je dlaždice „Demontáž“.
 
 - `web/kalkulacka/` je převzatá z repozitáře `kubalda/Kalkula-ka-uzemn-n-` (složka `web/`, verze 2.0.12,
