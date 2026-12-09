@@ -62,14 +62,19 @@ details.grp > summary::before { content: '▸'; color: var(--gold); }
 details.grp[open] > summary::before { content: '▾'; }
 details.grp > summary .sub { font: 600 12px var(--read); color: var(--muted); }
 details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 13px; }
-.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; padding: 0 10px 10px; }
-.it { display: grid; gap: 6px; align-content: start; padding: 10px; background: var(--panel); border: 2px solid var(--steel-dd); box-shadow: inset 0 0 0 2px var(--steel-l); }
+.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 5px; padding: 0 8px 8px; }
+.it { display: grid; gap: 4px; align-content: start; padding: 6px 7px; background: var(--panel); border: 2px solid var(--steel-dd); box-shadow: inset 0 0 0 2px var(--steel-l); }
 .it.on { background: #3a3420; box-shadow: inset 0 0 0 2px var(--gold); }
-.it .n { font: 700 14px/1.3 var(--read); }
-.it .m { font: 600 12px/1.35 var(--read); color: var(--muted); }
+.it .n { font: 700 13px/1.25 var(--read); }
+.it .m { font: 600 11px/1.3 var(--read); color: var(--muted); }
+.it .m:empty { display: none; }
+.it .chip { font-size: 10px; padding: 0 4px; }
 .it .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; }
-.it .qty { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
-.it .u { font: 700 13px var(--read); color: var(--muted); }
+.it .qty { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px; align-items: center; }
+.it select, .it input { padding: 3px 6px; font-size: 13px; border-width: 1px; }
+.it .btn.sm { padding: 2px 8px; min-height: 28px; font-size: 12px; border-width: 2px; box-shadow: inset 0 -3px 0 var(--cyan-d), 0 2px 0 var(--steel-dd); }
+@media (pointer: coarse) { .it select, .it input { font-size: 16px; } }
+.it .u { font: 700 12px var(--read); color: var(--muted); }
 .chip { font: 700 11px var(--read); padding: 1px 6px; border: 1px solid currentColor; white-space: nowrap; }
 .chip.O { color: var(--ok); } .chip.N { color: var(--bad); } .chip.src { color: var(--cyan); } .chip.est { color: var(--warn); }
 .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -236,7 +241,7 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
         return `<div class="it" data-id="${i.id}" data-s="${esc((i.name + ' ' + (i.note || '') + ' ' + (i.vars || []).map((v) => v[0]).join(' ')).toLowerCase())}">
           <div class="n">${esc(i.name)}</div>
           <div class="m">${i.note ? esc(i.note) + '<br>' : ''}${codes.map((c) => `<span class="chip ${D.CODES[c][1]}">${codeLabel(c)}</span>`).join(' ')}
-            <span class="chip ${i.src === D.ORIENT ? 'est' : 'src'}">${esc(i.src)}</span>
+            <span class="chip ${i.src === D.ORIENT ? 'est' : 'src'}" title="${esc(i.src)}">${esc(i.src.replace('PNE 34 8401, ', ''))}</span>
             ${i.vars ? '' : `· ${fmtQ(i.kg)} kg/${i.unit}`}</div>
           ${i.vars ? `<select aria-label="Varianta – ${esc(i.name)}">${i.vars.map((v, k) => `<option value="${k}">${esc(v[0])}${v[2] ? '' : ` · ${fmtQ(v[1])} kg/${i.unit}`}</option>`).join('')}</select>` : ''}
           <div class="qty"><input type="number" min="0" step="any" inputmode="decimal" placeholder="množství" aria-label="Množství – ${esc(i.name)}">
