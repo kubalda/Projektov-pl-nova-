@@ -243,6 +243,7 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
       <div id="sum"></div>
       <div class="actions" style="margin-top:14px">
         <button class="btn gold" id="btn-pdf" type="button">📄 Uložit protokol do PDF</button>
+        <button class="btn gold" id="btn-vyk" type="button">📋 Vytvořit výkaz demontovaného materiálu</button>
         <button class="btn" id="btn-print" type="button">🖨️ Tisk</button>
         <button class="btn ghost" id="btn-reset" type="button">Nový prázdný výkaz</button>
       </div>
@@ -533,7 +534,6 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
   }
   function protocolHTML() {
     const s = summary(); const lines = st.lines.filter((l) => l.qty > 0);
-    const anyEst = lines.some((l) => l.src === D.ORIENT);
     const rows = vpRows(lines);
     const vp = rows.map((r) => {
       const h = H(r.code), cat = D.CODES[r.code] ? D.CODES[r.code][1] : '';
@@ -545,13 +545,6 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
       return `<tr><td>${esc(r.name)}</td><td class="c${grey ? ' g' : ''}">${r.code}</td><td class="c">${cat}</td><td>${esc(m)}</td><td></td>
         <td class="r">${r.used ? fmt(r.kg / 1000, 3) : ''}</td><td class="c">t</td><td class="nt">${esc(notes.join(' '))}</td></tr>`;
     }).join('') + '<tr><td></td><td></td><td></td><td></td><td></td><td></td><td class="c">t</td><td></td></tr>'.repeat(2);
-    const mat = lines.map((l, i) => l.parts.map((p, j) => `<tr>
-        <td class="c">${j ? '' : i + 1}</td>
-        <td>${j ? '↳ ' + esc(p.p) : esc(l.name) + (p.p ? ' – ' + esc(p.p) : '')}${!j && l.src === D.ORIENT ? ' <sup>1)</sup>' : ''}</td>
-        <td class="r">${j ? '' : fmtQ(l.qty)}</td><td class="c">${j ? '' : esc(l.unit)}</td>
-        <td class="r">${fmtKg(num(p.kg))}</td><td class="r">${fmt(l.qty * num(p.kg))}</td><td class="c">${codeLabel(p.code)}</td></tr>`).join('')).join('');
-    const srcs = [...new Set(lines.map((l) => l.src).filter((x) => x && x !== D.ORIENT && x !== 'vlastní').map((x) => x.replace(/, příl\..*$/, '').replace('ČEZd KL', 'katalogový list ČEZd')))];
-    const reqs = s.rows.map((r) => ({ code: r.code, name: r.name, req: H(r.code).req })).filter((r) => r.req);
     return `
       <div class="vp">
         <div class="vp-int">Interní / Internal</div>
@@ -571,8 +564,21 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
           <tbody>${vp}</tbody>
         </table>
       </div>
-      <div class="pb"></div>
-      <div class="ph"><div class="t1">PODKLAD K SEZNAMU PŘEDPOKLÁDANÉHO VZNIKU ODPADŮ</div><div class="t2">Výkaz demontovaného materiálu</div></div>
+`;
+  }
+
+  // ── výkaz demontovaného materiálu (samostatné PDF) ──
+  function vykazHTML() {
+    const s = summary(); const lines = st.lines.filter((l) => l.qty > 0);
+    const anyEst = lines.some((l) => l.src === D.ORIENT);
+    const mat = lines.map((l, i) => l.parts.map((p, j) => `<tr>
+        <td class="c">${j ? '' : i + 1}</td>
+        <td>${j ? '↳ ' + esc(p.p) : esc(l.name) + (p.p ? ' – ' + esc(p.p) : '')}${!j && l.src === D.ORIENT ? ' <sup>1)</sup>' : ''}</td>
+        <td class="r">${j ? '' : fmtQ(l.qty)}</td><td class="c">${j ? '' : esc(l.unit)}</td>
+        <td class="r">${fmtKg(num(p.kg))}</td><td class="r">${fmt(l.qty * num(p.kg))}</td><td class="c">${codeLabel(p.code)}</td></tr>`).join('')).join('');
+    const srcs = [...new Set(lines.map((l) => l.src).filter((x) => x && x !== D.ORIENT && x !== 'vlastní').map((x) => x.replace(/, příl\..*$/, '').replace('ČEZd KL', 'katalogový list ČEZd')))];
+    return `
+      <div class="ph"><div class="t1">VÝKAZ DEMONTOVANÉHO MATERIÁLU</div></div>
       <table class="meta">
         <tr><td>Název akce:</td><td>${esc(st.nazev)}</td></tr>
         <tr><td>Číslo zakázky:</td><td>${esc(st.cislo)}</td></tr>
@@ -584,13 +590,8 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
       ${lines.length ? `<table class="pt"><thead><tr><th class="c">č.</th><th>Položka</th><th class="r">Množství</th><th class="c">Jedn.</th><th class="r">kg/jedn.</th><th class="r">Hmotnost [kg]</th><th class="c">Kód odpadu</th></tr></thead>
         <tbody>${mat}</tbody><tfoot><tr><td></td><td colspan="4">Celkem</td><td class="r">${fmt(s.all)}</td><td></td></tr></tfoot></table>`
         : '<p class="txt"><i>Zatím nebyl vybrán žádný demontovaný materiál.</i></p>'}
-      <p class="txt">Odpady jsou zařazeny podle vyhlášky č. 8/2021 Sb., o Katalogu odpadů (kategorie N = nebezpečný, O = ostatní). Způsoby nakládání a požadavky investora podle ${esc(D.HANDLING_SRC)}.
-        Kde investor způsob nepředvyplnil, je doplněn podle hierarchie nakládání s odpady. S odpady bude naloženo v souladu se zákonem č. 541/2020 Sb., o odpadech –
-        budou předány osobě oprávněné k jejich převzetí a jejich množství bude doloženo vážními lístky.${srcs.length ? ' Hmotnosti podle: ' + esc(srcs.join(', ')) + '.' : ''}
+      <p class="txt">Odpady jsou zařazeny podle vyhlášky č. 8/2021 Sb., o Katalogu odpadů (kategorie N = nebezpečný, O = ostatní). Skutečné množství odpadů bude doloženo vážními lístky.${srcs.length ? ' Hmotnosti podle: ' + esc(srcs.join(', ')) + '.' : ''}
         ${anyEst ? ' <sup>1)</sup> Hmotnost je orientační; skutečná hmotnost se určí převážením.' : ''}</p>
-      ${reqs.length ? `<div class="sec">Požadavky investora ke vzniklým odpadům</div>
-        ${reqs.map((r) => `<p class="txt"><b>${codeLabel(r.code)} ${esc(r.name)}:</b> ${esc(r.req)}</p>`).join('')}` : ''}
-      ${[...new Set(lines.map((l) => l.item).filter((id) => D.ITEM_REQ[id]))].map((id) => `<p class="txt">${esc(D.ITEM_REQ[id])}</p>`).join('')}
       <div class="sign"><div>Datum</div><div>Zpracoval: ${esc(st.projektant)}</div></div>`;
   }
 
@@ -635,13 +636,13 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
   if (window.claude && typeof window.claude.use === 'function') {
     window.claude.use('downloads').then((dl) => { dlCap = dl || null; if (dlCap) $('btn-print').classList.add('hidden'); }).catch(() => {});
   }
-  async function makePDF() {
+  async function makePDF(html, land) {
     await loadLibs();
     const host = document.createElement('div');
     host.style.cssText = 'position:absolute;left:-10000px;top:0;background:#fff';
     const el = document.createElement('div');
-    el.className = 'paper'; el.style.cssText = 'width:273mm;margin:0;padding:0;background:#fff;color:#111';
-    el.innerHTML = protocolHTML();
+    el.className = 'paper'; el.style.cssText = 'width:' + (land ? 273 : 186) + 'mm;margin:0;padding:0;background:#fff;color:#111';
+    el.innerHTML = html;
     host.appendChild(el); document.body.appendChild(host);
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
@@ -651,8 +652,8 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
       const cuts = [...el.querySelectorAll('tr, .sec, .meta, .txt, .ph, .sign, .vp')].filter((n) => !(n.nextElementSibling && n.nextElementSibling.classList.contains('q'))).map((n) => n.getBoundingClientRect().bottom - top).sort((a, b) => a - b);
       const SC = 3;
       const canvas = await window.html2canvas(el, { scale: SC, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0, windowWidth: el.scrollWidth + 40 });
-      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape', compress: true });
-      const MX = 12, MT = 10, AW = 273, AH = 210 - 2 * MT - 6;
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: land ? 'landscape' : 'portrait', compress: true });
+      const PW = land ? 297 : 210, PH = land ? 210 : 297, MX = 12, MT = land ? 10 : 12, AW = PW - 2 * MX, AH = PH - 2 * MT - 6;
       const pxPerMm = canvas.width / SC / AW;          // CSS px na 1 mm
       const pageH = AH * pxPerMm;
       const total = canvas.height / SC;
@@ -667,20 +668,20 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
         part.getContext('2d').drawImage(canvas, 0, -y * SC);
         if (page) pdf.addPage();
         pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', MX, MT, AW, (end - y) / pxPerMm);
-        pdf.setFontSize(8); pdf.text(page + 1 + '/' + '{N}', 148.5, 210 - 5, { align: 'center' });
+        pdf.setFontSize(8); pdf.text(page + 1 + '/' + '{N}', PW / 2, PH - 5, { align: 'center' });
         y = end; page++;
       }
       if (pdf.putTotalPages) pdf.putTotalPages('{N}');
       return pdf.output('blob');
     } finally { host.remove(); }
   }
-  $('btn-pdf').addEventListener('click', async () => {
+  async function savePDF(btn, html, land, prefix) {
     if (!validate()) return;
-    const b = $('btn-pdf'); if (b.disabled) return;
+    const b = $(btn); if (b.disabled) return;
     b.disabled = true; const label = b.textContent; b.textContent = 'Vytvářím PDF…';
-    const name = 'Vykaz-demontaze-' + (st.cislo || 'projekt').replace(/[^\w.-]+/g, '_') + '.pdf';
+    const name = prefix + (st.cislo || 'projekt').replace(/[^\w.-]+/g, '_') + '.pdf';
     try {
-      const blob = await makePDF();
+      const blob = await makePDF(html(), land);
       if (dlCap) { await dlCap.save({ filename: name, data: blob }); }
       else {
         const url = URL.createObjectURL(blob); const a = document.createElement('a');
@@ -691,7 +692,9 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
     } catch (e) {
       toast(e && e.message === 'pdf-lib' ? 'PDF se nepodařilo připravit – zkontrolujte připojení k internetu' : 'Uložení PDF bylo zrušeno nebo se nepodařilo');
     } finally { b.disabled = false; b.textContent = label; }
-  });
+  }
+  $('btn-pdf').addEventListener('click', () => savePDF('btn-pdf', protocolHTML, true, 'Seznam-odpadu-'));
+  $('btn-vyk').addEventListener('click', () => savePDF('btn-vyk', vykazHTML, false, 'Vykaz-demontaze-'));
 
   changed(true);
 }

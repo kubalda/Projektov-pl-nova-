@@ -31,7 +31,7 @@
 | `NAVOD-APP.md` | jak sestavit instalátor Windows a APK |
 
 ## Výkaz demontovaného materiálu
-- `web/demontaz/index.html` – formulář a protokol (PDF/tisk), `web/demontaz/dm-data.js` – katalog položek a kódy odpadů.
+- `web/demontaz/index.html` – formulář, protokol = formulář VP_A Seznam předpokládaného vzniku odpadů (PDF/tisk) a samostatný výkaz demontovaného materiálu (PDF), `web/demontaz/dm-data.js` – katalog položek a kódy odpadů.
 - Hmotnosti konzol a výzbroje venkovního vedení nn jsou z PNE 34 8401 (přílohy 01–51; u příloh 30, 35 a 49 norma hmotnost
   neuvádí, proto chybí). Lana AlFe podle KL ČEZd A206.001.N, pramence Fe podle KL ČEZd A206.002.F. Ostatní položky mají zatím
   orientační hmotnosti – v programu červená fajfka (zelená = podle podkladu); přehled v `PODKLADY-DEMONTAZ.md`.
