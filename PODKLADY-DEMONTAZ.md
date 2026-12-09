@@ -29,7 +29,9 @@ Poslední aktualizace: 9. 12. 2026
 | **Dřevěné sloupy impregnované** J 8–14, Jp 7–12 (Ø 16–18 i 19–21) a kleštiny 65 až 340 cm (hmotnost z rozměrů KL × 600 kg/m³) | ✅ 100 % | 2 | 2 | KL ČEZd A201.3F (2025) |
 | **Dřevěné sloupy – celé sestavy** J, D, Š, A, Jp, Dp, Šp, Ap (63 variant: sloupy + kleštiny + patky) | ✅ 100 % | 1 | 1 | KL ČEZd A201.3F |
 | **Betonové patky** EZP 20 H, 40 H, 60 H a válcová EZP 20 K (dopočet z EZP 20 H) | ✅ 100 % | 1 | 1 | KL ČEZd A201.501F, A201.3F |
-| Ocelový stožár, betonový základ stožáru / jiný | 🟡 | 2 | 0 | – |
+| **Příhradové stožáry vn** 12/20 až 34,5/60 (43 typů, nedělený / dělený nad základem) | ✅ 100 % | 1 | 1 | KL ČEZd A0201.101A (SEG – Východ), A0201.102A (EGE – Morava) |
+| **Betonový základ příhradového stožáru** – samostatná položka, 46 typů × 9 zemin; přidá se i automaticky se stožárem | ✅ 100 % | 1 | 1 | EGÚ Brno Základy příhradových stožárů 02/2023 |
+| Betonový základ – jiný (atypický, v m³) | 🟡 | 1 | 0 | – |
 | Uzemnění (pásek, tyče) | 🟡 | 2 | 0 | – |
 | **Kabelová vedení nn** (AYKY, CYKY) | 🟡 | 2 | 0 | – |
 | **Kabelová vedení vn** (AXEKVCEY, papírové NKBA/ANKTOYPV) | 🟡 | 2 | 0 | – |
@@ -37,7 +39,7 @@ Poslední aktualizace: 9. 12. 2026
 | Trafostanice (transformátory, rozvaděče, skelety, stožárové TS, akumulátory) | 🟡 | 7 | 0 | – |
 | Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | – |
 | Zemní a stavební práce, obaly, kácení | 🟡 | 13 | 0 | – |
-| **Celkem** | | **103** | **60** | |
+| **Celkem** | | **104** | **62** | |
 
 ## Kódy odpadů a nakládání s nimi
 
@@ -65,12 +67,14 @@ Poslední aktualizace: 9. 12. 2026
 | 12/2026 | KL ČEZd A201.3F – dřevěné sloupy vn, nn (10. 2. 2025, nahrazuje A201.003F) | rozměry sloupů J, Jp a 5 velikostí kleštin (hmotnost KL neuvádí – dopočet při 600 kg/m³) |
 | 12/2026 | KL ČEZd A201.003F – dřevěné sloupy vn, nn (starší revize) | rozměry sloupů J, Jp a kleštin (hmotnost KL neuvádí – dopočet při 600 kg/m³) |
 | 12/2026 | EGÚ Brno – Základy betonových sloupů (3/2013, aktualizace 5/2022) | objem betonu základu pro 24 typů sloupů × 9 zemin (Východ = Majdalena, Morava = ELV); samostatná položka Betonový základ sloupu, přidá se i automaticky se sloupem, 2 400 kg/m³, kód 17 01 01. Překlep v dokumentu: 9/12 Majdalena, jíly měkké 2,04 → 5,04 m³ |
+| 12/2026 | KL ČEZd A0201.101A / A0201.102A – příhradové stožáry vn (15. 10. 2022) | hmotnost dříku 43 typů bez dělení / dělený nad základem – Východ: SEG, Morava: EGE; kód 17 04 05; bez konzol |
+| 12/2026 | EGÚ Brno – Základy příhradových stožárů (11/2013, aktualizace 02/2023) | objem betonu 46 typů × 9 zemin, celá ČR; samostatná položka, přidá se automaticky se stožárem, 2 400 kg/m³ |
 | 12/2026 | KL ČEZd A201.501F – betonové patky pro dřevěné sloupy (16. 6. 2023) | hmotnosti EZP 20/40/60 H, kód 17 01 01 |
 | 12/2026 | VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů | způsob nakládání, požadavky investora, limit 4 t keram. izolátorů, PCB u transformátorů |
 
 ## Co by pomohlo nejvíc (podle toho, co se demontuje nejčastěji)
 
-1. Ocelové stožáry a jejich základy. (Základy betonových sloupů ✅ hotovo.)
+1. Konzoly vn a izolátory (příhradové stožáry i základy ✅ hotovo).
 2. Kabely nn a vn (kg/m podle typu a průřezu).
 3. Izolátory nn a vn.
 4. Trafostanice – transformátory (hmotnost celková a oleje podle výkonu), rozvaděče.
