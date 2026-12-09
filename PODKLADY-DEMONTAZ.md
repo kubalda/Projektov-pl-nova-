@@ -23,7 +23,7 @@ Poslední aktualizace: 9. 12. 2026
 | Izolátory vn (podpěrné, závěsné, kompozitní) | 🟡 | 3 | 0 | – |
 | Přístroje vn (svodiče, úsekové odpínače, pojistky) | 🟡 | 3 | 0 | – |
 | **Betonové sloupy** 9/3 až 13,5/10 (21 typů) | ✅ 100 % | 1 | 1 | KL ČEZd A0201.201A |
-| **Dřevěné sloupy** J 8–14, Jp 7–12 a kleštiny (hmotnost z rozměrů KL × 600 kg/m³) | ✅ 100 % | 2 | 2 | KL ČEZd A201.003F |
+| **Dřevěné sloupy** J 8–14, Jp 7–12 a kleštiny 65 až 340 cm (hmotnost z rozměrů KL × 600 kg/m³) | ✅ 100 % | 2 | 2 | KL ČEZd A201.3F (2025) |
 | **Betonové patky** EZP 20 H, 40 H, 60 H | ✅ 100 % | 1 | 1 | KL ČEZd A201.501F |
 | Dřevěná patka / přípona, ocelový stožár, betonový základ | 🟡 | 3 | 0 | – |
 | Uzemnění (pásek, tyče) | 🟡 | 2 | 0 | – |
@@ -58,7 +58,8 @@ Poslední aktualizace: 9. 12. 2026
 | 12/2026 | KL ČEZd A106.001H – izolovaný slaněný vodič nn NFA2X (15. 9. 2023) | hmotnosti 7 průřezů, kód 17 04 11 |
 | 12/2026 | KL ČEZd A107.001F – kabel 1-AYKYz-J (1. 2. 2023) | hmotnosti 3 průřezů, kód 17 04 11 |
 | 12/2026 | KL ČEZd A0201.201A – betonové sloupy vn, nn (1. 9. 2023) | hmotnosti 21 typů (vyšší z hodnot obou výrobců), kód 17 01 01 |
-| 12/2026 | KL ČEZd A201.003F – dřevěné sloupy vn, nn | rozměry sloupů J, Jp a kleštin (hmotnost KL neuvádí – dopočet při 600 kg/m³) |
+| 12/2026 | KL ČEZd A201.3F – dřevěné sloupy vn, nn (10. 2. 2025, nahrazuje A201.003F) | rozměry sloupů J, Jp a 5 velikostí kleštin (hmotnost KL neuvádí – dopočet při 600 kg/m³) |
+| 12/2026 | KL ČEZd A201.003F – dřevěné sloupy vn, nn (starší revize) | rozměry sloupů J, Jp a kleštin (hmotnost KL neuvádí – dopočet při 600 kg/m³) |
 | 12/2026 | KL ČEZd A201.501F – betonové patky pro dřevěné sloupy (16. 6. 2023) | hmotnosti EZP 20/40/60 H, kód 17 01 01 |
 | 12/2026 | VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů | způsob nakládání, požadavky investora, limit 4 t keram. izolátorů, PCB u transformátorů |
 
