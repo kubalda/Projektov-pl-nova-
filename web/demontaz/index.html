@@ -110,6 +110,8 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
 .tbl .w-q { width: 96px; } .tbl .w-k { width: 96px; } .tbl .w-c { width: 150px; }
 .tbl tr.sub td { border-top: 0; }
 .tbl .pn { font: 600 12px var(--read); color: var(--muted); }
+.tbl .soil { display: block; margin-top: 4px; }
+.tbl .soil select { font: inherit; max-width: 100%; }
 .tbl tfoot td { font-weight: 800; border-bottom: 0; }
 .del { background: none; border: 0; color: #ffb3b3; font: 700 20px var(--read); cursor: pointer; width: 40px; height: 40px; }
 .empty { padding: 14px 6px; color: var(--muted); font: 600 14px var(--read); }
@@ -275,13 +277,29 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
     document.querySelectorAll('input[name="region"]').forEach((r) => { r.checked = r.value === st.region; });
   }
   applyRegion();
+  st.lines.forEach((l) => { const it = l.item && BY_ID[l.item];   // starší betonové sloupy bez základu → doplnit základ
+    if (it && it.zakl && l.soil === undefined) { const n = makeLine(it, +l.key.split(':')[1] || 0); l.name = n.name; l.parts = n.parts; l.soil = n.soil; } });
 
   // řádek výkazu: { key, item, name, unit, src, qty, parts: [{ p, code, kg }] }
-  function makeLine(item, vi) {
+  // betonový sloup: k řádku se přidá vybouraný základ (objem betonu podle typu sloupu, regionu a zeminy; soil −1 = bez základu)
+  const Z = D.ZAKL;
+  function zaklPart(typ, soil) {
+    const t = (st.region === 'M' && Z.M[typ]) || Z.V[typ];
+    if (!t || soil < 0) return null;
+    const m3 = t[soil];
+    return { p: `beton – základ sloupu (${Z.soils[soil]}, ${fmtKg(m3)} m³ × ${fmt(Z.rho, 0)} kg/m³)`, code: '17 01 01', kg: Math.round(m3 * Z.rho), z: 1 };
+  }
+  function makeLine(item, vi, soil) {
     const v = item.vars ? item.vars[vi] : null;
     const parts = v && v[2] ? v[2].map(([p, code, kg]) => ({ p, code, kg }))
       : [{ p: '', code: item.code, kg: v ? v[1] : item.kg }];
-    return { key: item.id + ':' + (vi || 0), item: item.id, name: item.name + (v ? ' ' + v[0] : ''), unit: item.unit, src: item.src, qty: 0, parts };
+    const l = { key: item.id + ':' + (vi || 0), item: item.id, name: item.name + (v ? ' ' + v[0] : ''), unit: item.unit, src: item.src, qty: 0, parts };
+    if (item.zakl && v) {
+      l.soil = soil === undefined ? Z.def : soil;
+      parts[0].p = 'sloup';
+      const zp = zaklPart(v[0], l.soil); if (zp) parts.push(zp);
+    }
+    return l;
   }
   function add(item, vi, qty) {
     if (!(qty > 0)) return;
@@ -400,7 +418,7 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
     if (!st.lines.length) { t.innerHTML = '<tbody><tr><td class="empty">Zatím nic. Vyberte demontované položky v kroku 2 nebo přidejte vlastní položku.</td></tr></tbody>'; return; }
     t.innerHTML = `<thead><tr><th>Položka</th><th class="num">Množství</th><th class="num">kg / jedn.</th><th>Kód odpadu</th><th class="num">Hmotnost</th><th></th></tr></thead><tbody>` +
       st.lines.map((l, i) => l.parts.map((p, j) => `<tr class="${j ? 'sub' : ''}" data-i="${i}" data-j="${j}">
-        <td class="nm">${j ? '' : `<b>${esc(l.name)}</b> ${l.src === 'vlastní' || !l.src ? '<span class="chip src">vlastní</span>' : tick(l.src)}`}${p.p ? `<div class="pn">↳ ${esc(p.p)}</div>` : ''}</td>
+        <td class="nm">${j ? '' : `<b>${esc(l.name)}</b> ${l.src === 'vlastní' || !l.src ? '<span class="chip src">vlastní</span>' : tick(l.src)}`}${p.p ? `<div class="pn">↳ ${esc(p.p)}</div>` : ''}${!j && l.soil !== undefined ? `<label class="pn soil">Základ – zemina: <select data-f="soil" aria-label="Zemina základu">${['bez základu (nevybourává se)'].concat(Z.soils).map((z, k) => `<option value="${k - 1}"${k - 1 === l.soil ? ' selected' : ''}>${esc(z)}</option>`).join('')}</select></label>` : ''}</td>
         <td class="num" data-l="Množství [${esc(l.unit)}]">${j ? '' : `<input class="w-q" data-f="qty" type="number" min="0" step="any" inputmode="decimal" value="${l.qty}" aria-label="Množství"> ${esc(l.unit)}`}</td>
         <td class="num" data-l="kg / ${esc(l.unit)}"><input class="w-k" data-f="kg" type="number" min="0" step="any" inputmode="decimal" value="${p.kg}" aria-label="kg na jednotku"></td>
         <td data-l="Kód odpadu"><select class="w-c" data-f="code" aria-label="Kód odpadu">${codeOptions(p.code)}</select></td>
@@ -412,6 +430,8 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
   $('lines').addEventListener('input', (e) => {
     const f = e.target.dataset.f; if (!f) return;
     const tr = e.target.closest('tr'); const l = st.lines[+tr.dataset.i]; const p = l.parts[+tr.dataset.j];
+    if (f === 'soil') { const n = makeLine(BY_ID[l.item], +l.key.split(':')[1] || 0, +e.target.value);
+      l.soil = n.soil; l.parts = [l.parts[0]].concat(n.parts.slice(1)); changed(true); return; }
     if (f === 'qty') l.qty = num(e.target.value); else if (f === 'kg') p.kg = num(e.target.value); else p.code = e.target.value;
     document.querySelectorAll(`#lines tr[data-i="${tr.dataset.i}"]`).forEach((r) => { r.querySelector('[data-w]').textContent = fmt(l.qty * num(l.parts[+r.dataset.j].kg)) + ' kg'; });
     changed(false);
@@ -466,7 +486,7 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
     st.region = e.target.value; applyRegion(); renderCatalog(); $('search').dispatchEvent(new Event('input'));
     // řádky výkazu s regionálními hodnotami přepočítat podle nového regionu (množství zůstává)
     st.lines.forEach((l) => { const it = l.item && BY_ID[l.item]; if (!it || !it.varsM) return;
-      const n = makeLine(it, +l.key.split(':')[1] || 0); l.name = n.name; l.parts = n.parts; });
+      const n = makeLine(it, +l.key.split(':')[1] || 0, l.soil); l.name = n.name; l.parts = n.parts; });
     changed(true);
   });
   document.querySelector('.fields').addEventListener('input', (e) => {
@@ -482,7 +502,7 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
         <td>${j ? '↳ ' + esc(p.p) : esc(l.name) + (p.p ? ' – ' + esc(p.p) : '')}${!j && l.src === D.ORIENT ? ' <sup>1)</sup>' : ''}</td>
         <td class="r">${j ? '' : fmtQ(l.qty)}</td><td class="c">${j ? '' : esc(l.unit)}</td>
         <td class="r">${fmtKg(num(p.kg))}</td><td class="r">${fmt(l.qty * num(p.kg))}</td><td class="c">${codeLabel(p.code)}</td></tr>`).join('')).join('');
-    const srcs = [...new Set(lines.map((l) => l.src).filter((x) => x && x !== D.ORIENT && x !== 'vlastní').map((x) => x.replace(/, příl\..*$/, '').replace('ČEZd KL', 'katalogový list ČEZd')))];
+    const srcs = [...new Set(lines.flatMap((l) => l.parts.some((p) => p.z) ? [l.src, Z.src] : [l.src]).filter((x) => x && x !== D.ORIENT && x !== 'vlastní').map((x) => x.replace(/, příl\..*$/, '').replace('ČEZd KL', 'katalogový list ČEZd')))];
     return `
       <div class="ph"><div class="t1">VÝKAZ DEMONTOVANÉHO MATERIÁLU</div><div class="t2">a určení odpadů vzniklých při demontáži</div></div>
       <div class="sec">I. Stavba</div>
