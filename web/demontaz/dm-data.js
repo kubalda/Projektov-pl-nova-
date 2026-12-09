@@ -288,7 +288,6 @@
     { id: 'ezp', g: 'podpery', name: 'Betonová patka pro dřevěný sloup', unit: 'ks', code: '17 01 01', src: 'ČEZd KL A201.501F',
       // EZP 20 K (válcová Ø 0,2 × 2,9 m, uvedena v KL A201.3F) – hmotnost KL neuvádí: objem × 2 483 kg/m³ (hustota odvozená z EZP 20 H: 288 kg / 0,116 m³)
       vars: [['EZP 20 H (hranolová)', 288], ['EZP 40 H (hranolová)', 481], ['EZP 60 H (hranolová)', 737], ['EZP 20 K (válcová)', 226]] },
-    { id: 'sdrp', g: 'podpery', name: 'Dřevěná patka / přípona impregnovaná', unit: 'ks', code: '17 02 04', src: ORIENT, kg: 45 },
     { id: 'sfe', g: 'podpery', name: 'Ocelový stožár příhradový', note: 'zadejte hmotnost stožáru v kg', unit: 'kg', code: FE, src: ORIENT, kg: 1 },
     { id: 'zakl', g: 'podpery', name: 'Betonový základ sloupu / stožáru', unit: 'm³', code: '17 01 01', src: ORIENT, kg: 2300 },
     { id: 'kvn', g: 'podpery', name: 'Konzola vn ocelová', unit: 'ks', code: FE, src: ORIENT, vars: [['nosná', 40], ['rohová / kotevní', 70]] },
@@ -356,7 +355,6 @@
       imgBy: { J: 'img/drev-J.png', D: 'img/drev-D.png', 'Š': 'img/drev-S.png', A: 'img/drev-A.png', Jp: 'img/drev-Jp.png', Dp: 'img/drev-Dp.png', 'Šp': 'img/drev-Sp.png', Ap: 'img/drev-Ap.png' } },
     klest: { t: 'Impregnovaný dřevěný hranol spojující sloupy složených sloupů (D, Š, A a varianty na patkách). Hmotnost dopočtena z rozměrů při 600 kg/m³. Odpad 17 02 04*.', img: 'img/drev-A.png' },
     ezp: { t: 'Železobetonová patka (tyčový prefabrikát), ke které je přišroubován dřevěný sloup nad zemí. Používá se v záplavových a bažinatých místech. H = hranolová, K = válcová. Odpad 17 01 01 Beton (výztuž a páska 17 04 05 se nevyčleňují).', img: 'img/patka-ezp.png' },
-    sdrp: { t: 'Starší dřevěná patka nebo přípona (opěra) impregnovaná – vyskytuje se na starých vedeních. Hmotnost orientační. Odpad 17 02 04*.' },
     sfe: { t: 'Ocelový příhradový stožár vn. Zadává se celková hmotnost v kg (z dokumentace stožáru). Odpad 17 04 05.' },
     zakl: { t: 'Betonový základ sloupu nebo stožáru vybouraný při demontáži. Zadává se objem v m³.' },
     kvn: { t: 'Ocelová konzola venkovního vedení vn (nosná, rohová, kotevní).' },

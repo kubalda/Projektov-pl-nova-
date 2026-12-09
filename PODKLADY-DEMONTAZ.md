@@ -28,7 +28,7 @@ Poslední aktualizace: 9. 12. 2026
 | **Dřevěné sloupy impregnované** J 8–14, Jp 7–12 (Ø 16–18 i 19–21) a kleštiny 65 až 340 cm (hmotnost z rozměrů KL × 600 kg/m³) | ✅ 100 % | 2 | 2 | KL ČEZd A201.3F (2025) |
 | **Dřevěné sloupy – celé sestavy** J, D, Š, A, Jp, Dp, Šp, Ap (63 variant: sloupy + kleštiny + patky) | ✅ 100 % | 1 | 1 | KL ČEZd A201.3F |
 | **Betonové patky** EZP 20 H, 40 H, 60 H a válcová EZP 20 K (dopočet z EZP 20 H) | ✅ 100 % | 1 | 1 | KL ČEZd A201.501F, A201.3F |
-| Dřevěná patka / přípona, ocelový stožár, betonový základ | 🟡 | 3 | 0 | – |
+| Ocelový stožár, betonový základ | 🟡 | 2 | 0 | – |
 | Uzemnění (pásek, tyče) | 🟡 | 2 | 0 | – |
 | **Kabelová vedení nn** (AYKY, CYKY) | 🟡 | 2 | 0 | – |
 | **Kabelová vedení vn** (AXEKVCEY, papírové NKBA/ANKTOYPV) | 🟡 | 2 | 0 | – |
@@ -36,7 +36,7 @@ Poslední aktualizace: 9. 12. 2026
 | Trafostanice (transformátory, rozvaděče, skelety, stožárové TS, akumulátory) | 🟡 | 7 | 0 | – |
 | Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | – |
 | Zemní a stavební práce, obaly, kácení | 🟡 | 13 | 0 | – |
-| **Celkem** | | **103** | **59** | |
+| **Celkem** | | **102** | **59** | |
 
 ## Kódy odpadů a nakládání s nimi
 
