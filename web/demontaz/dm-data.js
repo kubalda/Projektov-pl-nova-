@@ -185,6 +185,12 @@
     // Katalogový list ČEZd A206.002.F (15. 10. 2023) – jmenovitá hmotnost [kg/km] / 1000
     { id: 'fep', g: 'vodice', name: 'Pramenec ocelový Fe (FeZn lano)', note: 'vodič, zemnicí lano, kotvení', unit: 'm', code: FE, src: 'ČEZd KL A206.002.F',
       vars: [['35 Fe 540', 0.28068], ['50 Fe 540', 0.40242], ['70 Fe 980', 0.61713]] },
+    // Katalogový list ČEZd A106.001H (15. 9. 2023) – hmotnost (inf.) [kg/km] / 1000; kód odpadu dle KL 17 04 11
+    { id: 'nfa', g: 'vodice', name: 'Izolovaný vodič NFA2X (AXS)', note: 'samonosný svazek bez nosného lana', unit: 'm', code: '17 04 11', src: 'ČEZd KL A106.001H',
+      vars: [['4×16', 0.29], ['4×25', 0.43], ['4×35', 0.555], ['4×50', 0.75], ['4×70', 1.01], ['4×95', 1.34], ['4×120', 1.6]] },
+    // Katalogový list ČEZd A107.001F (1. 2. 2023) – hmotnost (inf.) [kg/km] / 1000; kód odpadu dle KL 17 04 11
+    { id: 'aykyz', g: 'vodice', name: 'Závěsný kabel 1-AYKYz-J', note: 's ocelovým nosným lanem, přípojky', unit: 'm', code: '17 04 11', src: 'ČEZd KL A107.001F',
+      vars: [['4×16', 0.755], ['4×25', 0.915], ['4×35', 1.221]] },
     { id: 'aes', g: 'vodice', name: 'Závěsný kabel AES (izolované vodiče nn)', unit: 'm', code: '17 04 11', src: ORIENT, vars: [['2×16', 0.14], ['4×16', 0.27], ['4×25', 0.39], ['4×35', 0.5], ['4×50', 0.68], ['4×70', 0.93], ['4×95', 1.23], ['4×120', 1.53], ['3×70+54,6', 0.9], ['3×120+95', 1.47]] },
     { id: 'pas22', g: 'vodice', name: 'Vodič vn s izolací (PAS / SAX)', unit: 'm', code: '17 04 11', src: ORIENT, vars: [['35 mm²', 0.2], ['50 mm²', 0.26], ['70 mm²', 0.34], ['95 mm²', 0.43], ['120 mm²', 0.52]] },
 

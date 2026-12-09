@@ -15,7 +15,9 @@ Poslední aktualizace: 9. 12. 2026
 | Lana AlFe (AL1/ST1A) 25/4, 42/7, 70/11-1, 100/25, 110/22, 150/25 – vn i nn | ✅ 100 % | 1 | 1 | KL ČEZd A206.001.N |
 | Pramence ocelové Fe 35, 50, 70 – vn i nn | ✅ 100 % | 1 | 1 | KL ČEZd A206.002.F |
 | Lana AlFe nn starších typů (ZSNP, AlFe 3/4/6 – 17 typů 16 až 70 mm²) | ✅ 100 % | 1 | 1 | ČEZd tabulka „vodiče pro vedení nn“ |
-| Závěsný kabel AES (izolované vodiče nn) | 🟡 | 1 | 0 | – |
+| Izolované vodiče NFA2X (AXS) 4×16 až 4×120 | ✅ 100 % | 1 | 1 | KL ČEZd A106.001H |
+| Závěsný kabel 1-AYKYz-J 4×16, 4×25, 4×35 | ✅ 100 % | 1 | 1 | KL ČEZd A107.001F |
+| Závěsný kabel AES (starší izolované vodiče nn) | 🟡 | 1 | 0 | – |
 | Izolátory nn | 🟡 | 1 | 0 | – |
 | Konzoly venkovního vedení **vn** | 🟡 | 1 | 0 | – |
 | Vodiče venkovního vedení vn s izolací (PAS/SAX) | 🟡 | 1 | 0 | – |
@@ -29,7 +31,7 @@ Poslední aktualizace: 9. 12. 2026
 | Trafostanice (transformátory, rozvaděče, skelety, stožárové TS, akumulátory) | 🟡 | 7 | 0 | – |
 | Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | – |
 | Zemní a stavební práce, obaly, kácení | 🟡 | 13 | 0 | – |
-| **Celkem** | | **99** | **51** | |
+| **Celkem** | | **101** | **53** | |
 
 ## Kódy odpadů a nakládání s nimi
 
@@ -51,12 +53,14 @@ Poslední aktualizace: 9. 12. 2026
 | 12/2026 | KL ČEZd A206.001.N – vodiče AL1/ST1A vn, nn (15. 12. 2023) | hmotnosti 6 lan AlFe, kód 17 04 07 |
 | 12/2026 | KL ČEZd A206.002.F – pramence Fe 35, 50, 70 (15. 10. 2023) | hmotnosti 3 pramenců Fe |
 | 12/2026 | ČEZd – tabulka „vodiče pro vedení nn“ (03_vodice3_nn) | hmotnosti 17 starších typů lan AlFe nn |
+| 12/2026 | KL ČEZd A106.001H – izolovaný slaněný vodič nn NFA2X (15. 9. 2023) | hmotnosti 7 průřezů, kód 17 04 11 |
+| 12/2026 | KL ČEZd A107.001F – kabel 1-AYKYz-J (1. 2. 2023) | hmotnosti 3 průřezů, kód 17 04 11 |
 | 12/2026 | VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů | způsob nakládání, požadavky investora, limit 4 t keram. izolátorů, PCB u transformátorů |
 
 ## Co by pomohlo nejvíc (podle toho, co se demontuje nejčastěji)
 
 1. Sloupy – betonové a dřevěné (hmotnosti podle délky a typu).
-2. Závěsné kabely AES a vodiče vn s izolací (PAS/SAX).
+2. Vodiče vn s izolací (PAS/SAX); případně starší AES.
 3. Kabely nn a vn (kg/m podle typu a průřezu).
 4. Izolátory nn a vn.
 5. Trafostanice – transformátory (hmotnost celková a oleje podle výkonu), rozvaděče.
