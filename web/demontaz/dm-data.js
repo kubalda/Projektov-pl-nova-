@@ -326,7 +326,7 @@
     // Betonový základ příhradového stožáru – EGÚ Brno 02/2023: objem betonu podle typu a zeminy × 2 400 kg/m³
     { id: 'zps', g: 'podpery', name: 'Betonový základ příhradového stožáru', note: 'pro typ stožáru · zemina se volí ve výkazu · přidá se i automaticky se stožárem', unit: 'ks', code: '17 01 01', src: 'EGÚ Brno – Základy PS 02/2023', soil: 'ZAKLPS',
       vars: Object.keys(ZAKLPS.V).map((t) => [t, Math.round(ZAKLPS.V[t][ZAKLPS.def] * ZAKLPS.rho)]) },
-    { id: 'zakl', g: 'podpery', name: 'Betonový základ – jiný', note: 'zadejte objem v m³ (základy betonových sloupů a příhradových stožárů jsou samostatné položky)', unit: 'm³', code: '17 01 01', src: ORIENT, kg: 2400 },
+    { id: 'zakl', g: 'podpery', name: 'Betonový základ – jiný', note: 'zadejte objem v m³ (základy betonových sloupů a příhradových stožárů jsou samostatné položky)', unit: 'm³', code: '17 01 01', src: 'ČSN EN 1991-1-1, tab. A.1', kg: 2400 },
     { id: 'kvn', g: 'podpery', name: 'Konzola vn ocelová', unit: 'ks', code: FE, src: ORIENT, vars: [['nosná', 40], ['rohová / kotevní', 70]] },
     { id: 'ipv', g: 'izol', name: 'Izolátor vn podpěrný porcelánový', unit: 'ks', code: '17 01 03', src: ORIENT, kg: 4.5 },
     { id: 'izt', g: 'izol', name: 'Izolátor závěsný skleněný (talíř)', unit: 'ks', code: '17 02 02', src: ORIENT, kg: 3.5 },
@@ -395,7 +395,7 @@
       imgBy: { J: 'img/drev-J.png', D: 'img/drev-D.png', 'Š': 'img/drev-S.png', A: 'img/drev-A.png', Jp: 'img/drev-Jp.png', Dp: 'img/drev-Dp.png', 'Šp': 'img/drev-Sp.png', Ap: 'img/drev-Ap.png' } },
     klest: { t: 'Impregnovaný dřevěný hranol spojující sloupy složených sloupů (D, Š, A a varianty na patkách). Hmotnost dopočtena z rozměrů při 600 kg/m³. Odpad 17 02 04*.', img: 'img/drev-A.png' },
     ezp: { t: 'Železobetonová patka (tyčový prefabrikát), ke které je přišroubován dřevěný sloup nad zemí. Používá se v záplavových a bažinatých místech. H = hranolová, K = válcová. Odpad 17 01 01 Beton (výztuž a páska 17 04 05 se nevyčleňují).', img: 'img/patka-ezp.png' },
-    zakl: { t: 'Betonový základ vybouraný při demontáži, pro který není typová tabulka (jiný stožár, atypický základ). Zadává se objem v m³, hmotnost 2 400 kg/m³ (prostý beton). Základy betonových sloupů a příhradových stožárů jsou samostatné položky.' },
+    zakl: { t: 'Betonový základ vybouraný při demontáži, pro který není typová tabulka (jiný stožár, atypický základ). Zadává se objem v m³, hmotnost 2 400 kg/m³ = objemová tíha prostého betonu 24 kN/m³ podle ČSN EN 1991-1-1, tab. A.1. Základy betonových sloupů a příhradových stožárů jsou samostatné položky.' },
     kvn: { t: 'Ocelová konzola venkovního vedení vn (nosná, rohová, kotevní).' },
     ipv: { t: 'Porcelánový podpěrný izolátor vn. Keramické izolátory nad 4 t vyžadují kontakt s technikem ekologie ČEZd.' },
     izt: { t: 'Skleněný talířový izolátor závěsného řetězce (počítá se každý talíř).' },

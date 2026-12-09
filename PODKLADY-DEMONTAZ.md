@@ -31,7 +31,7 @@ Poslední aktualizace: 9. 12. 2026
 | **Betonové patky** EZP 20 H, 40 H, 60 H a válcová EZP 20 K (dopočet z EZP 20 H) | ✅ 100 % | 1 | 1 | KL ČEZd A201.501F, A201.3F |
 | **Příhradové stožáry vn** 12/20 až 34,5/60 (43 typů, nedělený / dělený nad základem) | ✅ 100 % | 1 | 1 | KL ČEZd A0201.101A (SEG – Východ), A0201.102A (EGE – Morava) |
 | **Betonový základ příhradového stožáru** – samostatná položka, 46 typů × 9 zemin; přidá se i automaticky se stožárem | ✅ 100 % | 1 | 1 | EGÚ Brno Základy příhradových stožárů 02/2023 |
-| Betonový základ – jiný (atypický, v m³) | 🟡 | 1 | 0 | – |
+| Betonový základ – jiný (atypický, v m³) | ✅ 100 % | 1 | 1 | ČSN EN 1991-1-1, tab. A.1 (prostý beton 24 kN/m³ → 2 400 kg/m³) |
 | Uzemnění (pásek, tyče) | 🟡 | 2 | 0 | – |
 | **Kabelová vedení nn** (AYKY, CYKY) | 🟡 | 2 | 0 | – |
 | **Kabelová vedení vn** (AXEKVCEY, papírové NKBA/ANKTOYPV) | 🟡 | 2 | 0 | – |
@@ -39,7 +39,7 @@ Poslední aktualizace: 9. 12. 2026
 | Trafostanice (transformátory, rozvaděče, skelety, stožárové TS, akumulátory) | 🟡 | 7 | 0 | – |
 | Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | – |
 | Zemní a stavební práce, obaly, kácení | 🟡 | 13 | 0 | – |
-| **Celkem** | | **104** | **62** | |
+| **Celkem** | | **104** | **63** | |
 
 ## Kódy odpadů a nakládání s nimi
 
