@@ -24,7 +24,8 @@ Poslední aktualizace: 9. 12. 2026
 | Konzoly venkovního vedení **vn** | 🟡 | 1 | 0 | – |
 | Izolátory vn (podpěrné, závěsné, kompozitní) | 🟡 | 3 | 0 | – |
 | Přístroje vn (svodiče, úsekové odpínače, pojistky) | 🟡 | 3 | 0 | – |
-| **Betonové sloupy** 9/3 až 13,5/10 (21 typů) **včetně základu** (automaticky, 9 druhů zeminy) | ✅ 100 % | 1 | 1 | KL ČEZd A0201.201A; EGÚ Brno Základy betonových sloupů 5/2022 |
+| **Betonové sloupy** 9/3 až 13,5/10 (21 typů) | ✅ 100 % | 1 | 1 | KL ČEZd A0201.201A |
+| **Betonový základ sloupu** – samostatná položka, 24 typů × 9 zemin; přidá se i automaticky se sloupem | ✅ 100 % | 1 | 1 | EGÚ Brno Základy betonových sloupů 5/2022 |
 | **Dřevěné sloupy impregnované** J 8–14, Jp 7–12 (Ø 16–18 i 19–21) a kleštiny 65 až 340 cm (hmotnost z rozměrů KL × 600 kg/m³) | ✅ 100 % | 2 | 2 | KL ČEZd A201.3F (2025) |
 | **Dřevěné sloupy – celé sestavy** J, D, Š, A, Jp, Dp, Šp, Ap (63 variant: sloupy + kleštiny + patky) | ✅ 100 % | 1 | 1 | KL ČEZd A201.3F |
 | **Betonové patky** EZP 20 H, 40 H, 60 H a válcová EZP 20 K (dopočet z EZP 20 H) | ✅ 100 % | 1 | 1 | KL ČEZd A201.501F, A201.3F |
@@ -36,7 +37,7 @@ Poslední aktualizace: 9. 12. 2026
 | Trafostanice (transformátory, rozvaděče, skelety, stožárové TS, akumulátory) | 🟡 | 7 | 0 | – |
 | Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | – |
 | Zemní a stavební práce, obaly, kácení | 🟡 | 13 | 0 | – |
-| **Celkem** | | **102** | **59** | |
+| **Celkem** | | **103** | **60** | |
 
 ## Kódy odpadů a nakládání s nimi
 
@@ -63,7 +64,7 @@ Poslední aktualizace: 9. 12. 2026
 | 12/2026 | KL ČEZd A0201.201A – betonové sloupy vn, nn (1. 9. 2023) | hmotnosti 21 typů – Východ: Sloupárna Majdalena, Morava: ELV Produkt; kód 17 01 01 |
 | 12/2026 | KL ČEZd A201.3F – dřevěné sloupy vn, nn (10. 2. 2025, nahrazuje A201.003F) | rozměry sloupů J, Jp a 5 velikostí kleštin (hmotnost KL neuvádí – dopočet při 600 kg/m³) |
 | 12/2026 | KL ČEZd A201.003F – dřevěné sloupy vn, nn (starší revize) | rozměry sloupů J, Jp a kleštin (hmotnost KL neuvádí – dopočet při 600 kg/m³) |
-| 12/2026 | EGÚ Brno – Základy betonových sloupů (3/2013, aktualizace 5/2022) | objem betonu základu pro 24 typů sloupů × 9 zemin (Východ = Majdalena, Morava = ELV); k betonovému sloupu se základ přidá automaticky, 2 400 kg/m³, kód 17 01 01. Překlep v dokumentu: 9/12 Majdalena, jíly měkké 2,04 → 5,04 m³ |
+| 12/2026 | EGÚ Brno – Základy betonových sloupů (3/2013, aktualizace 5/2022) | objem betonu základu pro 24 typů sloupů × 9 zemin (Východ = Majdalena, Morava = ELV); samostatná položka Betonový základ sloupu, přidá se i automaticky se sloupem, 2 400 kg/m³, kód 17 01 01. Překlep v dokumentu: 9/12 Majdalena, jíly měkké 2,04 → 5,04 m³ |
 | 12/2026 | KL ČEZd A201.501F – betonové patky pro dřevěné sloupy (16. 6. 2023) | hmotnosti EZP 20/40/60 H, kód 17 01 01 |
 | 12/2026 | VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů | způsob nakládání, požadavky investora, limit 4 t keram. izolátorů, PCB u transformátorů |
 
