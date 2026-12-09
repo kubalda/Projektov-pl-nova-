@@ -200,7 +200,9 @@
         ['2×16', 0.145], ['3×70+54,6', 0.96], ['3×120+95', 1.535]] },
 
     // ── Podpěrné body, izolátory, přístroje (orientačně) ──
-    { id: 'sbet', g: 'podpery', name: 'Betonový sloup', unit: 'ks', code: '17 01 01', src: ORIENT, vars: [['9 m', 800], ['10,5 m', 1100], ['12 m', 1500], ['13,5 m', 1900], ['15 m', 2400]] },
+    // Katalogový list ČEZd A0201.201A (1. 9. 2023) – hmotnost m [kg]; uvedena vyšší z hodnot výrobců (Sloupárna Majdalena / ELV Produkt)
+    { id: 'sbetk', g: 'podpery', name: 'Betonový sloup', note: 'typ délka [m] / vrcholová síla [kN]', unit: 'ks', code: '17 01 01', src: 'ČEZd KL A0201.201A',
+      vars: [['9/3', 884], ['9/6', 1194], ['9/10', 1242], ['9/12', 1290], ['9/15', 1300], ['9/20', 1330], ['10,5/3', 1140], ['10,5/6', 1455], ['10,5/10', 1544], ['10,5/12', 1550], ['10,5/15', 1590], ['10,5/20', 1733], ['10,5/25', 2230], ['12/3', 1360], ['12/6', 1790], ['12/10', 1872], ['12/12', 1872], ['12/15', 1920], ['12/20', 2000], ['13,5/6', 2150], ['13,5/10', 2180]] },
     { id: 'sdr', g: 'podpery', name: 'Dřevěný sloup impregnovaný', unit: 'ks', code: '17 02 04', src: ORIENT, vars: [['8 m', 150], ['9 m', 180], ['10 m', 220], ['12 m', 290]] },
     { id: 'sdrp', g: 'podpery', name: 'Dřevěná patka / přípona impregnovaná', unit: 'ks', code: '17 02 04', src: ORIENT, kg: 45 },
     { id: 'sfe', g: 'podpery', name: 'Ocelový stožár příhradový', note: 'zadejte hmotnost stožáru v kg', unit: 'kg', code: FE, src: ORIENT, kg: 1 },
