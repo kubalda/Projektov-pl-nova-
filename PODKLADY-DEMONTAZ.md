@@ -20,7 +20,6 @@ Poslední aktualizace: 9. 12. 2026
 | Závěsný kabel AES (starší izolované vodiče nn) | 🟡 | 1 | 0 | – |
 | Izolátory nn | 🟡 | 1 | 0 | – |
 | Konzoly venkovního vedení **vn** | 🟡 | 1 | 0 | – |
-| Vodiče venkovního vedení vn s izolací (PAS/SAX) | 🟡 | 1 | 0 | – |
 | Izolátory vn (podpěrné, závěsné, kompozitní) | 🟡 | 3 | 0 | – |
 | Přístroje vn (svodiče, úsekové odpínače, pojistky) | 🟡 | 3 | 0 | – |
 | **Sloupy** (betonové, dřevěné, ocelové, patky, základy) | 🟡 | 5 | 0 | – |
@@ -31,7 +30,7 @@ Poslední aktualizace: 9. 12. 2026
 | Trafostanice (transformátory, rozvaděče, skelety, stožárové TS, akumulátory) | 🟡 | 7 | 0 | – |
 | Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | – |
 | Zemní a stavební práce, obaly, kácení | 🟡 | 13 | 0 | – |
-| **Celkem** | | **101** | **53** | |
+| **Celkem** | | **100** | **53** | |
 
 ## Kódy odpadů a nakládání s nimi
 
@@ -60,7 +59,7 @@ Poslední aktualizace: 9. 12. 2026
 ## Co by pomohlo nejvíc (podle toho, co se demontuje nejčastěji)
 
 1. Sloupy – betonové a dřevěné (hmotnosti podle délky a typu).
-2. Vodiče vn s izolací (PAS/SAX); případně starší AES.
+2. Případně starší závěsné kabely AES.
 3. Kabely nn a vn (kg/m podle typu a průřezu).
 4. Izolátory nn a vn.
 5. Trafostanice – transformátory (hmotnost celková a oleje podle výkonu), rozvaděče.

@@ -192,7 +192,6 @@
     { id: 'aykyz', g: 'vodice', name: 'Závěsný kabel 1-AYKYz-J', note: 's ocelovým nosným lanem, přípojky', unit: 'm', code: '17 04 11', src: 'ČEZd KL A107.001F',
       vars: [['4×16', 0.755], ['4×25', 0.915], ['4×35', 1.221]] },
     { id: 'aes', g: 'vodice', name: 'Závěsný kabel AES (izolované vodiče nn)', unit: 'm', code: '17 04 11', src: ORIENT, vars: [['2×16', 0.14], ['4×16', 0.27], ['4×25', 0.39], ['4×35', 0.5], ['4×50', 0.68], ['4×70', 0.93], ['4×95', 1.23], ['4×120', 1.53], ['3×70+54,6', 0.9], ['3×120+95', 1.47]] },
-    { id: 'pas22', g: 'vodice', name: 'Vodič vn s izolací (PAS / SAX)', unit: 'm', code: '17 04 11', src: ORIENT, vars: [['35 mm²', 0.2], ['50 mm²', 0.26], ['70 mm²', 0.34], ['95 mm²', 0.43], ['120 mm²', 0.52]] },
 
     // ── Podpěrné body, izolátory, přístroje (orientačně) ──
     { id: 'sbet', g: 'podpery', name: 'Betonový sloup', unit: 'ks', code: '17 01 01', src: ORIENT, vars: [['9 m', 800], ['10,5 m', 1100], ['12 m', 1500], ['13,5 m', 1900], ['15 m', 2400]] },
