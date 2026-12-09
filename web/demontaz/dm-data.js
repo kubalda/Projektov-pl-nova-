@@ -206,15 +206,18 @@
     // Katalogový list ČEZd A201.3F (10. 2. 2025; rozměry shodné s předchozí A201.003F) – dřevěné sloupy vn, nn (smrk, jedle, borovice; impregnace). KL hmotnost neuvádí:
     // hmotnost = objem komolého kužele z rozměrů KL (Ø čepu střed rozsahu, Ø paty průměr min/max) × 600 kg/m³ (předpoklad pro impregnované dřevo)
     { id: 'sdrk', g: 'podpery', name: 'Dřevěný sloup impregnovaný', note: 'složené sloupy (D, Š, A, Dp, Šp, Ap) = 2 ks + kleštiny', unit: 'ks', code: '17 02 04', src: 'ČEZd KL A201.3F',
-      vars: [['J 8 – do země, 8 m', 149], ['J 9 – do země, 9 m', 174], ['J 10 – do země, 10 m', 262], ['J 11 – do země, 11 m', 297], ['J 12 – do země, 12 m', 334],
-        ['J 13 – do země, 13 m', 373], ['J 14 – do země, 14 m', 414], ['Jp 7 – na patku, 7 m', 125], ['Jp 8 – na patku, 8 m', 149], ['Jp 9 – na patku, 9 m', 174],
-        ['Jp 10 – na patku, 10 m', 200], ['Jp 11 – na patku, 11 m', 228], ['Jp 12 – na patku, 12 m', 257]] },
+      vars: [['J 8 – do země, 8 m, Ø 16–18', 149], ['J 9 – do země, 9 m, Ø 16–18', 174], ['J 10 – do země, 10 m, Ø 19–21', 262], ['J 11 – do země, 11 m, Ø 19–21', 297],
+        ['J 12 – do země, 12 m, Ø 19–21', 334], ['J 13 – do země, 13 m, Ø 19–21', 373], ['J 14 – do země, 14 m, Ø 19–21', 414],
+        ['Jp 7 – na patku, 7 m, Ø 16–18', 125], ['Jp 8 – na patku, 8 m, Ø 16–18', 149], ['Jp 9 – na patku, 9 m, Ø 16–18', 174],
+        ['Jp 10 – na patku, 10 m, Ø 16–18', 200], ['Jp 11 – na patku, 11 m, Ø 16–18', 228], ['Jp 12 – na patku, 12 m, Ø 16–18', 257],
+        ['Jp 10 – na patku, 10 m, Ø 19–21', 262], ['Jp 11 – na patku, 11 m, Ø 19–21', 297], ['Jp 12 – na patku, 12 m, Ø 19–21', 334]] },
     // kleštiny složených sloupů (D, Š, A, Dp, Šp, Ap – počet a rozměry dle sestav v KL), hmotnost = objem × 600 kg/m³
     { id: 'klest', g: 'podpery', name: 'Kleština dřevěná impregnovaná', note: 'složené sloupy – počet dle sestavy (obvykle 2 ks od rozměru)', unit: 'ks', code: '17 02 04', src: 'ČEZd KL A201.3F',
       vars: [['65×26×8 cm', 8.1], ['100×26×8 cm', 12.5], ['150×26×8 cm', 18.7], ['240×26×15 cm', 56.2], ['340×26×15 cm', 79.6]] },
     // Katalogový list ČEZd A201.501F (16. 6. 2023) – hmotnost [kg]; kód odpadu dle KL beton 17 01 01
     { id: 'ezp', g: 'podpery', name: 'Betonová patka pro dřevěný sloup', unit: 'ks', code: '17 01 01', src: 'ČEZd KL A201.501F',
-      vars: [['EZP 20 H', 288], ['EZP 40 H', 481], ['EZP 60 H', 737]] },
+      // EZP 20 K (válcová Ø 0,2 × 2,9 m, uvedena v KL A201.3F) – hmotnost KL neuvádí: objem × 2 483 kg/m³ (hustota odvozená z EZP 20 H: 288 kg / 0,116 m³)
+      vars: [['EZP 20 H (hranolová)', 288], ['EZP 40 H (hranolová)', 481], ['EZP 60 H (hranolová)', 737], ['EZP 20 K (válcová)', 226]] },
     { id: 'sdrp', g: 'podpery', name: 'Dřevěná patka / přípona impregnovaná', unit: 'ks', code: '17 02 04', src: ORIENT, kg: 45 },
     { id: 'sfe', g: 'podpery', name: 'Ocelový stožár příhradový', note: 'zadejte hmotnost stožáru v kg', unit: 'kg', code: FE, src: ORIENT, kg: 1 },
     { id: 'zakl', g: 'podpery', name: 'Betonový základ sloupu / stožáru', unit: 'm³', code: '17 01 01', src: ORIENT, kg: 2300 },

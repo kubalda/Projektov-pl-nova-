@@ -23,8 +23,8 @@ Poslední aktualizace: 9. 12. 2026
 | Izolátory vn (podpěrné, závěsné, kompozitní) | 🟡 | 3 | 0 | – |
 | Přístroje vn (svodiče, úsekové odpínače, pojistky) | 🟡 | 3 | 0 | – |
 | **Betonové sloupy** 9/3 až 13,5/10 (21 typů) | ✅ 100 % | 1 | 1 | KL ČEZd A0201.201A |
-| **Dřevěné sloupy** J 8–14, Jp 7–12 a kleštiny 65 až 340 cm (hmotnost z rozměrů KL × 600 kg/m³) | ✅ 100 % | 2 | 2 | KL ČEZd A201.3F (2025) |
-| **Betonové patky** EZP 20 H, 40 H, 60 H | ✅ 100 % | 1 | 1 | KL ČEZd A201.501F |
+| **Dřevěné sloupy impregnované** J 8–14, Jp 7–12 (Ø 16–18 i 19–21) a kleštiny 65 až 340 cm (hmotnost z rozměrů KL × 600 kg/m³) | ✅ 100 % | 2 | 2 | KL ČEZd A201.3F (2025) |
+| **Betonové patky** EZP 20 H, 40 H, 60 H a válcová EZP 20 K (dopočet z EZP 20 H) | ✅ 100 % | 1 | 1 | KL ČEZd A201.501F, A201.3F |
 | Dřevěná patka / přípona, ocelový stožár, betonový základ | 🟡 | 3 | 0 | – |
 | Uzemnění (pásek, tyče) | 🟡 | 2 | 0 | – |
 | **Kabelová vedení nn** (AYKY, CYKY) | 🟡 | 2 | 0 | – |
