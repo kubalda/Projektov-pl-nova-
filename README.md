@@ -23,13 +23,19 @@
 | `web/kalkulacka/` | Kalkulačka uzemnění DTS / ÚS (verze 2, viz níže) |
 | `web/vnejsi-vlivy/` | Protokol vnějších vlivů |
 | `web/portaly/` | Rozcestník portálů |
+| `web/demontaz/` | Výkaz demontovaného materiálu a určení odpadů (kódy dle vyhlášky č. 8/2021 Sb.) |
 | `web/spolecne/` | sdílené soubory všech programů: `pwa.js`, `native-shim.js`, `scene-night.js`, manifest, ikony, písma |
 | `scripts/build-www.js` | sestaví `www/` pro aplikace (vloží knihovny pro běh bez internetu) |
 | `electron/` | obal pro Windows |
 | `capacitor.config.json`, `android-extras/`, `scripts/android-setup.js` | obal pro Android |
 | `NAVOD-APP.md` | jak sestavit instalátor Windows a APK |
 
-## Kalkulačka uzemnění
+## Výkaz demontovaného materiálu
+- `web/demontaz/index.html` – formulář a protokol (PDF/tisk), `web/demontaz/dm-data.js` – katalog položek a kódy odpadů.
+- Hmotnosti konzol a výzbroje venkovního vedení nn jsou z PNE 34 8401 (přílohy 01–51; u příloh 30, 35 a 49 norma hmotnost
+  neuvádí, proto chybí). Ostatní skupiny mají zatím orientační hmotnosti (v programu označené „orientační“) – nahradí se podle podkladů.
+- V Portálech (i v Projekt Manageru) je dlaždice „Demontáž“.
+
 - `web/kalkulacka/` je převzatá z repozitáře `kubalda/Kalkula-ka-uzemn-n-` (složka `web/`, verze 2.0.12,
   commit 87f902d ze 7. 12. 2026). Jediná úprava: uvnitř aplikace SB projekt zůstává odkaz „← Projekt Manager“.
 - Projekt Manager i Portály na ni vedou přes `/kalkulacka/` (dřív na GitHub Pages původního repozitáře).

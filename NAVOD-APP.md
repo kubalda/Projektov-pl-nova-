@@ -17,6 +17,7 @@ iPad/iPhone: dál používej PWA (Safari → Sdílet → Přidat na plochu). Nat
 | `web/kalkulacka/` | Kalkulačka uzemnění DTS |
 | `web/vnejsi-vlivy/` | Protokol vnějších vlivů |
 | `web/portaly/` | Rozcestník portálů |
+| `web/demontaz/` | Výkaz demontovaného materiálu a odpadů |
 | `web/spolecne/` | Sdílené soubory všech programů (PWA, ikony, písma, noční scéna) |
 | `www/` | Vygenerováno příkazem `npm run www` – nic tu needituj |
 | `electron/main.js` | Okno pro Windows |

@@ -17,7 +17,7 @@ def fix_html(path):
     s = re.sub(r'<link[^>]+rel="manifest"[^>]*>\s*', '', s)
     s = s.replace('href="/"', f'href="{up}index.html"')
     s = s.replace('href="../"', 'href="../index.html"')
-    for sub in ['kalkulacka', 'vnejsi-vlivy', 'portaly']:
+    for sub in ['kalkulacka', 'vnejsi-vlivy', 'portaly', 'demontaz']:
         s = s.replace(f'href="/{sub}/"', f'href="{up}{sub}/index.html"')
     s = re.sub(r'(href|src)="/(?!/)', lambda m: f'{m.group(1)}="{up}', s)
     return s

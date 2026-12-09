@@ -14,7 +14,7 @@ const OUT = path.join(ROOT, 'www');
 // Každý program má ve web/ svou složku; ve www/ se skládají do jednoho webu se stejnými adresami jako dřív:
 //   web/planovac/  -> /            (hlavní stránka, Projekt Manager)
 //   web/spolecne/  -> /            (pwa.js, native-shim.js, scene-night.js, manifest, písma, ikony – sdílí všechny)
-//   web/kalkulacka/, web/vnejsi-vlivy/, web/portaly/ -> /kalkulacka/, /vnejsi-vlivy/, /portaly/
+//   web/kalkulacka/, web/vnejsi-vlivy/, web/portaly/, web/demontaz/ -> /kalkulacka/, /vnejsi-vlivy/, /portaly/, /demontaz/
 // Programy se navzájem odkazují těmito adresami (např. href="/vnejsi-vlivy/", src="/pwa.js"), proto se nesmí měnit.
 const PARTS = [
   ['spolecne', ''],
@@ -22,6 +22,7 @@ const PARTS = [
   ['kalkulacka', 'kalkulacka'],
   ['vnejsi-vlivy', 'vnejsi-vlivy'],
   ['portaly', 'portaly'],
+  ['demontaz', 'demontaz'],
 ];
 // Kalkulačka má vlastní testy a nástroje pro vývoj – do aplikace nepatří
 const KALK_DEV = ['test', 'scripts', 'package.json', 'ZMENY.md', 'update.json'];
