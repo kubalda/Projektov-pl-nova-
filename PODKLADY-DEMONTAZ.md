@@ -21,7 +21,7 @@ Poslední aktualizace: 9. 12. 2026
 | Závěsný kabel 1-AYKYz-J 4×16, 4×25, 4×35 | ✅ 100 % | 1 | 1 | KL ČEZd A107.001F |
 | Závěsný kabel AES 4×16 až 4×120, 2×16, 3×70+54,6, 3×120+95 (přepočet z NFA2X – srovnání v KL) | ✅ 100 % | 1 | 1 | KL ČEZd A106.001H |
 | Izolátory nn | 🟡 | 1 | 0 | – |
-| Konzoly venkovního vedení **vn** | 🟡 | 1 | 0 | – |
+| Konzoly a výzbroj venkovního vedení **vn** (vlastní skupina v katalogu) | 🟡 | 1 | 0 | – |
 | Izolátory vn (podpěrné, závěsné, kompozitní) | 🟡 | 3 | 0 | – |
 | Přístroje vn (svodiče, úsekové odpínače, pojistky) | 🟡 | 3 | 0 | – |
 | **Betonové sloupy** 9/3 až 13,5/10 (21 typů) | ✅ 100 % | 1 | 1 | KL ČEZd A0201.201A |

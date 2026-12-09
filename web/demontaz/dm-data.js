@@ -126,6 +126,7 @@
 
   const GROUPS = [
     ['konzoly', 'Konzoly a výzbroj venkovního vedení nn', 'PNE 34 8401'],
+    ['konzolyvn', 'Konzoly a výzbroj venkovního vedení vn', ''],
     ['vodice', 'Vodiče venkovního vedení', 'délka = součet délek všech vodičů'],
     ['podpery', 'Podpěrné body a základy', 'sloupy, stožáry, patky, základy, uzemnění'],
     ['izol', 'Izolátory a přístroje', ''],
@@ -327,7 +328,7 @@
     { id: 'zps', g: 'podpery', name: 'Betonový základ příhradového stožáru', note: 'pro typ stožáru · zemina se volí ve výkazu · přidá se i automaticky se stožárem', unit: 'ks', code: '17 01 01', src: 'EGÚ Brno – Základy PS 02/2023', soil: 'ZAKLPS',
       vars: Object.keys(ZAKLPS.V).map((t) => [t, Math.round(ZAKLPS.V[t][ZAKLPS.def] * ZAKLPS.rho)]) },
     { id: 'zakl', g: 'podpery', name: 'Betonový základ – jiný', note: 'zadejte objem v m³ (základy betonových sloupů a příhradových stožárů jsou samostatné položky)', unit: 'm³', code: '17 01 01', src: 'ČSN EN 1991-1-1, tab. A.1', kg: 2400 },
-    { id: 'kvn', g: 'podpery', name: 'Konzola vn ocelová', unit: 'ks', code: FE, src: ORIENT, vars: [['nosná', 40], ['rohová / kotevní', 70]] },
+    { id: 'kvn', g: 'konzolyvn', name: 'Konzola vn ocelová', unit: 'ks', code: FE, src: ORIENT, vars: [['nosná', 40], ['rohová / kotevní', 70]] },
     { id: 'ipv', g: 'izol', name: 'Izolátor vn podpěrný porcelánový', unit: 'ks', code: '17 01 03', src: ORIENT, kg: 4.5 },
     { id: 'izt', g: 'izol', name: 'Izolátor závěsný skleněný (talíř)', unit: 'ks', code: '17 02 02', src: ORIENT, kg: 3.5 },
     { id: 'izk', g: 'izol', name: 'Izolátor kompozitní (vn)', unit: 'ks', code: '17 02 03', src: ORIENT, kg: 2 },
