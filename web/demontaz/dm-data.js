@@ -3,6 +3,8 @@
  * Kódy a názvy odpadů: vyhláška č. 8/2021 Sb., o Katalogu odpadů (kategorie O = ostatní, N = nebezpečný).
  * Hmotnosti:
  *   - položky se zdrojem 'PNE 34 8401, příl. xx' jsou přepsané z normy (konzoly a výzbroj venkovního vedení nn),
+ *   - region (krok 1 – Východ / Morava): položka může mít `varsM` = varianty s hodnotami pro Moravu (jinak platí `vars` pro obě)
+ *     a `only: 'V'` nebo `only: 'M'`, pokud platí jen pro jeden region; položky pro celou ČR nemají nic z toho;
  *   - položky se zdrojem ORIENT jsou orientační výchozí hodnoty (v programu červená fajfka) – uživatel je může ve výkazu přepsat;
  *     ostatní mají hmotnost z dodaného podkladu (zelená fajfka, zdroj v `src`);
  *     nahradí se, až budou k dispozici podklady (normy, katalogy výrobců).
@@ -200,9 +202,10 @@
         ['2×16', 0.145], ['3×70+54,6', 0.96], ['3×120+95', 1.535]] },
 
     // ── Podpěrné body, izolátory, přístroje (orientačně) ──
-    // Katalogový list ČEZd A0201.201A (1. 9. 2023) – hmotnost m [kg]; uvedena vyšší z hodnot výrobců (Sloupárna Majdalena / ELV Produkt)
+    // Katalogový list ČEZd A0201.201A (1. 9. 2023) – hmotnost m [kg]: vars = Sloupárna Majdalena (Západ, Střed, Sever, Východ), varsM = ELV Produkt (Morava)
     { id: 'sbetk', g: 'podpery', name: 'Betonový sloup', note: 'typ délka [m] / vrcholová síla [kN]', unit: 'ks', code: '17 01 01', src: 'ČEZd KL A0201.201A',
-      vars: [['9/3', 884], ['9/6', 1194], ['9/10', 1242], ['9/12', 1290], ['9/15', 1300], ['9/20', 1330], ['10,5/3', 1140], ['10,5/6', 1455], ['10,5/10', 1544], ['10,5/12', 1550], ['10,5/15', 1590], ['10,5/20', 1733], ['10,5/25', 2230], ['12/3', 1360], ['12/6', 1790], ['12/10', 1872], ['12/12', 1872], ['12/15', 1920], ['12/20', 2000], ['13,5/6', 2150], ['13,5/10', 2180]] },
+      vars: [['9/3', 884], ['9/6', 1194], ['9/10', 1242], ['9/12', 1255], ['9/15', 1280], ['9/20', 1320], ['10,5/3', 1097], ['10,5/6', 1455], ['10,5/10', 1544], ['10,5/12', 1550], ['10,5/15', 1590], ['10,5/20', 1733], ['10,5/25', 2160], ['12/3', 1323], ['12/6', 1726], ['12/10', 1872], ['12/12', 1872], ['12/15', 1920], ['12/20', 1980], ['13,5/6', 2083], ['13,5/10', 2120]],
+      varsM: [['9/3', 870], ['9/6', 1170], ['9/10', 1190], ['9/12', 1290], ['9/15', 1300], ['9/20', 1330], ['10,5/3', 1140], ['10,5/6', 1420], ['10,5/10', 1450], ['10,5/12', 1490], ['10,5/15', 1550], ['10,5/20', 1670], ['10,5/25', 2230], ['12/3', 1360], ['12/6', 1790], ['12/10', 1820], ['12/12', 1830], ['12/15', 1880], ['12/20', 2000], ['13,5/6', 2150], ['13,5/10', 2180]] },
     // Katalogový list ČEZd A201.3F (10. 2. 2025; rozměry shodné s předchozí A201.003F) – dřevěné sloupy vn, nn (smrk, jedle, borovice; impregnace). KL hmotnost neuvádí:
     // hmotnost = objem komolého kužele z rozměrů KL (Ø čepu střed rozsahu, Ø paty průměr min/max) × 600 kg/m³ (předpoklad pro impregnované dřevo)
     { id: 'sdrk', g: 'podpery', name: 'Dřevěný sloup impregnovaný', note: 'složené sloupy (D, Š, A, Dp, Šp, Ap) = 2 ks + kleštiny', unit: 'ks', code: '17 02 04', src: 'ČEZd KL A201.3F',
@@ -337,5 +340,58 @@
     { id: 'obn', g: 'stavba', name: 'Obaly od nebezpečných látek', unit: 'kg', code: '15 01 10', src: ORIENT, kg: 1 },
   ];
 
-  root.DM = { CODES, GROUPS, ITEMS, ORIENT, METHODS, HANDLING, AUTO, ITEM_REQ, HANDLING_SRC: 'VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů' };
+
+  // Informace k položkám (tlačítko „i“ v katalogu): t = popis, img = obrázek (cesta), imgBy = obrázek podle prvního slova varianty.
+  // Konzoly z PNE 34 8401 mají obrázek automaticky (img/pne-NN.png = výkres přílohy NN).
+  const INFO = {
+    alfek: { t: 'Holé lano z hliníkových drátů s ocelovou pozinkovanou duší (AlFe, dle ČSN EN 50182 značeno AL1/ST1A). Současný standard ČEZd pro venkovní vedení vn, omezeně i nn. Délka = součet délek všech vodičů (fází). Odpad: ocelové a hliníkové dráty → 17 04 07 Směsné kovy, šrotování/recyklace.', img: 'img/alfe.png' },
+    alfen: { t: 'Starší typy lan AlFe používané na vedeních nn (ZSNP, AlFe 3, 4, 6). Hmotnosti z tabulky ČEZd „vodiče pro vedení nn“. Délka = součet délek všech vodičů.', img: 'img/alfe.png' },
+    fep: { t: 'Lano z ocelových pozinkovaných drátů (FeZn). Používá se jako vodič, zemnicí lano (svod, propojení bleskojistek) a pro kotvení podpěrných bodů (kotvy sloupů, střešníků). Odpad 17 04 05 Železo a ocel.', img: 'img/fe.png' },
+    nfa: { t: 'Samonosný svazek čtyř izolovaných hliníkových žil s izolací XLPE, bez nosného lana a bez společného pláště (označení NFA2X, dříve 1-AXS). Používá se na kmenová vedení nn a přípojky na sloupech a fasádách. Nahrazuje AES. Odpad 17 04 11 Kabely.', img: 'img/nfa.jpg' },
+    aykyz: { t: 'Závěsný kabel 3+PEN s hliníkovými plnými jádry, PVC izolací i pláštěm a pevně zalisovaným ocelovým nosným lanem Ø 5 mm. Používá se hlavně na domovní přípojky nn. Odpad 17 04 11 Kabely.', img: 'img/aykyz.jpg' },
+    aesn: { t: 'Starší samonosný svazek izolovaných hliníkových žil s izolací z lineárního PE (AES). Konstrukcí, rozměry i hmotností odpovídá NFA2X, který ho nahradil (srovnání v KL ČEZd A106.001H). Provedení 3×70+54,6 a 3×120+95 mají nulový vodič jiného průřezu, 2×16 jsou dvoužilové přípojky. Odpad 17 04 11 Kabely.', img: 'img/nfa.jpg' },
+    sbetk: { t: 'Sloup z předpjatého odstřeďovaného betonu (dutý komolý kužel) pro venkovní vedení vn a nn. Typ = délka [m] / jmenovitá vrcholová síla [kN], je uveden na štítku ve výšce 4 m od paty. Hmotnost dle KL podle regionu: Východ – výrobce Sloupárna Majdalena, Morava – výrobce ELV Produkt. Odpad 17 01 01 Beton (výztuž se nevyčleňuje).', img: 'img/sloup-bet.jpg' },
+    sdrk: { t: 'Jednotlivý impregnovaný dřevěný sloup (smrk, jedle, borovice; impregnace solí, pata kreosotem). J = do země, Jp = na betonovou patku. Hmotnost dopočtena z rozměrů KL při 600 kg/m³. Pro celý složený sloup použijte položku „celá sestava“. Odpad 17 02 04* (nebezpečný).', img: 'img/drev-J.png' },
+    sdrs: { t: 'Kompletní sestava dřevěného sloupu dle „obsahu doporučených sestav“ v KL: sloupy + kleštiny (dřevo 17 02 04*) + betonové patky (17 01 01). J jednoduchý, D dvojitý, Š rozkročený 1 m, A rozkročený 2,5 m – vše do země; Jp, Dp, Šp, Ap totéž na patkách. Drobné kování a plastové kryty se nezapočítávají.',
+      imgBy: { J: 'img/drev-J.png', D: 'img/drev-D.png', 'Š': 'img/drev-S.png', A: 'img/drev-A.png', Jp: 'img/drev-Jp.png', Dp: 'img/drev-Dp.png', 'Šp': 'img/drev-Sp.png', Ap: 'img/drev-Ap.png' } },
+    klest: { t: 'Impregnovaný dřevěný hranol spojující sloupy složených sloupů (D, Š, A a varianty na patkách). Hmotnost dopočtena z rozměrů při 600 kg/m³. Odpad 17 02 04*.', img: 'img/drev-A.png' },
+    ezp: { t: 'Železobetonová patka (tyčový prefabrikát), ke které je přišroubován dřevěný sloup nad zemí. Používá se v záplavových a bažinatých místech. H = hranolová, K = válcová. Odpad 17 01 01 Beton (výztuž a páska 17 04 05 se nevyčleňují).', img: 'img/patka-ezp.png' },
+    sdrp: { t: 'Starší dřevěná patka nebo přípona (opěra) impregnovaná – vyskytuje se na starých vedeních. Hmotnost orientační. Odpad 17 02 04*.' },
+    sfe: { t: 'Ocelový příhradový stožár vn. Zadává se celková hmotnost v kg (z dokumentace stožáru). Odpad 17 04 05.' },
+    zakl: { t: 'Betonový základ sloupu nebo stožáru vybouraný při demontáži. Zadává se objem v m³.' },
+    kvn: { t: 'Ocelová konzola venkovního vedení vn (nosná, rohová, kotevní).' },
+    ipv: { t: 'Porcelánový podpěrný izolátor vn. Keramické izolátory nad 4 t vyžadují kontakt s technikem ekologie ČEZd.' },
+    izt: { t: 'Skleněný talířový izolátor závěsného řetězce (počítá se každý talíř).' },
+    izk: { t: 'Kompozitní (silikonový) izolátor vn – podpěrný nebo závěsný.' },
+    inn: { t: 'Porcelánový izolátor nn – kladkový nebo podpěrný na roubíku.' },
+    svod: { t: 'Svodič přepětí vn (bleskojistka).' },
+    uso: { t: 'Úsekový odpínač vn na sloupu včetně pohonu.' },
+    pojv: { t: 'Pojistkový spodek vn s pojistkou (např. u stožárové TS).' },
+    zpas: { t: 'Zemnicí pásek FeZn 30×4 mm. Zadává se délka v m.' },
+    ztyc: { t: 'Zemnicí tyč FeZn délky 2 m.' },
+    ayky: { t: 'Silový kabel nn s hliníkovými jádry, PVC izolací a pláštěm (AYKY, 1-AYKY). Zadává se délka kabelu.' },
+    cyky: { t: 'Silový kabel nn s měděnými jádry (CYKY). Zadává se délka kabelu.' },
+    axek: { t: 'Jednožilový kabel vn 22 kV s Al jádrem a XLPE izolací (22-AXEKVCEY). U trojice se zadává délka každé žíly.' },
+    nkba: { t: 'Starší kabel s papírovou izolací napuštěnou olejem a olověným pláštěm (NKBA, ANKTOYPV) – nebezpečný odpad 17 04 10*.' },
+    chr: { t: 'Plastová kabelová chránička (trubka). Zadává se délka.' },
+    kdes: { t: 'Plastová krycí deska nad kabelem. Zadává se délka.' },
+    kdeb: { t: 'Betonová krycí deska nebo kabelový žlab. Zadává se délka.' },
+    tr: { t: 'Olejový distribuční transformátor vn/nn. Olej se vypouští a odevzdává zvlášť (13 03 07*), tělo transformátoru 16 02 14. Před předáním ověřit obsah PCB a transformátor ihned předat majiteli.' },
+    trpcb: { t: 'Transformátor nebo kondenzátor s obsahem PCB – nebezpečný odpad 16 02 09*. Zadává se hmotnost v kg.' },
+    rnn: { t: 'Rozvaděč nn v trafostanici.' }, rvn: { t: 'Rozvaděč vn – jedno pole vzduchem izolované.' },
+    kiosk: { t: 'Betonový skelet kioskové trafostanice.' }, sto: { t: 'Ocelová konstrukce a obslužná plošina stožárové trafostanice.' },
+    skr: { t: 'Kabelová skříň (rozpojovací SR, přípojková SS, distribuční SD) – plastová nebo ocelová.' },
+    erm: { t: 'Elektroměrový rozvaděč (pilíř nebo skříň na fasádě) bez elektroměru.' }, em: { t: 'Elektroměr.' },
+    pojn: { t: 'Pojistkový odpínač nebo pojistkový spodek nn.' }, aku: { t: 'Olověný akumulátor (např. z TS). Zadává se hmotnost v kg. Nebezpečný odpad 16 06 01*.' },
+    zem: { t: 'Přebytečná neznečištěná výkopová zemina a kamení. Investor požaduje předcházení vzniku odpadu (využití na stavbě).' },
+    asf: { t: 'Vybouraný asfaltový povrch bez dehtu, tloušťka 10 cm. Zadává se plocha v m².' },
+    bet: { t: 'Vybouraný betonový povrch nebo betonové zdivo. Zadává se objem v m³.' },
+    azb: { t: 'Stavební materiál s azbestem (eternitové desky, trouby) – nebezpečný odpad 17 06 05*, zvláštní postup při bourání.' },
+    cih: { t: 'Vybourané cihelné zdivo. Zadává se objem v m³.' }, zemz: { t: 'Zemina nebo kamení znečištěné nebezpečnými látkami (např. olejem) – 17 05 03*.' },
+    ster: { t: 'Neznečištěný štěrk – přednostně se použije pro terénní úpravy.' }, sms: { t: 'Směsný stavební a demoliční odpad bez nebezpečných látek.' },
+    smsz: { t: 'Směsný stavební odpad znečištěný nebezpečnými látkami – 17 09 03*.' }, drev: { t: 'Dřevní hmota z kácení (větve, keře, stromy) – přednostně štěpkování a kompostování.' },
+    obp: { t: 'Papírové a lepenkové obaly z montáže.' }, obpl: { t: 'Plastové obaly a fólie z montáže.' }, obn: { t: 'Obaly znečištěné nebezpečnými látkami (barvy, oleje, impregnace).' },
+  };
+
+  root.DM = { CODES, GROUPS, ITEMS, ORIENT, METHODS, HANDLING, AUTO, ITEM_REQ, INFO, HANDLING_SRC: 'VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů' };
 })(typeof window !== 'undefined' ? window : globalThis);

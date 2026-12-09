@@ -3,6 +3,7 @@
 Kde má program přesné hmotnosti z dokumentu a kde zatím jen orientační odhad.
 Aktualizuje se pokaždé, když přijde nový podklad.
 Zásada: z každého podkladu se do programu přidá vše, co se může někdy demontovat (všechny typy, průřezy a sestavy, i starší provedení).
+Regiony: v kroku 1 se volí region **Východ** nebo **Morava**. Údaje pro celou ČR platí v obou; kde podklad uvádí hodnoty jen pro některý region (např. jiný výrobce), program použije hodnoty pro zvolený region. Údaje platné jen pro Západ, Střed nebo Sever se nepoužívají.
 
 Legenda: ✅ podle dokumentu (v programu zelená fajfka) · 🟡 orientační odhad (v programu červená fajfka) · ❌ v programu chybí
 
@@ -59,7 +60,7 @@ Poslední aktualizace: 9. 12. 2026
 | 12/2026 | ČEZd – tabulka „vodiče pro vedení nn“ (03_vodice3_nn) | hmotnosti 17 starších typů lan AlFe nn |
 | 12/2026 | KL ČEZd A106.001H – izolovaný slaněný vodič nn NFA2X (15. 9. 2023) | hmotnosti 7 průřezů, kód 17 04 11 |
 | 12/2026 | KL ČEZd A107.001F – kabel 1-AYKYz-J (1. 2. 2023) | hmotnosti 3 průřezů, kód 17 04 11 |
-| 12/2026 | KL ČEZd A0201.201A – betonové sloupy vn, nn (1. 9. 2023) | hmotnosti 21 typů (vyšší z hodnot obou výrobců), kód 17 01 01 |
+| 12/2026 | KL ČEZd A0201.201A – betonové sloupy vn, nn (1. 9. 2023) | hmotnosti 21 typů – Východ: Sloupárna Majdalena, Morava: ELV Produkt; kód 17 01 01 |
 | 12/2026 | KL ČEZd A201.3F – dřevěné sloupy vn, nn (10. 2. 2025, nahrazuje A201.003F) | rozměry sloupů J, Jp a 5 velikostí kleštin (hmotnost KL neuvádí – dopočet při 600 kg/m³) |
 | 12/2026 | KL ČEZd A201.003F – dřevěné sloupy vn, nn (starší revize) | rozměry sloupů J, Jp a kleštin (hmotnost KL neuvádí – dopočet při 600 kg/m³) |
 | 12/2026 | KL ČEZd A201.501F – betonové patky pro dřevěné sloupy (16. 6. 2023) | hmotnosti EZP 20/40/60 H, kód 17 01 01 |
