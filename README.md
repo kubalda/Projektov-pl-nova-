@@ -10,14 +10,20 @@
   a nové změny se tam nepropisují.
 
 ## Úpravy a vydání
-- Zdrojové soubory jsou ve `web/` (stejné jako dřív). Pro claude.ai se Firebase nahrazuje souborem
+- Každý program má vlastní složku ve `web/` (viz Struktura). `npm run www` je složí do `www/` jako jeden web
+  se stejnými adresami jako dřív (plánovač a společné soubory v kořeni, ostatní v `/kalkulacka/`, `/vnejsi-vlivy/`,
+  `/portaly/`), takže se programy dál navzájem odkazují a sdílí společné soubory. Náhled: `npm run www` a otevřít `www/`. Pro claude.ai se Firebase nahrazuje souborem
   `claude-ai/firebase-claude-db.js` (ukládá do sdílené databáze stránky); sestavení viz `claude-ai/build.py`.
 - Každá změna projde automatickými testy (funkce i rozložení na telefonu a počítači).
 
 ## Struktura
 | složka / soubor | obsah |
 |---|---|
-| `web/` | zdrojové soubory plánovače (hlavní stránka, kalkulačka, vnější vlivy, portály) |
+| `web/planovac/` | Projekt Manager – hlavní stránka (`index.html`, `app.js`, styly, obrázky) |
+| `web/kalkulacka/` | Kalkulačka uzemnění DTS |
+| `web/vnejsi-vlivy/` | Protokol vnějších vlivů |
+| `web/portaly/` | Rozcestník portálů |
+| `web/spolecne/` | sdílené soubory všech programů: `pwa.js`, `native-shim.js`, `scene-night.js`, manifest, ikony, písma |
 | `scripts/build-www.js` | sestaví `www/` pro aplikace (vloží knihovny pro běh bez internetu) |
 | `electron/` | obal pro Windows |
 | `capacitor.config.json`, `android-extras/`, `scripts/android-setup.js` | obal pro Android |
@@ -32,4 +38,4 @@
 
 ## Přihlášení
 Přihlášení slouží jen k oddělení účtů (každý vidí své projekty), ne k zabezpečení.
-Jména a hesla jsou záměrně přímo v `web/app.js` – rozhodnutí vlastníka, neměnit.
+Jména a hesla jsou záměrně přímo v `web/planovac/app.js` – rozhodnutí vlastníka, neměnit.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Sestaví složku www/ z web/ – tu pak používá Electron i Capacitor (Android).
+/* Sestaví složku www/ z programů ve web/ (planovac, kalkulacka, vnejsi-vlivy, portaly + spolecne) – tu pak používá Electron i Capacitor (Android).
  *  - zkopíruje webové soubory
  *  - vloží native-shim.js do každé stránky
  *  - stáhne Firebase SDK, KaTeX a písmo Inter a přepíše odkazy na lokální kopie (aby appka běžela bez internetu)
@@ -11,6 +11,18 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'web');
 const OUT = path.join(ROOT, 'www');
+// Každý program má ve web/ svou složku; ve www/ se skládají do jednoho webu se stejnými adresami jako dřív:
+//   web/planovac/  -> /            (hlavní stránka, Projekt Manager)
+//   web/spolecne/  -> /            (pwa.js, native-shim.js, scene-night.js, manifest, písma, ikony – sdílí všechny)
+//   web/kalkulacka/, web/vnejsi-vlivy/, web/portaly/ -> /kalkulacka/, /vnejsi-vlivy/, /portaly/
+// Programy se navzájem odkazují těmito adresami (např. href="/vnejsi-vlivy/", src="/pwa.js"), proto se nesmí měnit.
+const PARTS = [
+  ['spolecne', ''],
+  ['planovac', ''],
+  ['kalkulacka', 'kalkulacka'],
+  ['vnejsi-vlivy', 'vnejsi-vlivy'],
+  ['portaly', 'portaly'],
+];
 const NO_VENDOR = process.argv.includes('--no-vendor');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
@@ -113,7 +125,18 @@ async function vendorize(htmlFiles) {
 
 (async () => {
   fs.rmSync(OUT, { recursive: true, force: true });
-  fs.cpSync(SRC, OUT, { recursive: true });
+  const known = new Set(PARTS.map(([dir]) => dir));
+  const unknown = fs.readdirSync(SRC).filter(n => !known.has(n));
+  if (unknown.length) throw new Error('Neznámá složka ve web/ (doplň ji do PARTS v build-www.js): ' + unknown.join(', '));
+  for (const [dir, dest] of PARTS) {
+    const from = path.join(SRC, dir);
+    for (const f of walk(from)) {
+      const target = path.join(OUT, dest, path.relative(from, f));
+      if (fs.existsSync(target)) throw new Error('Dva programy mají stejný soubor: ' + path.relative(OUT, target));
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.copyFileSync(f, target);
+    }
+  }
 
   const htmlFiles = walk(OUT).filter(f => f.endsWith('.html'));
   for (const f of htmlFiles) {
