@@ -13,12 +13,18 @@
 
   const CODES = {
     '13 03 07': ['Minerální nechlorované izolační a teplonosné oleje', 'N'],
+    '15 01 01': ['Papírové a lepenkové obaly', 'O'],
+    '15 01 02': ['Plastové obaly', 'O'],
+    '15 01 10': ['Obaly obsahující zbytky nebezpečných látek nebo obaly těmito látkami znečištěné', 'N'],
     '16 02 09': ['Transformátory a kondenzátory obsahující PCB', 'N'],
     '16 02 13': ['Vyřazená zařízení obsahující nebezpečné složky neuvedená pod čísly 16 02 09 až 16 02 12', 'N'],
     '16 02 14': ['Vyřazená zařízení neuvedená pod čísly 16 02 09 až 16 02 13', 'O'],
     '16 06 01': ['Olověné akumulátory', 'N'],
     '17 01 01': ['Beton', 'O'],
+    '17 01 02': ['Cihly', 'O'],
     '17 01 03': ['Tašky a keramické výrobky', 'O'],
+    '17 01 06': ['Směsi nebo oddělené frakce betonu, cihel, tašek a keramických výrobků obsahující nebezpečné látky', 'N'],
+    '17 01 07': ['Směsi nebo oddělené frakce betonu, cihel, tašek a keramických výrobků neuvedené pod číslem 17 01 06', 'O'],
     '17 02 01': ['Dřevo', 'O'],
     '17 02 02': ['Sklo', 'O'],
     '17 02 03': ['Plasty', 'O'],
@@ -31,9 +37,56 @@
     '17 04 07': ['Směsné kovy', 'O'],
     '17 04 10': ['Kabely obsahující ropné látky, uhelný dehet a jiné nebezpečné látky', 'N'],
     '17 04 11': ['Kabely neuvedené pod číslem 17 04 10', 'O'],
+    '17 05 03': ['Zemina a kamení obsahující nebezpečné látky', 'N'],
     '17 05 04': ['Zemina a kamení neuvedené pod číslem 17 05 03', 'O'],
     '17 06 05': ['Stavební materiály obsahující azbest', 'N'],
+    '17 09 03': ['Jiné stavební a demoliční odpady (včetně směsných stavebních a demoličních odpadů) obsahující nebezpečné látky', 'N'],
     '17 09 04': ['Směsné stavební a demoliční odpady neuvedené pod čísly 17 09 01, 17 09 02 a 17 09 03', 'O'],
+    '20 02 01': ['Biologicky rozložitelný odpad', 'O'],
+  };
+
+  // Hierarchie nakládání s odpady (VP_A k ČEZd_ME_0343, list „Způsoby nakládání s odpadem“): [způsob, jedná se o odpad]
+  const METHODS = [
+    ['předcházení vzniku odpadu', false], ['opětovné použití', false], ['recyklace', true], ['kompostování', true],
+    ['využití jako vedlejší produkt', true], ['energetické využití jako palivo', true], ['využití pro technické zabezpečení skládky', true],
+    ['jiné využití odpadu', true], ['odstranění ve spalovně odpadů', true], ['uložení na skládce', true],
+  ];
+
+  // Nakládání s odpady podle VP_A k ČEZd_ME_0343 „Seznam předpokládaného vzniku odpadů“ (rev. 01, aktualizace 1. 5. 2024).
+  // m = předvyplněný (požadovaný) způsob nakládání ('' = investor nepředvyplnil, určí projektant), req = požadavky investora.
+  const REC = 'Investor požaduje přednostně recyklaci tohoto odpadu před skládkováním (příloha č. 4 bod E vyhlášky č. 273/2021 Sb.).';
+  const ZEM = 'Investor požaduje dodržet postup „Nakládání s výkopovou zeminou na stavbách ČEZd“ umístěný na TIP a portálu Standardy.';
+  const HANDLING = {
+    '13 03 07': { m: 'opětovné použití', req: 'Na základě provedené analýzy znečištění oleje investor přednostně požaduje olej opětovně použít v rámci zařízení ČEZd po jeho regeneraci. Pokud je znečištění takové, že regenerace není možná, jedná se o nebezpečný odpad, u kterého se upřednostňuje jiný způsob využití oleje (např. rafinace).' },
+    '15 01 01': { m: 'recyklace', req: '' },
+    '15 01 02': { m: '', req: '' },
+    '15 01 10': { m: '', req: '' },
+    '16 02 13': { m: '', req: 'U zařízení s obsahem oleje větším než 5 litrů a vyrobeným před rokem 2000 požaduje investor ověřit u regionálního ekologa ČEZd, zda je u tohoto zařízení prokázána nepřítomnost PCB. Pokud není, v rámci PD zapracovat požadavek na ověření přítomnosti PCB látek v olejové náplni zařízení a případné zajištění likvidace PCB v souladu s platnou legislativou. Pokud jsou součástí stavby transformátory určené k demontáži, budou tyto ihned po demontáži předány majiteli a odvezeny k dalšímu nakládání a nebudou skladovány na místě stavby.' },
+    '16 02 14': { m: 'recyklace', req: '' },
+    '17 01 01': { m: 'recyklace', req: REC },
+    '17 01 02': { m: 'recyklace', req: REC },
+    '17 01 03': { m: 'recyklace', req: 'U staveb, kde je předpoklad vzniku odpadních keramických izolátorů v množství nad 4 tuny, požaduje investor, aby projektant kontaktoval technika ekologie ČEZd (odpady@cezdistribuce.cz) pro dohodnutí postupu recyklace. ' + REC, limitT: 4 },
+    '17 01 06': { m: '', req: '' },
+    '17 01 07': { m: 'recyklace', req: REC },
+    '17 02 01': { m: '', req: '' },
+    '17 02 04': { m: '', req: '' },
+    '17 03 02': { m: 'recyklace', req: REC + ' Případně využití znovuzískané asfaltové směsi jako vedlejšího produktu dle vyhlášky č. 283/2023 Sb. (platí od 1. 10. 2023).' },
+    '17 04 01': { m: 'recyklace', req: REC },
+    '17 04 02': { m: 'recyklace', req: REC },
+    '17 04 05': { m: 'recyklace', req: REC },
+    '17 04 07': { m: 'recyklace', req: REC },
+    '17 04 10': { m: '', req: '' },
+    '17 04 11': { m: 'recyklace', req: REC },
+    '17 05 03': { m: '', req: ZEM },
+    '17 05 04': { m: 'předcházení vzniku odpadu', req: ZEM + ' Neznečištěný štěrk bude přednostně použit pro terénní úpravy v místě stavby po předchozí domluvě s příslušným obecním či městským úřadem; tato činnost bude popsána v projektu stavby. V tom případě se nejedná o odpad – odpadem se stává při využití mimo stavbu.' },
+    '17 06 05': { m: '', req: 'Vybourané stavební a demoliční odpady obsahující azbest musí být neprodleně po vzniku zabaleny do neprodyšných obalů nebo uloženy do utěsněných nádob či kontejnerů, označeny a předány do zařízení pro nakládání s odpady určeného k jejich sběru nebo odstranění (§ 42 vyhlášky č. 273/2021 Sb.).' },
+    '17 09 03': { m: '', req: '' },
+    '17 09 04': { m: 'recyklace', req: 'Investor požaduje přednostně recyklaci tohoto odpadu před skládkováním.' },
+    '20 02 01': { m: 'kompostování', req: 'V případě, kdy nebude možno dřevní hmotu štěpkovat a ponechat na místě, upřednostnit kompostování.' },
+  };
+  // Požadavky vázané na konkrétní položku (platí i když se odpad vede pod jiným kódem)
+  const ITEM_REQ = {
+    tr: 'Transformátory: ' + HANDLING['16 02 13'].req,
   };
 
   const GROUPS = [
@@ -42,7 +95,7 @@
     ['podpery', 'Podpěrné body, izolátory a přístroje', 'orientační hmotnosti'],
     ['kabely', 'Kabelová vedení', 'orientační hmotnosti, délka = délka kabelu (u jednožilových každá žíla zvlášť)'],
     ['ts', 'Trafostanice, rozvaděče a skříně', 'orientační hmotnosti'],
-    ['stavba', 'Zemní a stavební práce', 'orientační objemové hmotnosti'],
+    ['stavba', 'Zemní a stavební práce, ostatní', 'orientační objemové hmotnosti'],
   ];
 
   const ORIENT = 'orientační';
@@ -152,8 +205,16 @@
     { id: 'asf', g: 'stavba', name: 'Asfaltový povrch, tl. 10 cm', unit: 'm²', code: '17 03 02', src: ORIENT, kg: 240 },
     { id: 'bet', g: 'stavba', name: 'Betonový povrch / zdivo', unit: 'm³', code: '17 01 01', src: ORIENT, kg: 2300 },
     { id: 'azb', g: 'stavba', name: 'Azbestocementové desky / trouby', unit: 'kg', code: '17 06 05', src: ORIENT, kg: 1 },
+    { id: 'cih', g: 'stavba', name: 'Cihelné zdivo', unit: 'm³', code: '17 01 02', src: ORIENT, kg: 1800 },
+    { id: 'zemz', g: 'stavba', name: 'Zemina a kamení znečištěné', unit: 'm³', code: '17 05 03', src: ORIENT, kg: 1800 },
+    { id: 'ster', g: 'stavba', name: 'Štěrk', unit: 'm³', code: '17 05 04', src: ORIENT, kg: 1700 },
     { id: 'sms', g: 'stavba', name: 'Směsný stavební odpad', unit: 'kg', code: '17 09 04', src: ORIENT, kg: 1 },
+    { id: 'smsz', g: 'stavba', name: 'Směsný stavební odpad znečištěný', unit: 'kg', code: '17 09 03', src: ORIENT, kg: 1 },
+    { id: 'drev', g: 'stavba', name: 'Dřevní hmota z kácení (větve, keře, stromy)', unit: 'kg', code: '20 02 01', src: ORIENT, kg: 1 },
+    { id: 'obp', g: 'stavba', name: 'Obaly papírové a lepenkové', unit: 'kg', code: '15 01 01', src: ORIENT, kg: 1 },
+    { id: 'obpl', g: 'stavba', name: 'Obaly plastové', unit: 'kg', code: '15 01 02', src: ORIENT, kg: 1 },
+    { id: 'obn', g: 'stavba', name: 'Obaly od nebezpečných látek', unit: 'kg', code: '15 01 10', src: ORIENT, kg: 1 },
   ];
 
-  root.DM = { CODES, GROUPS, ITEMS, ORIENT };
+  root.DM = { CODES, GROUPS, ITEMS, ORIENT, METHODS, HANDLING, ITEM_REQ, HANDLING_SRC: 'VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů' };
 })(typeof window !== 'undefined' ? window : globalThis);
