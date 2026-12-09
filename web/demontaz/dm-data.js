@@ -3,7 +3,8 @@
  * Kódy a názvy odpadů: vyhláška č. 8/2021 Sb., o Katalogu odpadů (kategorie O = ostatní, N = nebezpečný).
  * Hmotnosti:
  *   - položky se zdrojem 'PNE 34 8401, příl. xx' jsou přepsané z normy (konzoly a výzbroj venkovního vedení nn),
- *   - položky se zdrojem ORIENT jsou orientační výchozí hodnoty – uživatel je může ve výkazu přepsat;
+ *   - položky se zdrojem ORIENT jsou orientační výchozí hodnoty (v programu červená fajfka) – uživatel je může ve výkazu přepsat;
+ *     ostatní mají hmotnost z dodaného podkladu (zelená fajfka, zdroj v `src`);
  *     nahradí se, až budou k dispozici podklady (normy, katalogy výrobců).
  * Položka: { id, g (skupina), name, unit, code, src, kg }  nebo s variantami { ..., vars: [[popis, kg], ...] }
  * Položka z více frakcí (např. transformátor = olej + zbytek): parts: [[popis, kód, kg], ...] místo code/kg.
@@ -109,11 +110,11 @@
 
   const GROUPS = [
     ['konzoly', 'Konzoly a výzbroj venkovního vedení nn', 'PNE 34 8401'],
-    ['vodice', 'Vodiče venkovního vedení', 'orientační hmotnosti, délka = součet délek všech vodičů'],
-    ['podpery', 'Podpěrné body, izolátory a přístroje', 'orientační hmotnosti'],
-    ['kabely', 'Kabelová vedení', 'orientační hmotnosti, délka = délka kabelu (u jednožilových každá žíla zvlášť)'],
-    ['ts', 'Trafostanice, rozvaděče a skříně', 'orientační hmotnosti'],
-    ['stavba', 'Zemní a stavební práce, ostatní', 'orientační objemové hmotnosti'],
+    ['vodice', 'Vodiče venkovního vedení', 'délka = součet délek všech vodičů'],
+    ['podpery', 'Podpěrné body, izolátory a přístroje', ''],
+    ['kabely', 'Kabelová vedení', 'délka = délka kabelu (u jednožilových každá žíla zvlášť)'],
+    ['ts', 'Trafostanice, rozvaděče a skříně', ''],
+    ['stavba', 'Zemní a stavební práce, ostatní', 'objemové hmotnosti'],
   ];
 
   const ORIENT = 'orientační';
@@ -172,10 +173,16 @@
     { id: 'hn', g: 'konzoly', name: 'Hák nosný s otevřeným okem', unit: 'ks', code: FE, src: P(51), kg: 0.99 },
 
     // ── Vodiče venkovního vedení (orientačně, kg na 1 m vodiče) ──
-    { id: 'alfe', g: 'vodice', name: 'Lano AlFe', unit: 'm', code: '17 04 07', src: ORIENT, vars: [['25/4', 0.104], ['35/6', 0.149], ['42/7', 0.17], ['50/8', 0.196], ['70/11', 0.276], ['95/15', 0.383], ['120/20', 0.494]] },
+    // Katalogový list ČEZd A206.001.N (15. 12. 2023) – hmotnost bez maziva [kg/km] / 1000
+    { id: 'alfek', g: 'vodice', name: 'Lano AlFe (AL1/ST1A)', note: 'vn i nn', unit: 'm', code: '17 04 07', src: 'ČEZd KL A206.001.N',
+      vars: [['25/4', 0.09546], ['42/7', 0.1712], ['70/11-1', 0.2662], ['100/25', 0.4969], ['110/22', 0.4769], ['150/25', 0.5893]] },
+    { id: 'alfeo', g: 'vodice', name: 'Lano AlFe – starší průřezy', note: 'mimo katalogový list ČEZd', unit: 'm', code: '17 04 07', src: ORIENT,
+      vars: [['35/6', 0.149], ['50/8', 0.196], ['95/15', 0.383], ['120/20', 0.494]] },
     { id: 'cu', g: 'vodice', name: 'Vodič Cu holý', unit: 'm', code: '17 04 01', src: ORIENT, vars: [['10 mm²', 0.09], ['16 mm²', 0.144], ['25 mm²', 0.226], ['35 mm²', 0.316]] },
     { id: 'al', g: 'vodice', name: 'Vodič Al holý', unit: 'm', code: '17 04 02', src: ORIENT, vars: [['16 mm²', 0.044], ['25 mm²', 0.069], ['35 mm²', 0.096], ['50 mm²', 0.137], ['70 mm²', 0.19]] },
-    { id: 'fe', g: 'vodice', name: 'Vodič Fe (ocelové lano)', unit: 'm', code: FE, src: ORIENT, vars: [['25 mm²', 0.2], ['35 mm²', 0.28], ['50 mm²', 0.4]] },
+    // Katalogový list ČEZd A206.002.F (15. 10. 2023) – jmenovitá hmotnost [kg/km] / 1000
+    { id: 'fep', g: 'vodice', name: 'Pramenec ocelový Fe (FeZn lano)', note: 'vodič, zemnicí lano, kotvení', unit: 'm', code: FE, src: 'ČEZd KL A206.002.F',
+      vars: [['35 Fe 540', 0.28068], ['50 Fe 540', 0.40242], ['70 Fe 980', 0.61713]] },
     { id: 'aes', g: 'vodice', name: 'Závěsný kabel AES (izolované vodiče nn)', unit: 'm', code: '17 04 11', src: ORIENT, vars: [['2×16', 0.14], ['4×16', 0.27], ['4×25', 0.39], ['4×35', 0.5], ['4×50', 0.68], ['4×70', 0.93], ['4×95', 1.23], ['4×120', 1.53], ['3×70+54,6', 0.9], ['3×120+95', 1.47]] },
     { id: 'pas22', g: 'vodice', name: 'Vodič vn s izolací (PAS / SAX)', unit: 'm', code: '17 04 11', src: ORIENT, vars: [['35 mm²', 0.2], ['50 mm²', 0.26], ['70 mm²', 0.34], ['95 mm²', 0.43], ['120 mm²', 0.52]] },
 

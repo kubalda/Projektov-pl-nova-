@@ -33,7 +33,8 @@
 ## Výkaz demontovaného materiálu
 - `web/demontaz/index.html` – formulář a protokol (PDF/tisk), `web/demontaz/dm-data.js` – katalog položek a kódy odpadů.
 - Hmotnosti konzol a výzbroje venkovního vedení nn jsou z PNE 34 8401 (přílohy 01–51; u příloh 30, 35 a 49 norma hmotnost
-  neuvádí, proto chybí). Ostatní skupiny mají zatím orientační hmotnosti (v programu označené „orientační“) – nahradí se podle podkladů.
+  neuvádí, proto chybí). Lana AlFe podle KL ČEZd A206.001.N, pramence Fe podle KL ČEZd A206.002.F. Ostatní položky mají zatím
+  orientační hmotnosti – v programu červená fajfka (zelená = podle podkladu); přehled v `PODKLADY-DEMONTAZ.md`.
 - Způsob nakládání s každým odpadem a požadavky investora podle VP_A k ČEZd_ME_0343 „Seznam předpokládaného vzniku
   odpadů“ (rev. 01, 1. 5. 2024) – `HANDLING` v `dm-data.js`. Krok 4 hlídá program sám, projektant nic nevyplňuje:
   způsob nakládání bere z VP_A, kde ho investor nepředvyplňuje (nebo kód v podkladu není – 17 02 02, 17 02 03, 16 02 09,

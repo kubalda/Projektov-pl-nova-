@@ -76,6 +76,9 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
 @media (pointer: coarse) { .it select, .it input { font-size: 16px; } }
 .it .u { font: 700 12px var(--read); color: var(--muted); }
 .chip { font: 700 11px var(--read); padding: 1px 6px; border: 1px solid currentColor; white-space: nowrap; }
+.tick { font: 900 13px var(--read); white-space: nowrap; } .tick.ok { color: #3ddc6a; } .tick.no { color: #ff4d4d; }
+.tick small { font: 700 10px var(--read); color: var(--muted); }
+summary .tk { font: 700 12px var(--read); white-space: nowrap; }
 .chip.O { color: var(--ok); } .chip.N { color: var(--bad); } .chip.src { color: var(--cyan); } .chip.est { color: var(--warn); }
 .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tbl th { text-align: left; font: 700 12px var(--read); color: var(--muted); padding: 6px; border-bottom: 2px solid var(--steel-l); }
@@ -166,7 +169,7 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
     <div class="panel">
       <h2><span class="step">2</span>Co se demontuje</h2>
       <p class="msg">Vyberte variantu, zadejte množství a klikněte na <b>Přidat</b>. U položek v kusech přidá každé kliknutí na <b>+1</b> jeden kus.
-        Hmotnosti s označením <span class="chip est">orientační</span> lze ve výkazu přepsat.</p>
+        <span class="tick ok">✔</span> hmotnost podle dodaného podkladu · <span class="tick no">✔</span> podklad chybí, hmotnost je zatím orientační (lze ji ve výkazu přepsat).</p>
       <input class="search" id="search" type="search" placeholder="Hledat položku… (např. konzola, AES, sloup)" aria-label="Hledat položku">
       <div id="catalog"></div>
     </div>
@@ -212,11 +215,19 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
   const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n >= 0 ? n : 0; };
   const fmt = (n, d = 1) => n.toLocaleString('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d });
   const fmtQ = (n) => n.toLocaleString('cs-CZ', { maximumFractionDigits: 3 });
+  const fmtKg = (n) => n.toLocaleString('cs-CZ', { maximumFractionDigits: 5 });
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const fmtDate = (iso) => iso ? iso.split('-').reverse().map(Number).join('. ') : '';
   const BY_ID = Object.fromEntries(D.ITEMS.map((i) => [i.id, i]));
   const codeLabel = (c) => c + (D.CODES[c] && D.CODES[c][1] === 'N' ? '*' : '');
   const codeOptions = (sel) => Object.keys(D.CODES).map((c) => `<option value="${c}"${c === sel ? ' selected' : ''}>${codeLabel(c)} – ${esc(D.CODES[c][0])}</option>`).join('');
+
+  // zelená fajfka = hmotnost z dodaného podkladu, červená = podklad chybí (orientační hodnota)
+  const tick = (src) => src === D.ORIENT
+    ? '<span class="tick no" title="Podklad chybí – orientační hmotnost, nutno doplnit">✔</span>'
+    : `<span class="tick ok" title="Podle podkladu: ${esc(src)}">✔ <small>${esc(src.replace('PNE 34 8401, ', '').replace('ČEZd ', ''))}</small></span>`;
+  const tally = (g) => { const its = D.ITEMS.filter((i) => i.g === g), no = its.filter((i) => i.src === D.ORIENT).length, ok = its.length - no;
+    return ` <span class="tk">${ok ? `<span class="tick ok">✔ ${ok}</span>` : ''}${ok && no ? ' ' : ''}${no ? `<span class="tick no">✔ ${no}</span>` : ''}</span>`; };
 
   // ── stav (pamatuje se v prohlížeči) ──
   const KEY = 'dm_vykaz_v1';
@@ -224,6 +235,7 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.lines)) st = Object.assign(st, s); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
   delete st.waste; delete st.telefon;   // údaje ze starší verze
+  st.lines.forEach((l) => { if (l.item && !BY_ID[l.item]) l.item = null; });   // položka z katalogu už neexistuje → ponechat jako vlastní
   ['projektant', 'nazev', 'cislo'].forEach((k) => { $('f-' + k).value = st[k] || ''; });
 
   // řádek výkazu: { key, item, name, unit, src, qty, parts: [{ p, code, kg }] }
@@ -246,15 +258,15 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
   $('c-code').innerHTML = codeOptions('17 04 05');
   $('catalog').innerHTML = D.GROUPS.map(([g, title, sub], gi) => `
     <details class="grp" data-g="${g}"${gi === 0 ? ' open' : ''}>
-      <summary>${esc(title)} <span class="sub">${esc(sub)}</span><span class="cnt" data-cnt="${g}"></span></summary>
+      <summary>${esc(title)} <span class="sub">${esc(sub)}</span>${tally(g)}<span class="cnt" data-cnt="${g}"></span></summary>
       <div class="items">${D.ITEMS.filter((i) => i.g === g).map((i) => {
         const codes = i.code ? [i.code] : [...new Set(i.vars[0][2].map((p) => p[1]))];
         return `<div class="it" data-id="${i.id}" data-s="${esc((i.name + ' ' + (i.note || '') + ' ' + (i.vars || []).map((v) => v[0]).join(' ')).toLowerCase())}">
           <div class="n">${esc(i.name)}</div>
           <div class="m">${i.note ? esc(i.note) + '<br>' : ''}${codes.map((c) => `<span class="chip ${D.CODES[c][1]}">${codeLabel(c)}</span>`).join(' ')}
-            <span class="chip ${i.src === D.ORIENT ? 'est' : 'src'}" title="${esc(i.src)}">${esc(i.src.replace('PNE 34 8401, ', ''))}</span>
-            ${i.vars ? '' : `· ${fmtQ(i.kg)} kg/${i.unit}`}</div>
-          ${i.vars ? `<select aria-label="Varianta – ${esc(i.name)}">${i.vars.map((v, k) => `<option value="${k}">${esc(v[0])}${v[2] ? '' : ` · ${fmtQ(v[1])} kg/${i.unit}`}</option>`).join('')}</select>` : ''}
+            ${tick(i.src)}
+            ${i.vars ? '' : `· ${fmtKg(i.kg)} kg/${i.unit}`}</div>
+          ${i.vars ? `<select aria-label="Varianta – ${esc(i.name)}">${i.vars.map((v, k) => `<option value="${k}">${esc(v[0])}${v[2] ? '' : ` · ${fmtKg(v[1])} kg/${i.unit}`}</option>`).join('')}</select>` : ''}
           <div class="qty"><input type="number" min="0" step="any" inputmode="decimal" placeholder="množství" aria-label="Množství – ${esc(i.name)}">
             <span class="u">${i.unit}</span>
             <button class="btn sm" type="button" data-act="add">${i.unit === 'ks' ? '+1' : 'Přidat'}</button></div>
@@ -313,7 +325,7 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
     if (!st.lines.length) { t.innerHTML = '<tbody><tr><td class="empty">Zatím nic. Vyberte demontované položky v kroku 2 nebo přidejte vlastní položku.</td></tr></tbody>'; return; }
     t.innerHTML = `<thead><tr><th>Položka</th><th class="num">Množství</th><th class="num">kg / jedn.</th><th>Kód odpadu</th><th class="num">Hmotnost</th><th></th></tr></thead><tbody>` +
       st.lines.map((l, i) => l.parts.map((p, j) => `<tr class="${j ? 'sub' : ''}" data-i="${i}" data-j="${j}">
-        <td class="nm">${j ? '' : `<b>${esc(l.name)}</b> <span class="chip ${l.src === D.ORIENT ? 'est' : 'src'}">${esc(l.src || 'vlastní')}</span>`}${p.p ? `<div class="pn">↳ ${esc(p.p)}</div>` : ''}</td>
+        <td class="nm">${j ? '' : `<b>${esc(l.name)}</b> ${l.src === 'vlastní' || !l.src ? '<span class="chip src">vlastní</span>' : tick(l.src)}`}${p.p ? `<div class="pn">↳ ${esc(p.p)}</div>` : ''}</td>
         <td class="num" data-l="Množství [${esc(l.unit)}]">${j ? '' : `<input class="w-q" data-f="qty" type="number" min="0" step="any" inputmode="decimal" value="${l.qty}" aria-label="Množství"> ${esc(l.unit)}`}</td>
         <td class="num" data-l="kg / ${esc(l.unit)}"><input class="w-k" data-f="kg" type="number" min="0" step="any" inputmode="decimal" value="${p.kg}" aria-label="kg na jednotku"></td>
         <td data-l="Kód odpadu"><select class="w-c" data-f="code" aria-label="Kód odpadu">${codeOptions(p.code)}</select></td>
@@ -386,8 +398,8 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
         <td class="c">${j ? '' : i + 1}</td>
         <td>${j ? '↳ ' + esc(p.p) : esc(l.name) + (p.p ? ' – ' + esc(p.p) : '')}${!j && l.src === D.ORIENT ? ' <sup>1)</sup>' : ''}</td>
         <td class="r">${j ? '' : fmtQ(l.qty)}</td><td class="c">${j ? '' : esc(l.unit)}</td>
-        <td class="r">${fmtQ(num(p.kg))}</td><td class="r">${fmt(l.qty * num(p.kg))}</td><td class="c">${codeLabel(p.code)}</td></tr>`).join('')).join('');
-    const srcs = [...new Set(lines.map((l) => l.src).filter((x) => x && x.startsWith('PNE')))];
+        <td class="r">${fmtKg(num(p.kg))}</td><td class="r">${fmt(l.qty * num(p.kg))}</td><td class="c">${codeLabel(p.code)}</td></tr>`).join('')).join('');
+    const srcs = [...new Set(lines.map((l) => l.src).filter((x) => x && x !== D.ORIENT && x !== 'vlastní').map((x) => x.replace(/, příl\..*$/, '').replace('ČEZd KL', 'katalogový list ČEZd')))];
     return `
       <div class="ph"><div class="t1">VÝKAZ DEMONTOVANÉHO MATERIÁLU</div><div class="t2">a určení odpadů vzniklých při demontáži</div></div>
       <div class="sec">I. Stavba</div>
@@ -412,7 +424,7 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
       <div class="sec">IV. Poznámky</div>
       <p class="txt">Odpady jsou zařazeny podle vyhlášky č. 8/2021 Sb., o Katalogu odpadů; kód označený hvězdičkou (*) a kategorie N značí odpad nebezpečný.
         Způsoby nakládání a požadavky investora podle ${esc(D.HANDLING_SRC)}. S odpady bude naloženo v souladu se zákonem č. 541/2020 Sb., o odpadech –
-        budou předány osobě oprávněné k jejich převzetí a jejich množství bude doloženo vážními lístky.${srcs.length ? ' Hmotnosti konzol a výzbroje venkovního vedení nn podle PNE 34 8401.' : ''}
+        budou předány osobě oprávněné k jejich převzetí a jejich množství bude doloženo vážními lístky.${srcs.length ? ' Hmotnosti podle: ' + esc(srcs.join(', ')) + '.' : ''}
         ${anyEst ? ' <sup>1)</sup> Hmotnost je orientační; skutečná hmotnost se určí převážením.' : ''}</p>
       ${[...new Set(lines.map((l) => l.item).filter((id) => D.ITEM_REQ[id]))].map((id) => `<p class="txt">${esc(D.ITEM_REQ[id])}</p>`).join('')}
       <div class="sign"><div>Datum</div><div>Zpracoval: ${esc(st.projektant)}</div></div>`;

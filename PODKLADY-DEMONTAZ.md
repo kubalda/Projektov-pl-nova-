@@ -3,7 +3,7 @@
 Kde má program přesné hmotnosti z dokumentu a kde zatím jen orientační odhad.
 Aktualizuje se pokaždé, když přijde nový podklad.
 
-Legenda: ✅ podle dokumentu · 🟡 orientační odhad (v programu označeno „orientační“) · ❌ v programu chybí
+Legenda: ✅ podle dokumentu (v programu zelená fajfka) · 🟡 orientační odhad (v programu červená fajfka) · ❌ v programu chybí
 
 Poslední aktualizace: 9. 12. 2026
 
@@ -12,10 +12,14 @@ Poslední aktualizace: 9. 12. 2026
 | Oblast | Stav | Položek v programu | Podle dokumentu | Podklad |
 |---|---|---:|---:|---|
 | Konzoly a výzbroj venkovního vedení **nn** | ✅ 100 % | 48 | 48 | PNE 34 8401 |
-| Vodiče venkovního vedení nn (AlFe, Cu, Al, Fe, AES) | 🟡 | 5 | 0 | – |
+| Lana AlFe (AL1/ST1A) 25/4, 42/7, 70/11-1, 100/25, 110/22, 150/25 – vn i nn | ✅ 100 % | 1 | 1 | KL ČEZd A206.001.N |
+| Pramence ocelové Fe 35, 50, 70 – vn i nn | ✅ 100 % | 1 | 1 | KL ČEZd A206.002.F |
+| Lana AlFe starších průřezů (35/6, 50/8, 95/15, 120/20 – nejsou v KL ČEZd) | 🟡 | 1 | 0 | – |
+| Vodiče Cu a Al holé | 🟡 | 2 | 0 | – |
+| Závěsný kabel AES (izolované vodiče nn) | 🟡 | 1 | 0 | – |
 | Izolátory nn | 🟡 | 1 | 0 | – |
 | Konzoly venkovního vedení **vn** | 🟡 | 1 | 0 | – |
-| Vodiče venkovního vedení vn (PAS/SAX; AlFe je společné s nn) | 🟡 | 1 | 0 | – |
+| Vodiče venkovního vedení vn s izolací (PAS/SAX) | 🟡 | 1 | 0 | – |
 | Izolátory vn (podpěrné, závěsné, kompozitní) | 🟡 | 3 | 0 | – |
 | Přístroje vn (svodiče, úsekové odpínače, pojistky) | 🟡 | 3 | 0 | – |
 | **Sloupy** (betonové, dřevěné, ocelové, patky, základy) | 🟡 | 5 | 0 | – |
@@ -26,7 +30,7 @@ Poslední aktualizace: 9. 12. 2026
 | Trafostanice (transformátory, rozvaděče, skelety, stožárové TS, akumulátory) | 🟡 | 7 | 0 | – |
 | Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | – |
 | Zemní a stavební práce, obaly, kácení | 🟡 | 13 | 0 | – |
-| **Celkem** | | **100** | **48** | |
+| **Celkem** | | **101** | **50** | |
 
 ## Kódy odpadů a nakládání s nimi
 
@@ -45,12 +49,14 @@ Poslední aktualizace: 9. 12. 2026
 | Datum | Dokument | Co z něj program bere |
 |---|---|---|
 | 12/2026 | PNE 34 8401 – konzoly venkovního vedení nn | hmotnosti 48 položek (příl. 01–51) |
+| 12/2026 | KL ČEZd A206.001.N – vodiče AL1/ST1A vn, nn (15. 12. 2023) | hmotnosti 6 lan AlFe, kód 17 04 07 |
+| 12/2026 | KL ČEZd A206.002.F – pramence Fe 35, 50, 70 (15. 10. 2023) | hmotnosti 3 pramenců Fe |
 | 12/2026 | VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů | způsob nakládání, požadavky investora, limit 4 t keram. izolátorů, PCB u transformátorů |
 
 ## Co by pomohlo nejvíc (podle toho, co se demontuje nejčastěji)
 
 1. Sloupy – betonové a dřevěné (hmotnosti podle délky a typu).
-2. Vodiče venkovního vedení nn a vn (kg/m podle průřezu).
+2. Závěsné kabely AES a vodiče vn s izolací (PAS/SAX); případně holé Cu a Al vodiče.
 3. Kabely nn a vn (kg/m podle typu a průřezu).
 4. Izolátory nn a vn.
 5. Trafostanice – transformátory (hmotnost celková a oleje podle výkonu), rozvaděče.
