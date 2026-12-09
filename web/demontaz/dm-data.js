@@ -87,6 +87,20 @@
     '17 09 04': { m: 'recyklace', req: 'Investor požaduje přednostně recyklaci tohoto odpadu před skládkováním.' },
     '20 02 01': { m: 'kompostování', req: 'V případě, kdy nebude možno dřevní hmotu štěpkovat a ponechat na místě, upřednostnit kompostování.' },
   };
+  // Řádky formuláře VP_A „Seznam předpokládaného vzniku odpadů“ (r01 final) v pořadí a s názvy z formuláře.
+  // items = položky katalogu, které patří do tohoto řádku místo výchozího řádku stejného kódu.
+  const VP_ROWS = [
+    ['Odpadní elektroizolační olej', '13 03 07'], ['Odpadní papírové obaly', '15 01 01'], ['Odpadní plastové obaly', '15 01 02'],
+    ['Obaly od nebezpečných látek a směsí', '15 01 10'], ['Vyřazená zařízení s obsahem nebezp. látek', '16 02 13'],
+    ['Vyřazená zařízení bez nebezpečných látek', '16 02 14'], ['Beton', '17 01 01'], ['Betonový sloup', '17 01 01', ['sbetk']],
+    ['Cihly', '17 01 02'], ['Keramika čistá (keramické izolátory)', '17 01 03'], ['Směs beton, cihly, keramika znečištěné', '17 01 06'],
+    ['Směs beton, cihly, keramika neznečištěné', '17 01 07'], ['Dřevo', '17 02 01'], ['Dřevěný sloup (impregnovaný)', '17 02 04'],
+    ['Asfalt bez dehtu', '17 03 02'], ['Měď', '17 04 01'], ['Hliník', '17 04 02'], ['Železo a ocel', '17 04 05'], ['Vodiče AlFe', '17 04 07'],
+    ['Kabel olejový', '17 04 10'], ['Kabely Al', '17 04 11'], ['Zemina znečištěná', '17 05 03'], ['Štěrk znečištěný', '17 05 03', []],
+    ['Zemina (neznečištěná)', '17 05 04'], ['Štěrk', '17 05 04', ['ster']], ['Stavební materiál s azbestem', '17 06 05'],
+    ['Směsný stavební odpad znečištěný', '17 09 03'], ['Směsný stavební odpad neznečistěný', '17 09 04'],
+    ['Dřevní odpad (např. větve, keře, stromy)', '20 02 01'],
+  ];
   // Kde investor způsob nepředvyplnil (m = ''), doplní ho program podle hierarchie nakládání s odpady a běžné praxe;
   // v protokolu je takový způsob označen poznámkou. Patří sem i kódy, které VP_A neobsahuje.
   const AUTO = {
@@ -416,5 +430,5 @@
     obp: { t: 'Papírové a lepenkové obaly z montáže.' }, obpl: { t: 'Plastové obaly a fólie z montáže.' }, obn: { t: 'Obaly znečištěné nebezpečnými látkami (barvy, oleje, impregnace).' },
   };
 
-  root.DM = { CODES, ZAKL, ZAKLPS, GROUPS, ITEMS, ORIENT, METHODS, HANDLING, AUTO, ITEM_REQ, INFO, HANDLING_SRC: 'VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů' };
+  root.DM = { VP_ROWS, CODES, ZAKL, ZAKLPS, GROUPS, ITEMS, ORIENT, METHODS, HANDLING, AUTO, ITEM_REQ, INFO, HANDLING_SRC: 'VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů' };
 })(typeof window !== 'undefined' ? window : globalThis);

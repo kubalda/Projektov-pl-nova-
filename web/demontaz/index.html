@@ -141,7 +141,27 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
 }
 /* ── protokol A4 ── */
 .print-only { display: none; }
-.paper { background: #fff; color: #111; width: 210mm; margin: 0 auto; padding: 12mm; font: 9.5pt/1.35 Arial, Helvetica, sans-serif; }
+.paper { background: #fff; color: #111; width: 297mm; margin: 0 auto; padding: 12mm; font: 9.5pt/1.35 Arial, Helvetica, sans-serif; }
+.paper .vp { font-family: Arial, Helvetica, sans-serif; }
+.paper .vp-int { text-align: right; font-size: 7.5pt; }
+.paper .vp-pr { margin: 2mm 0 0 auto; width: 61mm; background: #ff0; font-size: 8pt; padding: 0 1mm; }
+.paper .vp-t { text-align: center; font-size: 12pt; font-weight: 700; margin: 1mm 0 3mm; }
+.paper .vp-h { width: 100%; border-collapse: collapse; margin-bottom: 3mm; }
+.paper .vp-h td { font-size: 9pt; padding: .4mm 1.2mm; height: 4.6mm; }
+.paper .vp-h .l { width: 19%; font-weight: 700; }
+.paper .vp-h .b { border: 1px solid #000; width: 41%; }
+.paper .vp-h td:last-child.b { width: 21%; }
+.paper .vp-h .sp { width: 9%; } .paper .vp-h .tel { text-align: center; }
+.paper .vp-t2 { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1.5px solid #000; }
+.paper .vp-t2 th { border: 1px solid #000; border-bottom: 1.5px solid #000; font-size: 7.4pt; line-height: 1.2; font-weight: 700; text-align: center; vertical-align: middle; padding: .8mm 1mm; }
+.paper .vp-t2 th .red { color: #e00; font-weight: 400; font-size: 6.4pt; margin-top: 1.5mm; } .paper .vp-t2 th .red b { color: #e00; }
+.paper .vp-t2 th .sm { font-weight: 400; font-size: 5.8pt; margin-top: .8mm; }
+.paper .vp-t2 th .lnk { color: #00e; }
+.paper .vp-t2 td { border: 1px solid #000; border-width: 0 1px 1px 1px; font-size: 7.4pt; line-height: 1.15; padding: .3mm 1mm; vertical-align: middle; height: 3.4mm; white-space: nowrap; overflow: hidden; }
+.paper .vp-t2 td.nt { white-space: normal; }
+.paper .vp-t2 td.c { text-align: center; } .paper .vp-t2 td.r { text-align: right; font-weight: 700; }
+.paper .vp-t2 td.g { background: #c8c8c8; } .paper .vp-t2 td.nt { font-size: 6.8pt; }
+.paper .pb { height: 0; }
 .paper .ph { text-align: center; margin-bottom: 4mm; }
 .paper .ph .t1 { font-size: 15pt; font-weight: 700; letter-spacing: 1px; }
 .paper .ph .t2 { font-size: 11pt; font-weight: 700; }
@@ -158,14 +178,14 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
 .paper .sign { margin-top: 10mm; display: flex; justify-content: space-between; gap: 10mm; font-size: 9pt; }
 .paper .sign div { border-top: 1px solid #333; padding-top: 1mm; width: 60mm; text-align: center; }
 @media print {
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4 landscape; margin: 12mm; }
   :root { color-scheme: light; }
   html, body { background: #fff !important; color: #111; }
   #scene-bg, .no-print, .toast { display: none !important; }
   .wrap { padding: 0; max-width: none; display: block; }
   .print-only { display: block; }
   .paper { margin: 0; padding: 0; width: auto; }
-  .paper .sec { break-after: avoid; } .paper tr { break-inside: avoid; } .paper tr:has(+ tr.q) { break-after: avoid; }
+  .paper .pb { break-after: page; } .paper .sec { break-after: avoid; } .paper tr { break-inside: avoid; } .paper tr:has(+ tr.q) { break-after: avoid; }
 }
 </style>
 </head>
@@ -498,42 +518,78 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
   });
 
   // ── protokol ──
+  // ── protokol: strana 1 = formulář VP_A „Seznam předpokládaného vzniku odpadů“, další strany = podklad (výkaz materiálu) ──
+  function vpRows(lines) {
+    const rows = D.VP_ROWS.map(([name, code, items]) => ({ name, code, items, kg: 0, used: false }));
+    const rowFor = (code, item) => rows.find((r) => r.code === code && r.items && r.items.includes(item))
+      || rows.find((r) => r.code === code && !r.items);
+    lines.forEach((l) => l.parts.forEach((p) => {
+      const kg = l.qty * num(p.kg); if (!(kg > 0)) return;
+      let r = rowFor(p.code, l.item);
+      if (!r) { r = { name: D.CODES[p.code] ? D.CODES[p.code][0] : p.code, code: p.code, kg: 0, extra: true }; rows.push(r); }
+      r.kg += kg; r.used = true;
+    }));
+    return rows;
+  }
   function protocolHTML() {
     const s = summary(); const lines = st.lines.filter((l) => l.qty > 0);
     const anyEst = lines.some((l) => l.src === D.ORIENT);
+    const rows = vpRows(lines);
+    const vp = rows.map((r) => {
+      const h = H(r.code), cat = D.CODES[r.code] ? D.CODES[r.code][1] : '';
+      const m = h.m || (r.used ? D.AUTO[r.code] || 'uložení na skládce' : '');
+      const notes = [];
+      if (r.used && h.limitT && r.kg / 1000 > h.limitT) notes.push(`Množství nad ${fmt(h.limitT, 0)} t – kontaktovat technika ekologie ČEZd.`);
+      if (r.used && lines.some((l) => D.ITEM_REQ[l.item] && l.parts.some((p) => p.code === r.code))) notes.push('Transformátor – ověřit PCB, ihned předat majiteli.');
+      const grey = h.req && h.req.includes('příloha č. 4 bod E');
+      return `<tr><td>${esc(r.name)}</td><td class="c${grey ? ' g' : ''}">${r.code}</td><td class="c">${cat}</td><td>${esc(m)}</td><td></td>
+        <td class="r">${r.used ? fmt(r.kg / 1000, 3) : ''}</td><td class="c">t</td><td class="nt">${esc(notes.join(' '))}</td></tr>`;
+    }).join('') + '<tr><td></td><td></td><td></td><td></td><td></td><td></td><td class="c">t</td><td></td></tr>'.repeat(2);
     const mat = lines.map((l, i) => l.parts.map((p, j) => `<tr>
         <td class="c">${j ? '' : i + 1}</td>
         <td>${j ? '↳ ' + esc(p.p) : esc(l.name) + (p.p ? ' – ' + esc(p.p) : '')}${!j && l.src === D.ORIENT ? ' <sup>1)</sup>' : ''}</td>
         <td class="r">${j ? '' : fmtQ(l.qty)}</td><td class="c">${j ? '' : esc(l.unit)}</td>
         <td class="r">${fmtKg(num(p.kg))}</td><td class="r">${fmt(l.qty * num(p.kg))}</td><td class="c">${codeLabel(p.code)}</td></tr>`).join('')).join('');
     const srcs = [...new Set(lines.map((l) => l.src).filter((x) => x && x !== D.ORIENT && x !== 'vlastní').map((x) => x.replace(/, příl\..*$/, '').replace('ČEZd KL', 'katalogový list ČEZd')))];
+    const reqs = s.rows.map((r) => ({ code: r.code, name: r.name, req: H(r.code).req })).filter((r) => r.req);
     return `
-      <div class="ph"><div class="t1">VÝKAZ DEMONTOVANÉHO MATERIÁLU</div><div class="t2">a určení odpadů vzniklých při demontáži</div></div>
-      <div class="sec">I. Stavba</div>
+      <div class="vp">
+        <div class="vp-int">Interní / Internal</div>
+        <div class="vp-pr">Příloha č.</div>
+        <div class="vp-t">Seznam předpokládaného vzniku odpadů</div>
+        <table class="vp-h">
+          <tr><td class="l">Název akce:</td><td class="b">${esc(st.nazev)}</td><td class="sp"></td><td></td></tr>
+          <tr><td class="l">Číslo zakázky:</td><td class="b">${esc(st.cislo)}</td><td class="sp"></td><td></td></tr>
+          <tr><td class="l">Projektant:</td><td class="b">${esc(st.projektant)}</td><td class="sp tel">Telefon:</td><td class="b"></td></tr>
+        </table>
+        <table class="vp-t2">
+          <colgroup><col style="width:20.5%"><col style="width:5.2%"><col style="width:1.7%"><col style="width:15.6%"><col style="width:16.8%"><col style="width:6.6%"><col style="width:2.6%"><col></colgroup>
+          <thead><tr><th>Odpad</th><th colspan="2">Kód odpadu</th>
+            <th><u class="lnk">Způsob nakládání s odpadem</u><div class="red">Předvyplněn je požadovaný způsob. Jeho <b>změnu projektant odůvodní v poznámce.</b></div></th>
+            <th>Doporučená oprávněná osoba/zařízení k nakládání s odpady (název, IČZ) - nepovinná položka<div class="sm">K vyhledání vhodného zařízení pro využití nebo recyklaci odpadů lze využít Informační systém odpadového hospodářství (ISOH). Manuál je na portálu Standardy ČEZ Distribuce, a.s.</div></th>
+            <th>Předpoklád. množství odpadu</th><th>MJ</th><th>Poznámka</th></tr></thead>
+          <tbody>${vp}</tbody>
+        </table>
+      </div>
+      <div class="pb"></div>
+      <div class="ph"><div class="t1">PODKLAD K SEZNAMU PŘEDPOKLÁDANÉHO VZNIKU ODPADŮ</div><div class="t2">Výkaz demontovaného materiálu</div></div>
       <table class="meta">
-        <tr><td>Název stavby:</td><td>${esc(st.nazev)}</td></tr>
-        <tr><td>Číslo stavby:</td><td>${esc(st.cislo)}</td></tr>
+        <tr><td>Název akce:</td><td>${esc(st.nazev)}</td></tr>
+        <tr><td>Číslo zakázky:</td><td>${esc(st.cislo)}</td></tr>
         <tr><td>Region ČEZd:</td><td>${REG[st.region]}</td></tr>
         <tr><td>Projektant:</td><td>${esc(st.projektant)}</td></tr>
         <tr><td>Datum vytvoření:</td><td>${fmtDate(today())}</td></tr>
       </table>
-      <div class="sec">II. Demontovaný materiál</div>
+      <div class="sec">Demontovaný materiál</div>
       ${lines.length ? `<table class="pt"><thead><tr><th class="c">č.</th><th>Položka</th><th class="r">Množství</th><th class="c">Jedn.</th><th class="r">kg/jedn.</th><th class="r">Hmotnost [kg]</th><th class="c">Kód odpadu</th></tr></thead>
         <tbody>${mat}</tbody><tfoot><tr><td></td><td colspan="4">Celkem</td><td class="r">${fmt(s.all)}</td><td></td></tr></tfoot></table>`
         : '<p class="txt"><i>Zatím nebyl vybrán žádný demontovaný materiál.</i></p>'}
-      <div class="sec">III. Seznam předpokládaného vzniku odpadů a nakládání s nimi</div>
-      ${s.rows.length ? `<table class="pt"><thead><tr><th>Odpad</th><th class="c">Kód</th><th class="c">Kat.</th><th>Způsob nakládání</th><th class="r">Množství [t]</th><th>Poznámka</th></tr></thead>
-        <tbody>${s.rows.map((r) => { const w = handling(r, lines); return `<tr><td>${esc(r.name)}</td><td class="c"><b>${codeLabel(r.code)}</b></td><td class="c">${r.cat}</td>
-          <td>${esc(w.m)}</td><td class="r">${fmt(r.kg / 1000, 3)}</td><td>${esc(w.notes.join(' '))}</td></tr>` +
-          (w.req ? `<tr class="q"><td colspan="6"><b>Požadavek investora:</b> ${esc(w.req)}</td></tr>` : ''); }).join('')}</tbody>
-        <tfoot><tr><td colspan="4">Ostatní odpady (O) celkem</td><td class="r">${fmt(s.O / 1000, 3)}</td><td></td></tr>
-          <tr><td colspan="4">Nebezpečné odpady (N) celkem</td><td class="r">${fmt(s.N / 1000, 3)}</td><td></td></tr>
-          <tr><td colspan="4">Odpady celkem</td><td class="r">${fmt(s.all / 1000, 3)}</td><td></td></tr></tfoot></table>` : ''}
-      <div class="sec">IV. Poznámky</div>
-      <p class="txt">Odpady jsou zařazeny podle vyhlášky č. 8/2021 Sb., o Katalogu odpadů; kód označený hvězdičkou (*) a kategorie N značí odpad nebezpečný.
-        Způsoby nakládání a požadavky investora podle ${esc(D.HANDLING_SRC)}. S odpady bude naloženo v souladu se zákonem č. 541/2020 Sb., o odpadech –
+      <p class="txt">Odpady jsou zařazeny podle vyhlášky č. 8/2021 Sb., o Katalogu odpadů (kategorie N = nebezpečný, O = ostatní). Způsoby nakládání a požadavky investora podle ${esc(D.HANDLING_SRC)}.
+        Kde investor způsob nepředvyplnil, je doplněn podle hierarchie nakládání s odpady. S odpady bude naloženo v souladu se zákonem č. 541/2020 Sb., o odpadech –
         budou předány osobě oprávněné k jejich převzetí a jejich množství bude doloženo vážními lístky.${srcs.length ? ' Hmotnosti podle: ' + esc(srcs.join(', ')) + '.' : ''}
         ${anyEst ? ' <sup>1)</sup> Hmotnost je orientační; skutečná hmotnost se určí převážením.' : ''}</p>
+      ${reqs.length ? `<div class="sec">Požadavky investora ke vzniklým odpadům</div>
+        ${reqs.map((r) => `<p class="txt"><b>${codeLabel(r.code)} ${esc(r.name)}:</b> ${esc(r.req)}</p>`).join('')}` : ''}
       ${[...new Set(lines.map((l) => l.item).filter((id) => D.ITEM_REQ[id]))].map((id) => `<p class="txt">${esc(D.ITEM_REQ[id])}</p>`).join('')}
       <div class="sign"><div>Datum</div><div>Zpracoval: ${esc(st.projektant)}</div></div>`;
   }
@@ -584,33 +640,37 @@ summary .tk { font: 700 12px var(--read); white-space: nowrap; }
     const host = document.createElement('div');
     host.style.cssText = 'position:absolute;left:-10000px;top:0;background:#fff';
     const el = document.createElement('div');
-    el.className = 'paper'; el.style.cssText = 'width:186mm;margin:0;padding:0;background:#fff;color:#111';
+    el.className = 'paper'; el.style.cssText = 'width:273mm;margin:0;padding:0;background:#fff;color:#111';
     el.innerHTML = protocolHTML();
     host.appendChild(el); document.body.appendChild(host);
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       const top = el.getBoundingClientRect().top;
       // místa, kde smí být konec strany (spodní hrany řádků a bloků), v CSS px
-      const cuts = [...el.querySelectorAll('tr, .sec, .meta, .txt, .ph, .sign')].filter((n) => !(n.nextElementSibling && n.nextElementSibling.classList.contains('q'))).map((n) => n.getBoundingClientRect().bottom - top).sort((a, b) => a - b);
+      const breaks = [...el.querySelectorAll('.pb')].map((n) => n.getBoundingClientRect().top - top);
+      const cuts = [...el.querySelectorAll('tr, .sec, .meta, .txt, .ph, .sign, .vp')].filter((n) => !(n.nextElementSibling && n.nextElementSibling.classList.contains('q'))).map((n) => n.getBoundingClientRect().bottom - top).sort((a, b) => a - b);
       const SC = 3;
       const canvas = await window.html2canvas(el, { scale: SC, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0, windowWidth: el.scrollWidth + 40 });
-      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
-      const MX = 12, MT = 12, AW = 186, AH = 297 - 2 * MT - 6;
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape', compress: true });
+      const MX = 12, MT = 10, AW = 273, AH = 210 - 2 * MT - 6;
       const pxPerMm = canvas.width / SC / AW;          // CSS px na 1 mm
       const pageH = AH * pxPerMm;
       const total = canvas.height / SC;
       let y = 0, page = 0;
       while (y < total - 1) {
         let end = Math.min(total, y + pageH);
-        if (end < total) { const c = cuts.filter((v) => v > y + 40 && v <= end); if (c.length) end = c[c.length - 1]; }
+        const fb = breaks.find((v) => v > y + 1 && v < end);
+        if (fb !== undefined) end = fb;
+        else if (end < total) { const c = cuts.filter((v) => v > y + 40 && v <= end); if (c.length) end = c[c.length - 1]; }
         const part = document.createElement('canvas');
         part.width = canvas.width; part.height = Math.ceil((end - y) * SC);
         part.getContext('2d').drawImage(canvas, 0, -y * SC);
         if (page) pdf.addPage();
         pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', MX, MT, AW, (end - y) / pxPerMm);
-        pdf.setFontSize(8); pdf.text(String(page + 1), 105, 297 - 6, { align: 'center' });
+        pdf.setFontSize(8); pdf.text(page + 1 + '/' + '{N}', 148.5, 210 - 5, { align: 'center' });
         y = end; page++;
       }
+      if (pdf.putTotalPages) pdf.putTotalPages('{N}');
       return pdf.output('blob');
     } finally { host.remove(); }
   }
