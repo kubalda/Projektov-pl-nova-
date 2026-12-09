@@ -15,7 +15,7 @@ Poslední aktualizace: 9. 12. 2026
 | Lana AlFe (AL1/ST1A) 25/4, 42/7, 70/11-1, 100/25, 110/22, 150/25 – vn i nn | ✅ 100 % | 1 | 1 | KL ČEZd A206.001.N |
 | Pramence ocelové Fe 35, 50, 70 – vn i nn | ✅ 100 % | 1 | 1 | KL ČEZd A206.002.F |
 | Lana AlFe nn starších typů (ZSNP, AlFe 3/4/6 – 17 typů 16 až 70 mm²) | ✅ 100 % | 1 | 1 | ČEZd tabulka „vodiče pro vedení nn“ |
-| Vodiče Cu a Al holé | 🟡 | 2 | 0 | – |
+| Vodič Cu holý | 🟡 | 1 | 0 | – |
 | Závěsný kabel AES (izolované vodiče nn) | 🟡 | 1 | 0 | – |
 | Izolátory nn | 🟡 | 1 | 0 | – |
 | Konzoly venkovního vedení **vn** | 🟡 | 1 | 0 | – |
@@ -30,7 +30,7 @@ Poslední aktualizace: 9. 12. 2026
 | Trafostanice (transformátory, rozvaděče, skelety, stožárové TS, akumulátory) | 🟡 | 7 | 0 | – |
 | Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | – |
 | Zemní a stavební práce, obaly, kácení | 🟡 | 13 | 0 | – |
-| **Celkem** | | **101** | **51** | |
+| **Celkem** | | **100** | **51** | |
 
 ## Kódy odpadů a nakládání s nimi
 

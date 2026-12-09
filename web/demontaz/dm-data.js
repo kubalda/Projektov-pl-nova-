@@ -183,7 +183,6 @@
         ['60/14 ZSNP', 0.28318], ['70/11 ZSNP', 0.28563], ['70/11-1 ZSNP', 0.26975], ['70 mm² AlFe 3', 0.3866], ['70 mm² AlFe 4', 0.3573],
         ['70-1 mm² AlFe 6', 0.2709], ['70-2 mm² AlFe 6', 0.2728]] },
     { id: 'cu', g: 'vodice', name: 'Vodič Cu holý', unit: 'm', code: '17 04 01', src: ORIENT, vars: [['10 mm²', 0.09], ['16 mm²', 0.144], ['25 mm²', 0.226], ['35 mm²', 0.316]] },
-    { id: 'al', g: 'vodice', name: 'Vodič Al holý', unit: 'm', code: '17 04 02', src: ORIENT, vars: [['16 mm²', 0.044], ['25 mm²', 0.069], ['35 mm²', 0.096], ['50 mm²', 0.137], ['70 mm²', 0.19]] },
     // Katalogový list ČEZd A206.002.F (15. 10. 2023) – jmenovitá hmotnost [kg/km] / 1000
     { id: 'fep', g: 'vodice', name: 'Pramenec ocelový Fe (FeZn lano)', note: 'vodič, zemnicí lano, kotvení', unit: 'm', code: FE, src: 'ČEZd KL A206.002.F',
       vars: [['35 Fe 540', 0.28068], ['50 Fe 540', 0.40242], ['70 Fe 980', 0.61713]] },
