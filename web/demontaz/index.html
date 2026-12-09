@@ -93,13 +93,10 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
 .ws.N { box-shadow: inset 3px 0 0 var(--bad); } .ws.O { box-shadow: inset 3px 0 0 var(--ok); }
 .ws .hd { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
 .ws .hd b { font-size: 15px; } .ws .hd .t { margin-left: auto; font: 800 15px var(--read); white-space: nowrap; }
-.ws .ctl { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 6px; }
-.ws .ctl label { display: grid; gap: 2px; font: 600 11px var(--read); color: var(--muted); }
-.ws .ctl select, .ws .ctl input { font-size: 14px; padding: 5px 8px; }
+.ws .how { font: 600 14px var(--read); }
 .ws .req { font: 500 12px/1.4 var(--read); color: var(--muted); }
 .ws .warn { font: 700 12px/1.4 var(--read); color: var(--warn); }
 .ws .warn:empty { display: none; }
-@media (max-width: 760px) { .ws .ctl { grid-template-columns: 1fr; } .ws .ctl select, .ws .ctl input { font-size: 16px; } }
 .paper .pt .q td { font-size: 7.4pt; color: #333; border-top: 0; padding-top: 0; }
 .totals { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 12px 0; }
 .totals .v { font: 800 22px var(--read); }
@@ -163,7 +160,6 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
         <label class="f">Jméno a příjmení projektanta<input id="f-projektant" autocomplete="name" placeholder="např. Jan Novák"></label>
         <label class="f">Název projektu<input id="f-nazev" placeholder="např. Obec, ul. Polní, kVN, kNN"></label>
         <label class="f">Číslo projektu<input id="f-cislo" placeholder="např. IZ-12-0000000"></label>
-        <label class="f">Telefon (nepovinné)<input id="f-telefon" type="tel" autocomplete="tel" placeholder="např. 600 000 000"></label>
       </div>
     </div>
 
@@ -190,7 +186,7 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
     <div class="panel">
       <h2><span class="step">4</span>Vzniklé odpady</h2>
       <div class="totals" id="totals"></div>
-      <p class="msg">Způsob nakládání je předvyplněný podle požadavku investora (VP_A k ČEZd_ME_0343). Když ho změníte, zdůvodněte to v poznámce.</p>
+      <p class="msg">Způsob nakládání i požadavky investora určuje program sám podle VP_A k ČEZd_ME_0343 – není potřeba nic vyplňovat.</p>
       <div id="sum"></div>
       <div class="actions" style="margin-top:14px">
         <button class="btn gold" id="btn-pdf" type="button">📄 Uložit protokol do PDF</button>
@@ -224,11 +220,11 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
 
   // ── stav (pamatuje se v prohlížeči) ──
   const KEY = 'dm_vykaz_v1';
-  let st = { projektant: '', nazev: '', cislo: '', telefon: '', lines: [], waste: {} };
+  let st = { projektant: '', nazev: '', cislo: '', lines: [] };
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.lines)) st = Object.assign(st, s); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-  if (!st.waste) st.waste = {};
-  ['projektant', 'nazev', 'cislo', 'telefon'].forEach((k) => { $('f-' + k).value = st[k] || ''; });
+  delete st.waste; delete st.telefon;   // údaje ze starší verze
+  ['projektant', 'nazev', 'cislo'].forEach((k) => { $('f-' + k).value = st[k] || ''; });
 
   // řádek výkazu: { key, item, name, unit, src, qty, parts: [{ p, code, kg }] }
   function makeLine(item, vi) {
@@ -345,42 +341,32 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
     changed(true);
   });
 
-  // ── souhrn (krok 4): odpady a nakládání s nimi ──
+  // ── souhrn (krok 4): způsob nakládání a upozornění určuje program sám ──
   const H = (c) => D.HANDLING[c] || { m: '', req: '' };
-  const wst = (c) => { const d = H(c).m; const w = st.waste[c] || {}; return { m: w.m != null ? w.m : d, osoba: w.osoba || '', pozn: w.pozn || '', def: d }; };
-  function wasteWarn(r) {
-    const w = wst(r.code), out = [];
-    if (!w.m) out.push('Vyberte způsob nakládání – investor ho u tohoto odpadu nepředvyplnil.');
-    else if (w.def && w.m !== w.def && !w.pozn.trim()) out.push(`Změněno z „${w.def}“ – zdůvodněte v poznámce.`);
-    const lim = H(r.code).limitT; if (lim && r.kg / 1000 > lim) out.push(`Množství přesahuje ${fmt(lim, 0)} t – kontaktujte technika ekologie ČEZd (viz požadavek investora).`);
-    return out.join(' ');
+  function handling(r, lines) {
+    const h = H(r.code), auto = !h.m;
+    const m = h.m || D.AUTO[r.code] || 'uložení na skládce';
+    const notes = [];
+    if (auto) notes.push(D.HANDLING[r.code] ? 'Způsob doplněn programem (investor ho nepředvyplňuje).' : 'Způsob doplněn programem (odpad není v seznamu investora).');
+    if (h.limitT && r.kg / 1000 > h.limitT) notes.push(`Množství nad ${fmt(h.limitT, 0)} t – kontaktovat technika ekologie ČEZd.`);
+    if (lines.some((l) => D.ITEM_REQ[l.item] && l.parts.some((p) => p.code === r.code))) notes.push('Transformátor – ověřit PCB, ihned předat majiteli (viz poznámky).');
+    return { m, req: h.req, notes, auto };
   }
   function renderSummary() {
-    const s = summary();
+    const s = summary(); const lines = st.lines.filter((l) => l.qty > 0);
     if ($('lines-tot')) $('lines-tot').textContent = fmt(s.all) + ' kg';
     $('totals').innerHTML = `<div><div class="v">${fmt(s.all / 1000, 3)} t</div><div class="l">odpadů celkem</div></div>
       <div><div class="v">${fmt(s.O / 1000, 3)} t</div><div class="l">ostatní (O)</div></div>
       <div><div class="v N">${fmt(s.N / 1000, 3)} t</div><div class="l">nebezpečné (N)</div></div>`;
-    $('sum').innerHTML = s.rows.length ? s.rows.map((r) => { const w = wst(r.code); return `
-      <div class="ws ${r.cat}" data-code="${r.code}">
+    $('sum').innerHTML = s.rows.length ? s.rows.map((r) => { const w = handling(r, lines); return `
+      <div class="ws ${r.cat}">
         <div class="hd"><b>${codeLabel(r.code)}</b><span>${esc(r.name)}</span><span class="chip ${r.cat}">${r.cat === 'N' ? 'nebezpečný' : 'ostatní'}</span><span class="t">${fmt(r.kg / 1000, 3)} t</span></div>
-        <div class="ctl">
-          <label>Způsob nakládání<select data-w="m"><option value="">— vyberte —</option>${D.METHODS.map(([m]) => `<option${m === w.m ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
-          <label>Oprávněná osoba / zařízení (nepovinné)<input data-w="osoba" value="${esc(w.osoba)}" placeholder="název, IČZ"></label>
-          <label>Poznámka<input data-w="pozn" value="${esc(w.pozn)}" placeholder="${w.def ? 'zdůvodnění při změně způsobu' : ''}"></label>
-        </div>
-        ${H(r.code).req ? `<div class="req"><b>Požadavek investora:</b> ${esc(H(r.code).req)}</div>` : ''}
-        <div class="warn" data-warn>${esc(wasteWarn(r))}</div>
+        <div class="how">Způsob nakládání: <b>${esc(w.m)}</b>${w.auto ? ' <span class="chip est">doplněno programem</span>' : ''}</div>
+        ${w.req ? `<div class="req"><b>Požadavek investora:</b> ${esc(w.req)}</div>` : ''}
+        ${w.notes.filter((n) => !n.startsWith('Způsob')).map((n) => `<div class="warn">⚠ ${esc(n)}</div>`).join('')}
       </div>`; }).join('')
       : '<p class="empty">Odpady se spočítají, jakmile bude ve výkazu nějaká položka.</p>';
   }
-  $('sum').addEventListener('input', (e) => {
-    const k = e.target.dataset.w; if (!k) return;
-    const box = e.target.closest('[data-code]'); const c = box.dataset.code;
-    st.waste[c] = Object.assign({}, st.waste[c], { [k]: e.target.value });
-    const r = summary().rows.find((x) => x.code === c); box.querySelector('[data-warn]').textContent = wasteWarn(r);
-    save(); $('paper').innerHTML = protocolHTML();
-  });
 
   function changed(full) {
     save();
@@ -408,7 +394,7 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
       <table class="meta">
         <tr><td>Název stavby:</td><td>${esc(st.nazev)}</td></tr>
         <tr><td>Číslo stavby:</td><td>${esc(st.cislo)}</td></tr>
-        <tr><td>Projektant:</td><td>${esc(st.projektant)}${st.telefon ? ', tel. ' + esc(st.telefon) : ''}</td></tr>
+        <tr><td>Projektant:</td><td>${esc(st.projektant)}</td></tr>
         <tr><td>Datum vytvoření:</td><td>${fmtDate(today())}</td></tr>
       </table>
       <div class="sec">II. Demontovaný materiál</div>
@@ -416,13 +402,13 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
         <tbody>${mat}</tbody><tfoot><tr><td></td><td colspan="4">Celkem</td><td class="r">${fmt(s.all)}</td><td></td></tr></tfoot></table>`
         : '<p class="txt"><i>Zatím nebyl vybrán žádný demontovaný materiál.</i></p>'}
       <div class="sec">III. Seznam předpokládaného vzniku odpadů a nakládání s nimi</div>
-      ${s.rows.length ? `<table class="pt"><thead><tr><th>Odpad</th><th class="c">Kód</th><th class="c">Kat.</th><th>Způsob nakládání</th><th>Oprávněná osoba / zařízení</th><th class="r">Množství [t]</th><th>Poznámka</th></tr></thead>
-        <tbody>${s.rows.map((r) => { const w = wst(r.code), q = H(r.code).req; return `<tr><td>${esc(r.name)}</td><td class="c"><b>${codeLabel(r.code)}</b></td><td class="c">${r.cat}</td>
-          <td>${esc(w.m || '–')}</td><td>${esc(w.osoba)}</td><td class="r">${fmt(r.kg / 1000, 3)}</td><td>${esc(w.pozn)}</td></tr>` +
-          (q ? `<tr class="q"><td colspan="7"><b>Požadavek investora:</b> ${esc(q)}</td></tr>` : ''); }).join('')}</tbody>
-        <tfoot><tr><td colspan="5">Ostatní odpady (O) celkem</td><td class="r">${fmt(s.O / 1000, 3)}</td><td></td></tr>
-          <tr><td colspan="5">Nebezpečné odpady (N) celkem</td><td class="r">${fmt(s.N / 1000, 3)}</td><td></td></tr>
-          <tr><td colspan="5">Odpady celkem</td><td class="r">${fmt(s.all / 1000, 3)}</td><td></td></tr></tfoot></table>` : ''}
+      ${s.rows.length ? `<table class="pt"><thead><tr><th>Odpad</th><th class="c">Kód</th><th class="c">Kat.</th><th>Způsob nakládání</th><th class="r">Množství [t]</th><th>Poznámka</th></tr></thead>
+        <tbody>${s.rows.map((r) => { const w = handling(r, lines); return `<tr><td>${esc(r.name)}</td><td class="c"><b>${codeLabel(r.code)}</b></td><td class="c">${r.cat}</td>
+          <td>${esc(w.m)}</td><td class="r">${fmt(r.kg / 1000, 3)}</td><td>${esc(w.notes.join(' '))}</td></tr>` +
+          (w.req ? `<tr class="q"><td colspan="6"><b>Požadavek investora:</b> ${esc(w.req)}</td></tr>` : ''); }).join('')}</tbody>
+        <tfoot><tr><td colspan="4">Ostatní odpady (O) celkem</td><td class="r">${fmt(s.O / 1000, 3)}</td><td></td></tr>
+          <tr><td colspan="4">Nebezpečné odpady (N) celkem</td><td class="r">${fmt(s.N / 1000, 3)}</td><td></td></tr>
+          <tr><td colspan="4">Odpady celkem</td><td class="r">${fmt(s.all / 1000, 3)}</td><td></td></tr></tfoot></table>` : ''}
       <div class="sec">IV. Poznámky</div>
       <p class="txt">Odpady jsou zařazeny podle vyhlášky č. 8/2021 Sb., o Katalogu odpadů; kód označený hvězdičkou (*) a kategorie N značí odpad nebezpečný.
         Způsoby nakládání a požadavky investora podle ${esc(D.HANDLING_SRC)}. S odpady bude naloženo v souladu se zákonem č. 541/2020 Sb., o odpadech –
@@ -438,8 +424,6 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
       if (!$(id).value.trim()) { miss.push(n); $(id).setAttribute('aria-invalid', 'true'); }
     });
     if (!st.lines.some((l) => l.qty > 0)) miss.push('alespoň jednu demontovanou položku');
-    const bad = summary().rows.filter((r) => { const w = wst(r.code); return !w.m || (w.def && w.m !== w.def && !w.pozn.trim()); }).map((r) => codeLabel(r.code));
-    if (bad.length) miss.push('způsob nakládání, popř. zdůvodnění změny u odpadu ' + bad.join(', '));
     const m = $('form-msg');
     if (miss.length) { m.textContent = 'Doplňte: ' + miss.join(', ') + '.'; m.className = 'msg err'; return false; }
     m.className = 'msg'; m.textContent = ''; return true;
@@ -452,8 +436,8 @@ details.grp > summary .cnt { margin-left: auto; color: var(--gold); font-size: 1
       const b = $('btn-reset'); b.dataset.sure = '1'; b.textContent = 'Opravdu smazat celý výkaz?';
       setTimeout(() => { delete b.dataset.sure; b.textContent = 'Nový prázdný výkaz'; }, 3000); return;
     }
-    st = { projektant: '', nazev: '', cislo: '', telefon: '', lines: [], waste: {} };
-    ['projektant', 'nazev', 'cislo', 'telefon'].forEach((k) => { $('f-' + k).value = ''; $('f-' + k).removeAttribute('aria-invalid'); });
+    st = { projektant: '', nazev: '', cislo: '', lines: [] };
+    ['projektant', 'nazev', 'cislo'].forEach((k) => { $('f-' + k).value = ''; $('f-' + k).removeAttribute('aria-invalid'); });
     const b = $('btn-reset'); delete b.dataset.sure; b.textContent = 'Nový prázdný výkaz';
     $('form-msg').textContent = ''; changed(true);
   });

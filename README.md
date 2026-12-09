@@ -35,8 +35,10 @@
 - Hmotnosti konzol a výzbroje venkovního vedení nn jsou z PNE 34 8401 (přílohy 01–51; u příloh 30, 35 a 49 norma hmotnost
   neuvádí, proto chybí). Ostatní skupiny mají zatím orientační hmotnosti (v programu označené „orientační“) – nahradí se podle podkladů.
 - Způsob nakládání s každým odpadem a požadavky investora podle VP_A k ČEZd_ME_0343 „Seznam předpokládaného vzniku
-  odpadů“ (rev. 01, 1. 5. 2024) – `HANDLING` v `dm-data.js`. Způsob je předvyplněný; když ho projektant změní, musí to zdůvodnit
-  v poznámce. Kódy 17 02 02, 17 02 03, 16 02 09 a 16 06 01 v podkladu ČEZd nejsou – způsob vybírá projektant.
+  odpadů“ (rev. 01, 1. 5. 2024) – `HANDLING` v `dm-data.js`. Krok 4 hlídá program sám, projektant nic nevyplňuje:
+  způsob nakládání bere z VP_A, kde ho investor nepředvyplňuje (nebo kód v podkladu není – 17 02 02, 17 02 03, 16 02 09,
+  16 06 01), doplní ho podle `AUTO` v `dm-data.js` a v protokolu to poznamená. Hlídá i limity (keramické izolátory nad 4 t)
+  a transformátory (PCB).
 - V Portálech (i v Projekt Manageru) je dlaždice „Demontáž“.
 
 - `web/kalkulacka/` je převzatá z repozitáře `kubalda/Kalkula-ka-uzemn-n-` (složka `web/`, verze 2.0.12,

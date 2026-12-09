@@ -84,6 +84,24 @@
     '17 09 04': { m: 'recyklace', req: 'Investor požaduje přednostně recyklaci tohoto odpadu před skládkováním.' },
     '20 02 01': { m: 'kompostování', req: 'V případě, kdy nebude možno dřevní hmotu štěpkovat a ponechat na místě, upřednostnit kompostování.' },
   };
+  // Kde investor způsob nepředvyplnil (m = ''), doplní ho program podle hierarchie nakládání s odpady a běžné praxe;
+  // v protokolu je takový způsob označen poznámkou. Patří sem i kódy, které VP_A neobsahuje.
+  const AUTO = {
+    '15 01 02': 'recyklace',                       // plastové obaly
+    '15 01 10': 'odstranění ve spalovně odpadů',    // obaly od nebezpečných látek
+    '16 02 09': 'odstranění ve spalovně odpadů',    // PCB se musí zneškodnit
+    '16 02 13': 'recyklace',                       // zařízení po odstranění nebezpečných složek
+    '16 06 01': 'recyklace',                       // olověné akumulátory – zpětný odběr
+    '17 01 06': 'uložení na skládce',
+    '17 02 01': 'recyklace',                       // neznečištěné dřevo (příl. 24 vyhl. 273/2021 Sb.)
+    '17 02 02': 'recyklace',                       // sklo (příl. 4 bod E vyhl. 273/2021 Sb.)
+    '17 02 03': 'recyklace',                       // plasty
+    '17 02 04': 'odstranění ve spalovně odpadů',    // impregnované dřevo
+    '17 04 10': 'recyklace',                       // olejové kabely – získání kovů
+    '17 05 03': 'uložení na skládce',
+    '17 06 05': 'uložení na skládce',              // azbest
+    '17 09 03': 'uložení na skládce',
+  };
   // Požadavky vázané na konkrétní položku (platí i když se odpad vede pod jiným kódem)
   const ITEM_REQ = {
     tr: 'Transformátory: ' + HANDLING['16 02 13'].req,
@@ -216,5 +234,5 @@
     { id: 'obn', g: 'stavba', name: 'Obaly od nebezpečných látek', unit: 'kg', code: '15 01 10', src: ORIENT, kg: 1 },
   ];
 
-  root.DM = { CODES, GROUPS, ITEMS, ORIENT, METHODS, HANDLING, ITEM_REQ, HANDLING_SRC: 'VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů' };
+  root.DM = { CODES, GROUPS, ITEMS, ORIENT, METHODS, HANDLING, AUTO, ITEM_REQ, HANDLING_SRC: 'VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů' };
 })(typeof window !== 'undefined' ? window : globalThis);
