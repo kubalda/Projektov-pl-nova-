@@ -191,7 +191,12 @@
     // Katalogový list ČEZd A107.001F (1. 2. 2023) – hmotnost (inf.) [kg/km] / 1000; kód odpadu dle KL 17 04 11
     { id: 'aykyz', g: 'vodice', name: 'Závěsný kabel 1-AYKYz-J', note: 's ocelovým nosným lanem, přípojky', unit: 'm', code: '17 04 11', src: 'ČEZd KL A107.001F',
       vars: [['4×16', 0.755], ['4×25', 0.915], ['4×35', 1.221]] },
-    { id: 'aes', g: 'vodice', name: 'Závěsný kabel AES (izolované vodiče nn)', unit: 'm', code: '17 04 11', src: ORIENT, vars: [['2×16', 0.14], ['4×16', 0.27], ['4×25', 0.39], ['4×35', 0.5], ['4×50', 0.68], ['4×70', 0.93], ['4×95', 1.23], ['4×120', 1.53], ['3×70+54,6', 0.9], ['3×120+95', 1.47]] },
+    // AES = předchůdce NFA2X: stejná konstrukce (4 žíly Al, bez nosného lana), izolace PE místo XLPE, prakticky shodná tloušťka
+    // izolace i průměr svazku (srovnání v KL ČEZd A106.001H) → hmotnost a kód odpadu 17 04 11 převzaty z NFA2X stejného průřezu
+    { id: 'aesn', g: 'vodice', name: 'Závěsný kabel AES (izolované vodiče nn)', note: 'hmotnost jako NFA2X stejného průřezu', unit: 'm', code: '17 04 11', src: 'ČEZd KL A106.001H',
+      vars: [['4×16', 0.29], ['4×25', 0.43], ['4×35', 0.555], ['4×50', 0.75], ['4×70', 1.01], ['4×95', 1.34], ['4×120', 1.6]] },
+    { id: 'aeso', g: 'vodice', name: 'Závěsný kabel AES – jiné provedení', note: 'nejsou v podkladech', unit: 'm', code: '17 04 11', src: ORIENT,
+      vars: [['2×16', 0.14], ['3×70+54,6', 0.9], ['3×120+95', 1.47]] },
 
     // ── Podpěrné body, izolátory, přístroje (orientačně) ──
     { id: 'sbet', g: 'podpery', name: 'Betonový sloup', unit: 'ks', code: '17 01 01', src: ORIENT, vars: [['9 m', 800], ['10,5 m', 1100], ['12 m', 1500], ['13,5 m', 1900], ['15 m', 2400]] },

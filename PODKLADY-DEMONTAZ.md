@@ -17,7 +17,8 @@ Poslední aktualizace: 9. 12. 2026
 | Lana AlFe nn starších typů (ZSNP, AlFe 3/4/6 – 17 typů 16 až 70 mm²) | ✅ 100 % | 1 | 1 | ČEZd tabulka „vodiče pro vedení nn“ |
 | Izolované vodiče NFA2X (AXS) 4×16 až 4×120 | ✅ 100 % | 1 | 1 | KL ČEZd A106.001H |
 | Závěsný kabel 1-AYKYz-J 4×16, 4×25, 4×35 | ✅ 100 % | 1 | 1 | KL ČEZd A107.001F |
-| Závěsný kabel AES (starší izolované vodiče nn) | 🟡 | 1 | 0 | – |
+| Závěsný kabel AES 4×16 až 4×120 (hmotnost jako NFA2X – srovnání v KL) | ✅ 100 % | 1 | 1 | KL ČEZd A106.001H |
+| Závěsný kabel AES jiné provedení (2×16, 3×70+54,6, 3×120+95) | 🟡 | 1 | 0 | – |
 | Izolátory nn | 🟡 | 1 | 0 | – |
 | Konzoly venkovního vedení **vn** | 🟡 | 1 | 0 | – |
 | Izolátory vn (podpěrné, závěsné, kompozitní) | 🟡 | 3 | 0 | – |
@@ -30,7 +31,7 @@ Poslední aktualizace: 9. 12. 2026
 | Trafostanice (transformátory, rozvaděče, skelety, stožárové TS, akumulátory) | 🟡 | 7 | 0 | – |
 | Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | – |
 | Zemní a stavební práce, obaly, kácení | 🟡 | 13 | 0 | – |
-| **Celkem** | | **100** | **53** | |
+| **Celkem** | | **101** | **54** | |
 
 ## Kódy odpadů a nakládání s nimi
 
@@ -59,7 +60,7 @@ Poslední aktualizace: 9. 12. 2026
 ## Co by pomohlo nejvíc (podle toho, co se demontuje nejčastěji)
 
 1. Sloupy – betonové a dřevěné (hmotnosti podle délky a typu).
-2. Případně starší závěsné kabely AES.
+2. Případně AES v provedení 2×16, 3×70+54,6, 3×120+95.
 3. Kabely nn a vn (kg/m podle typu a průřezu).
 4. Izolátory nn a vn.
 5. Trafostanice – transformátory (hmotnost celková a oleje podle výkonu), rozvaděče.
