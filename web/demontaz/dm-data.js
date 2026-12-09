@@ -194,9 +194,10 @@
     // AES = předchůdce NFA2X: stejná konstrukce (4 žíly Al, bez nosného lana), izolace PE místo XLPE, prakticky shodná tloušťka
     // izolace i průměr svazku (srovnání v KL ČEZd A106.001H) → hmotnost a kód odpadu 17 04 11 převzaty z NFA2X stejného průřezu
     { id: 'aesn', g: 'vodice', name: 'Závěsný kabel AES (izolované vodiče nn)', note: 'hmotnost jako NFA2X stejného průřezu', unit: 'm', code: '17 04 11', src: 'ČEZd KL A106.001H',
-      vars: [['4×16', 0.29], ['4×25', 0.43], ['4×35', 0.555], ['4×50', 0.75], ['4×70', 1.01], ['4×95', 1.34], ['4×120', 1.6]] },
-    { id: 'aeso', g: 'vodice', name: 'Závěsný kabel AES – jiné provedení', note: 'nejsou v podkladech', unit: 'm', code: '17 04 11', src: ORIENT,
-      vars: [['2×16', 0.14], ['3×70+54,6', 0.9], ['3×120+95', 1.47]] },
+      // jiná provedení přepočtena po žilách z NFA2X (1 žíla = ¼ hmotnosti 4žilového svazku; 54,6 mm² lineárně mezi 50 a 70 mm²):
+      //   2×16 = 2 × 0,0725 = 0,145 · 3×70+54,6 = 3 × 0,2525 + 0,2025 = 0,960 · 3×120+95 = 3 × 0,400 + 0,335 = 1,535 kg/m
+      vars: [['4×16', 0.29], ['4×25', 0.43], ['4×35', 0.555], ['4×50', 0.75], ['4×70', 1.01], ['4×95', 1.34], ['4×120', 1.6],
+        ['2×16', 0.145], ['3×70+54,6', 0.96], ['3×120+95', 1.535]] },
 
     // ── Podpěrné body, izolátory, přístroje (orientačně) ──
     { id: 'sbet', g: 'podpery', name: 'Betonový sloup', unit: 'ks', code: '17 01 01', src: ORIENT, vars: [['9 m', 800], ['10,5 m', 1100], ['12 m', 1500], ['13,5 m', 1900], ['15 m', 2400]] },
