@@ -13,7 +13,7 @@ Poslední aktualizace: 9. 12. 2026
 
 | Oblast | Stav | Položek v programu | Podle dokumentu | Podklad |
 |---|---|---:|---:|---|
-| Konzoly a výzbroj venkovního vedení **nn** | ✅ 100 % | 48 | 48 | PNE 34 8401 |
+| Konzoly a výzbroj venkovního vedení **nn** (vč. stupačky) | ✅ 100 % | 49 | 49 | PNE 34 8401, KL ČEZd A202.292G–295B |
 | Lana AlFe (AL1/ST1A) 25/4, 42/7, 70/11-1, 100/25, 110/22, 150/25 – vn i nn | ✅ 100 % | 1 | 1 | KL ČEZd A206.001.N |
 | Pramence ocelové Fe 35, 50, 70 – vn i nn | ✅ 100 % | 1 | 1 | KL ČEZd A206.002.F |
 | Lana AlFe nn starších typů (ZSNP, AlFe 3/4/6 – 17 typů 16 až 70 mm²) | ✅ 100 % | 1 | 1 | ČEZd tabulka „vodiče pro vedení nn“ |
@@ -21,7 +21,7 @@ Poslední aktualizace: 9. 12. 2026
 | Závěsný kabel 1-AYKYz-J 4×16, 4×25, 4×35 | ✅ 100 % | 1 | 1 | KL ČEZd A107.001F |
 | Závěsný kabel AES 4×16 až 4×120, 2×16, 3×70+54,6, 3×120+95 (přepočet z NFA2X – srovnání v KL) | ✅ 100 % | 1 | 1 | KL ČEZd A106.001H |
 | Izolátory nn | 🟡 | 1 | 0 | – |
-| Konzoly a výzbroj venkovního vedení **vn** – konzoly A, B, C, D, K, P–a, 4xV, 4xIZV, DZL, zábrana ZPV, ES–PS | ✅ 100 % | 11 | 11 | KL ČEZd A0202.101A–121A (SEG – Východ, EGE – Morava) |
+| Konzoly a výzbroj venkovního vedení **vn** – příhradové stožáry: A, B, C, D, K, P–a, 4xV, 4xIZV, DZL, zábrana ZPV, ES–PS; betonové sloupy: Delta V, Pařát III, rovinné, Pařát BirdSafe, ptačí dosedací tyč, provozní žebřík k ÚO | ✅ 100 % | 17 | 17 | KL ČEZd A0202.101A–121A (SEG – Východ, EGE – Morava), A202.021H–024A, A202.221B, A202.291F |
 | Izolátory vn (podpěrné, závěsné, kompozitní) | 🟡 | 3 | 0 | – |
 | Přístroje vn (svodiče, úsekové odpínače, pojistky) | 🟡 | 3 | 0 | – |
 | **Betonové sloupy** 9/3 až 13,5/10 (21 typů) | ✅ 100 % | 1 | 1 | KL ČEZd A0201.201A |
@@ -39,7 +39,7 @@ Poslední aktualizace: 9. 12. 2026
 | Trafostanice (transformátory, rozvaděče, skelety, stožárové TS, akumulátory) | 🟡 | 7 | 0 | – |
 | Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | – |
 | Zemní a stavební práce, obaly, kácení | 🟡 | 13 | 0 | – |
-| **Celkem** | | **114** | **74** | |
+| **Celkem** | | **121** | **81** | |
 
 ## Kódy odpadů a nakládání s nimi
 
@@ -72,6 +72,8 @@ Originály všech dokumentů jsou uložené v soukromém repozitáři **kubalda/
 | 12/2026 | KL ČEZd A0201.101A / A0201.102A – příhradové stožáry vn (15. 10. 2022) | hmotnost dříku 43 typů bez dělení / dělený nad základem – Východ: SEG, Morava: EGE; kód 17 04 05; bez konzol |
 | 12/2026 | EGÚ Brno – Základy příhradových stožárů (11/2013, aktualizace 02/2023) | objem betonu 46 typů × 9 zemin, celá ČR; samostatná položka, přidá se automaticky se stožárem, 2 400 kg/m³ |
 | 12/2026 | KL ČEZd A0202.101A–121A – konzoly a výzbroj pro příhradové stožáry vn (15. 10. 2022) | 21 listů: konzoly A, B, C, D, K, P–a, 4xV, 4xIZV, DZL, zábrana ZPV (SEG / EGE) a ES–PS (Energetika servis); kód 17 04 05 |
+| 12/2026 | KL ČEZd A202.021H, 022I, 023J, 024A, 221B – konzoly vn na betonové sloupy | Delta V (DV 11–71), Pařát III lehká, rovinné (lehká, se vzpěrami, těžká, odbočná), Pařát BirdSafe, ptačí dosedací tyč 1300; všechny regiony, kód 17 04 05 |
+| 12/2026 | KL ČEZd A202.291F, 292G, 293C, 294B, 295B – žebříky provozní, stupačka, třmen svorníkový, objímka kotevní, tyč kotevní | nové položky Žebřík provozní k ÚO (2,3 m 35 kg / 4,0 m 48,5 kg) a Stupačka (2,5 kg); třmeny doplněny o 270/280 a 350/390; objímka a tyč kotevní potvrzují hodnoty PNE 34 8401 |
 | 12/2026 | KL ČEZd A201.501F – betonové patky pro dřevěné sloupy (16. 6. 2023) | hmotnosti EZP 20/40/60 H, kód 17 01 01 |
 | 12/2026 | VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů | způsob nakládání, požadavky investora, limit 4 t keram. izolátorů, PCB u transformátorů |
 
