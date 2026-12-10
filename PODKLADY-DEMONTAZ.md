@@ -22,7 +22,8 @@ Poslední aktualizace: 9. 12. 2026
 | Závěsný kabel AES 4×16 až 4×120, 2×16, 3×70+54,6, 3×120+95 (přepočet z NFA2X – srovnání v KL) | ✅ 100 % | 1 | 1 | KL ČEZd A106.001H |
 | Izolátory nn | 🟡 | 1 | 0 | – |
 | Konzoly a výzbroj venkovního vedení **vn** – příhradové stožáry: A, B, C, D, K, P–a, 4xV, 4xIZV, DZL, zábrana ZPV, ES–PS; betonové sloupy: Delta V, Pařát III, rovinné, Pařát BirdSafe, ptačí dosedací tyč, provozní žebřík k ÚO | ✅ 100 % | 17 | 17 | KL ČEZd A0202.101A–121A (SEG – Východ, EGE – Morava), A202.021H–024A, A202.221B, A202.291F |
-| Izolátory vn (podpěrné, závěsné, kompozitní) | 🟡 | 3 | 0 | – |
+| Izolátory vn podpěrné keramické (EWP 12,5-24S, VPA 135/12, VPA 180/8a, VPAv 180/8, VPA 216/8) a kompozitní (SMT 24/B/T, SMS 25/0/4/T) | ✅ 100 % | 2 | 2 | KL ČEZd A204.002F–007E, A204.010C |
+| Izolátory vn závěsné (skleněný talíř) | 🟡 | 1 | 0 | – |
 | Přístroje vn (svodiče, úsekové odpínače, pojistky) | 🟡 | 3 | 0 | – |
 | **Betonové sloupy** 9/3 až 13,5/10 (21 typů) | ✅ 100 % | 1 | 1 | KL ČEZd A0201.201A |
 | **Betonový základ sloupu** – samostatná položka, 24 typů × 9 zemin; přidá se i automaticky se sloupem | ✅ 100 % | 1 | 1 | EGÚ Brno Základy betonových sloupů 5/2022 |
@@ -39,7 +40,7 @@ Poslední aktualizace: 9. 12. 2026
 | Trafostanice (transformátory, rozvaděče, skelety, stožárové TS, akumulátory) | 🟡 | 7 | 0 | – |
 | Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | – |
 | Zemní a stavební práce, obaly, kácení | 🟡 | 13 | 0 | – |
-| **Celkem** | | **121** | **81** | |
+| **Celkem** | | **121** | **83** | |
 
 ## Kódy odpadů a nakládání s nimi
 
@@ -75,11 +76,11 @@ Originály všech dokumentů jsou uložené v soukromém repozitáři **kubalda/
 | 12/2026 | KL ČEZd A202.021H, 022I, 023J, 024A, 221B – konzoly vn na betonové sloupy | Delta V (DV 11–71), Pařát III lehká, rovinné (lehká, se vzpěrami, těžká, odbočná), Pařát BirdSafe, ptačí dosedací tyč 1300; všechny regiony, kód 17 04 05 |
 | 12/2026 | KL ČEZd A202.291F, 292G, 293C, 294B, 295B – žebříky provozní, stupačka, třmen svorníkový, objímka kotevní, tyč kotevní | nové položky Žebřík provozní k ÚO (2,3 m 35 kg / 4,0 m 48,5 kg) a Stupačka (2,5 kg); třmeny doplněny o 270/280 a 350/390; objímka a tyč kotevní potvrzují hodnoty PNE 34 8401 |
 | 12/2026 | KL ČEZd A201.501F – betonové patky pro dřevěné sloupy (16. 6. 2023) | hmotnosti EZP 20/40/60 H, kód 17 01 01 |
+| 12/2026 | KL ČEZd A204.002F, 003G, 005E, 006E, 007E – podpěrné keramické izolátory vn (Elektroporcelán) a A204.010C – podpěrné kompozitní izolátory vn (DRIBO) | hmotnosti 5 keramických (5,9–20,5 kg; VPA 180/8a 15,3 kg z výkresu výrobce, tabulka KL ji neuvádí) a 2 kompozitních (2,0 / 2,6 kg); celá ČR; kód 17 01 03 / 17 02 03 |
 | 12/2026 | VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů | způsob nakládání, požadavky investora, limit 4 t keram. izolátorů, PCB u transformátorů |
 
 ## Co by pomohlo nejvíc (podle toho, co se demontuje nejčastěji)
 
-1. Izolátory nn a vn (konzoly vn, příhradové stožáry i základy ✅ hotovo).
+1. Izolátory nn a závěsné izolátory vn (podpěrné izolátory vn ✅ hotovo).
 2. Kabely nn a vn (kg/m podle typu a průřezu).
-3. Izolátory nn a vn.
-4. Trafostanice – transformátory (hmotnost celková a oleje podle výkonu), rozvaděče.
+3. Trafostanice – transformátory (hmotnost celková a oleje podle výkonu), rozvaděče.
