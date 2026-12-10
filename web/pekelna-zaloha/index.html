@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pekelná záloha – Čerti v elektrárně</title>
+<meta name="claude:search" content="Satirická retro 3D střílečka z pohledu první osoby, odehrávající se v elektrárně. Hráč běhá chodbami, otevírá dveře kartami a střílí po čertech v reflexních vestách a helmách. Pixelová grafika ve stylu her z 90. let, dvě úrovně a závěrečný boss.">
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden}
 canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated;image-rendering:crisp-edges;cursor:crosshair}
@@ -582,7 +583,7 @@ addEventListener('keydown',e=>{initAudio();K[e.code]=true;
 addEventListener('keyup',e=>{K[e.code]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;mouseDown=false});
 cv.addEventListener('mousedown',e=>{initAudio();if(state!=='play'){if(e.button===0)advance();return}
-  if(document.pointerLockElement!==cv&&cv.requestPointerLock){cv.requestPointerLock();return}if(e.button===0)mouseDown=true});
+  if(document.pointerLockElement!==cv&&cv.requestPointerLock){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(err){}}if(e.button===0)mouseDown=true});
 addEventListener('mouseup',e=>{if(e.button===0)mouseDown=false});
 addEventListener('mousemove',e=>{if(document.pointerLockElement===cv)mouseDX+=e.movementX});
 addEventListener('wheel',e=>{if(state!=='play')return;const o=[1,2,3,4].filter(n=>P.wp[n]);let i=o.indexOf(P.cur);i=(i+(e.deltaY>0?1:-1)+o.length)%o.length;selectW(o[i])});
