@@ -128,7 +128,7 @@
     ['konzoly', 'Konzoly a výzbroj venkovního vedení nn', 'PNE 34 8401'],
     ['konzolyvn', 'Konzoly a výzbroj venkovního vedení vn', ''],
     ['vodice', 'Vodiče venkovního vedení', 'délka = součet délek všech vodičů'],
-    ['podpery', 'Podpěrné body a základy', 'sloupy, stožáry, patky, základy, uzemnění'],
+    ['podpery', 'Podpěrné body a základy', 'sloupy, stožáry, patky, základy'],
     ['izol', 'Izolátory a přístroje', ''],
     ['kabely', 'Kabelová vedení', 'délka = délka kabelu (u jednožilových každá žíla zvlášť)'],
     ['ts', 'Trafostanice, rozvaděče a skříně', ''],
@@ -336,8 +336,6 @@
     { id: 'svod', g: 'izol', name: 'Svodič přepětí vn', unit: 'ks', code: '16 02 14', src: ORIENT, kg: 3 },
     { id: 'uso', g: 'izol', name: 'Úsekový odpínač vn', unit: 'ks', code: '16 02 14', src: ORIENT, kg: 120 },
     { id: 'pojv', g: 'izol', name: 'Pojistkový spodek vn s pojistkou', unit: 'ks', code: '16 02 14', src: ORIENT, kg: 6 },
-    { id: 'zpas', g: 'podpery', name: 'Zemnicí pásek FeZn 30×4', unit: 'm', code: FE, src: ORIENT, kg: 0.94 },
-    { id: 'ztyc', g: 'podpery', name: 'Zemnicí tyč FeZn 2 m', unit: 'ks', code: FE, src: ORIENT, kg: 6 },
 
     // ── Kabelová vedení (orientačně, kg na 1 m kabelu) ──
     { id: 'ayky', g: 'kabely', name: 'Kabel nn Al (AYKY, 1-AYKY)', unit: 'm', code: '17 04 11', src: ORIENT, vars: [['4×16', 0.55], ['4×25', 0.75], ['4×35', 0.9], ['4×50', 1.15], ['4×70', 1.4], ['4×95', 1.75], ['4×120', 2.1], ['4×150', 2.55], ['4×240', 3.8], ['3×120+70', 1.9], ['3×240+120', 3.5]] },
@@ -347,6 +345,8 @@
     { id: 'chr', g: 'kabely', name: 'Chránička kabelová plastová', unit: 'm', code: '17 02 03', src: ORIENT, vars: [['∅50', 0.25], ['∅110', 0.6], ['∅160', 1.1]] },
     { id: 'kdes', g: 'kabely', name: 'Krycí deska kabelu (plast)', unit: 'm', code: '17 02 03', src: ORIENT, kg: 0.8 },
     { id: 'kdeb', g: 'kabely', name: 'Krycí deska / žlab betonový', unit: 'm', code: '17 01 01', src: ORIENT, kg: 25 },
+    { id: 'zpas', g: 'kabely', name: 'Zemnicí pásek FeZn 30×4', unit: 'm', code: FE, src: ORIENT, kg: 0.94 },
+    { id: 'ztyc', g: 'kabely', name: 'Zemnicí tyč FeZn 2 m', unit: 'ks', code: FE, src: ORIENT, kg: 6 },
 
     // ── Trafostanice, rozvaděče, skříně (orientačně) ──
     { id: 'tr', g: 'ts', name: 'Transformátor olejový vn/nn', note: 'olej se vypustí a odevzdá zvlášť', unit: 'ks', src: ORIENT, vars: [['100 kVA', 0, [['olej', '13 03 07', 160], ['transformátor bez oleje', '16 02 14', 460]]], ['160 kVA', 0, [['olej', '13 03 07', 190], ['transformátor bez oleje', '16 02 14', 580]]], ['250 kVA', 0, [['olej', '13 03 07', 240], ['transformátor bez oleje', '16 02 14', 780]]], ['400 kVA', 0, [['olej', '13 03 07', 310], ['transformátor bez oleje', '16 02 14', 1100]]], ['630 kVA', 0, [['olej', '13 03 07', 400], ['transformátor bez oleje', '16 02 14', 1500]]]] },
