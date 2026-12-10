@@ -21,7 +21,7 @@ Poslední aktualizace: 9. 12. 2026
 | Závěsný kabel 1-AYKYz-J 4×16, 4×25, 4×35 | ✅ 100 % | 1 | 1 | KL ČEZd A107.001F |
 | Závěsný kabel AES 4×16 až 4×120, 2×16, 3×70+54,6, 3×120+95 (přepočet z NFA2X – srovnání v KL) | ✅ 100 % | 1 | 1 | KL ČEZd A106.001H |
 | Izolátory nn | 🟡 | 1 | 0 | – |
-| Konzoly a výzbroj venkovního vedení **vn** (vlastní skupina v katalogu) | 🟡 | 1 | 0 | – |
+| Konzoly a výzbroj venkovního vedení **vn** – konzoly A, B, C, D, K, P–a, 4xV, 4xIZV, DZL, zábrana ZPV, ES–PS | ✅ 100 % | 11 | 11 | KL ČEZd A0202.101A–121A (SEG – Východ, EGE – Morava) |
 | Izolátory vn (podpěrné, závěsné, kompozitní) | 🟡 | 3 | 0 | – |
 | Přístroje vn (svodiče, úsekové odpínače, pojistky) | 🟡 | 3 | 0 | – |
 | **Betonové sloupy** 9/3 až 13,5/10 (21 typů) | ✅ 100 % | 1 | 1 | KL ČEZd A0201.201A |
@@ -39,7 +39,7 @@ Poslední aktualizace: 9. 12. 2026
 | Trafostanice (transformátory, rozvaděče, skelety, stožárové TS, akumulátory) | 🟡 | 7 | 0 | – |
 | Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | – |
 | Zemní a stavební práce, obaly, kácení | 🟡 | 13 | 0 | – |
-| **Celkem** | | **104** | **63** | |
+| **Celkem** | | **114** | **74** | |
 
 ## Kódy odpadů a nakládání s nimi
 
@@ -71,12 +71,13 @@ Originály všech dokumentů jsou uložené v soukromém repozitáři **kubalda/
 | 12/2026 | EGÚ Brno – Základy betonových sloupů (3/2013, aktualizace 5/2022) | objem betonu základu pro 24 typů sloupů × 9 zemin (Východ = Majdalena, Morava = ELV); samostatná položka Betonový základ sloupu, přidá se i automaticky se sloupem, 2 400 kg/m³, kód 17 01 01. Překlep v dokumentu: 9/12 Majdalena, jíly měkké 2,04 → 5,04 m³ |
 | 12/2026 | KL ČEZd A0201.101A / A0201.102A – příhradové stožáry vn (15. 10. 2022) | hmotnost dříku 43 typů bez dělení / dělený nad základem – Východ: SEG, Morava: EGE; kód 17 04 05; bez konzol |
 | 12/2026 | EGÚ Brno – Základy příhradových stožárů (11/2013, aktualizace 02/2023) | objem betonu 46 typů × 9 zemin, celá ČR; samostatná položka, přidá se automaticky se stožárem, 2 400 kg/m³ |
+| 12/2026 | KL ČEZd A0202.101A–121A – konzoly a výzbroj pro příhradové stožáry vn (15. 10. 2022) | 21 listů: konzoly A, B, C, D, K, P–a, 4xV, 4xIZV, DZL, zábrana ZPV (SEG / EGE) a ES–PS (Energetika servis); kód 17 04 05 |
 | 12/2026 | KL ČEZd A201.501F – betonové patky pro dřevěné sloupy (16. 6. 2023) | hmotnosti EZP 20/40/60 H, kód 17 01 01 |
 | 12/2026 | VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů | způsob nakládání, požadavky investora, limit 4 t keram. izolátorů, PCB u transformátorů |
 
 ## Co by pomohlo nejvíc (podle toho, co se demontuje nejčastěji)
 
-1. Konzoly vn a izolátory (příhradové stožáry i základy ✅ hotovo).
+1. Izolátory nn a vn (konzoly vn, příhradové stožáry i základy ✅ hotovo).
 2. Kabely nn a vn (kg/m podle typu a průřezu).
 3. Izolátory nn a vn.
 4. Trafostanice – transformátory (hmotnost celková a oleje podle výkonu), rozvaděče.
