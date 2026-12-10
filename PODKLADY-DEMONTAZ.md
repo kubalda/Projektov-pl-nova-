@@ -55,6 +55,8 @@ Poslední aktualizace: 9. 12. 2026
 
 ## Přijaté dokumenty
 
+Originály všech dokumentů jsou uložené v soukromém repozitáři **kubalda/zdroj-SB** (přehled v jeho README). Každý nově zaslaný dokument se po zpracování uloží tam.
+
 | Datum | Dokument | Co z něj program bere |
 |---|---|---|
 | 12/2026 | PNE 34 8401 – konzoly venkovního vedení nn | hmotnosti 48 položek (příl. 01–51) |
