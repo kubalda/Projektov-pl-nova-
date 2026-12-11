@@ -17,7 +17,7 @@ def fix_html(path):
     s = re.sub(r'<link[^>]+rel="manifest"[^>]*>\s*', '', s)
     s = s.replace('href="/"', f'href="{up}index.html"')
     s = s.replace('href="../"', 'href="../index.html"')
-    for sub in ['kalkulacka', 'vnejsi-vlivy', 'portaly']:
+    for sub in ['kalkulacka', 'vnejsi-vlivy', 'portaly', 'identifikator-pozemku']:
         s = s.replace(f'href="/{sub}/"', f'href="{up}{sub}/index.html"')
     s = re.sub(r'(href|src)="/(?!/)', lambda m: f'{m.group(1)}="{up}', s)
     return s
@@ -45,6 +45,8 @@ assert '<body class="night">' in s and '<title>Projektový Plánovač</title>' i
 s = s.replace('<body class="night">', '<body class="night">\n' + banner, 1).replace('<title>Projektový Plánovač</title>', '<title>Projekt Manager 2.0</title>')
 # Vnější vlivy běží jako webová stránka na GitHub Pages (scripts/build-pages.py)
 s = s.replace('<a href="vnejsi-vlivy/index.html" class="portal-card"', '<a href="https://kubalda.github.io/Projektov-pl-nova-/vnejsi-vlivy/" target="_blank" rel="noopener" class="portal-card"')
+# Identifikátor pozemku volá veřejné mapové služby ČÚZK – běží také na GitHub Pages
+s = s.replace('<a href="identifikator-pozemku/index.html" class="portal-card"', '<a href="https://kubalda.github.io/Projektov-pl-nova-/identifikator-pozemku/" target="_blank" rel="noopener" class="portal-card"')
 open(p, 'w', encoding='utf-8').write(s)
 left = []
 for dp, dn, fn in os.walk('.'):

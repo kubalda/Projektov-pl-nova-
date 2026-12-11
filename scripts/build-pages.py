@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sestaví webovou verzi Vnějších vlivů pro GitHub Pages (větev gh-pages).
+"""Sestaví webovou verzi Vnějších vlivů a Identifikátoru pozemku pro GitHub Pages (větev gh-pages).
 
 Na GitHub jde jen protokol vnějších vlivů. Projekt Manager zůstává na claude.ai
 (data ve sdílené databázi stránky), proto se sem nekopíruje – ani app.js, ani Firebase.
@@ -40,6 +40,18 @@ for a, b in reps:
     s = s.replace(a, b)
 assert '"/' not in s.replace('="//', ''), 'zbyla absolutní cesta'
 open(os.path.join(OUT, 'vnejsi-vlivy', 'index.html'), 'w', encoding='utf-8').write(s)
+
+# Identifikátor pozemku (veřejné služby ČÚZK; katastr s klíčem jen ve Windows aplikaci)
+IP = os.path.join(WWW, 'identifikator-pozemku')
+os.makedirs(os.path.join(OUT, 'identifikator-pozemku', 'lib'), exist_ok=True)
+for f in ['ip-core.js', 'ip-sources.js', 'ip-docx.js', 'lib/polygon-clipping.umd.min.js']:
+    shutil.copy(os.path.join(IP, f), os.path.join(OUT, 'identifikator-pozemku', f))
+s = open(os.path.join(IP, 'index.html'), encoding='utf-8').read()
+for a, b in reps[:4] + [('<a href="/" class="pm-link">← Projekt Manager</a>', f'<a href="{PM}" class="pm-link" target="_blank" rel="noopener">← Projekt Manager</a>')]:
+    assert a in s, a
+    s = s.replace(a, b)
+assert '"/' not in s.replace('="//', ''), 'zbyla absolutní cesta'
+open(os.path.join(OUT, 'identifikator-pozemku', 'index.html'), 'w', encoding='utf-8').write(s)
 
 open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(
     '<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><title>Protokol vnějších vlivů</title>'

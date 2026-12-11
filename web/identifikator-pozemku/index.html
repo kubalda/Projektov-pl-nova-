@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Identifikátor pozemku | SB Projekt</title>
+<meta name="theme-color" content="#0b1026">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<script src="/pwa.js" defer></script>
+<script src="lib/polygon-clipping.umd.min.js"></script>
+<script src="ip-core.js"></script>
+<script src="ip-sources.js"></script>
+<script src="ip-docx.js"></script>
+<style>
+@font-face { font-family: 'Pixelify Sans'; font-weight: 700; src: url(../fonts/pixelify-sans-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Pixelify Sans'; font-weight: 700; src: url(../fonts/pixelify-sans-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: 'Inter'; font-weight: 400; src: url(../fonts/inter-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 400; src: url(../fonts/inter-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url(../fonts/inter-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url(../fonts/inter-latin-ext-600-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: 'Inter'; font-weight: 700; src: url(../fonts/inter-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 700; src: url(../fonts/inter-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+:root {
+  color-scheme: dark;
+  --night: #0b1026; --steel: #1c2342; --steel-l: #2b3562; --steel-d: #121731; --steel-dd: #070a1a; --panel: #202850;
+  --text: #e8ecff; --muted: #9aa3cf; --gold: #f2c14e; --gold-d: #b8861f; --cyan: #5ad1ff; --cyan-d: #1f6f94;
+  --ok: #46c25a; --warn: #f2a73b; --bad: #ff5a5a;
+  --pixel: 'Pixelify Sans', 'Inter', system-ui, sans-serif; --read: 'Inter', system-ui, sans-serif;
+  --px: polygon(0 6px, 6px 6px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px, 100% calc(100% - 6px),
+        calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px));
+}
+:root[data-scene="day"] { --night: #7bc4fa; --steel: #235797; --steel-l: #4783c9; --steel-d: #1a4479; --steel-dd: #0b2244; --panel: #2a64aa; --text: #ffffff; --muted: #d4e5ff; --cyan: #7fe0ff; --cyan-d: #2a8fc2; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--night); color: var(--text); font: 15px/1.45 var(--read); min-height: 100vh; }
+#scene-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; image-rendering: pixelated; pointer-events: none; }
+.wrap { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 14px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 14px; }
+.wrap > * { min-width: 0; }
+.panel { background: var(--steel); border: 4px solid var(--steel-dd); box-shadow: inset 0 0 0 3px var(--steel-l), inset 0 0 0 6px var(--steel-d); clip-path: var(--px); padding: 18px 20px; }
+.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.logo { background: #fff6dc; color: #1769b3; font: 800 15px/1 var(--read); padding: 5px 8px; border: 2px solid var(--steel-dd); }
+.logo b { color: var(--gold-d); }
+h1 { font: 700 24px var(--pixel); white-space: nowrap; color: var(--gold); text-shadow: 2px 0 #3a2500, -2px 0 #3a2500, 0 2px #3a2500, 0 -2px #3a2500, 3px 3px 0 #3a2500; flex: 1; min-width: 200px; }
+h2 { font: 800 17px var(--read); margin-bottom: 12px; }
+.step { color: var(--gold); margin-right: 6px; }
+.btn, .pm-link { font: 700 14px var(--read); padding: 9px 14px; border: 3px solid var(--steel-dd); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.pm-link { background: var(--steel-l); color: var(--text); }
+.btn { background: var(--cyan); color: #04202e; box-shadow: inset 0 -4px 0 var(--cyan-d), 0 3px 0 var(--steel-dd); }
+.btn.gold { background: var(--gold); color: #2a1a00; box-shadow: inset 0 -4px 0 var(--gold-d), 0 3px 0 var(--steel-dd); }
+.btn.ghost { background: var(--steel-l); color: var(--text); box-shadow: inset 0 -4px 0 var(--steel-d), 0 3px 0 var(--steel-dd); }
+.btn.danger { background: #4a1820; color: #ffb3b3; box-shadow: inset 0 -4px 0 #2a0c12, 0 3px 0 var(--steel-dd); }
+.btn.small { padding: 5px 9px; font-size: 13px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn:focus-visible, .pm-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.msg { font: 600 13px var(--read); color: var(--muted); }
+.msg.err { color: #ffb3b3; } .msg.ok { color: #9be7a6; }
+.hidden { display: none !important; }
+label.f { display: grid; gap: 5px; font: 600 13px var(--read); color: var(--muted); }
+input, select, textarea { font: 600 14px var(--read); padding: 8px 10px; background: var(--steel-dd); color: var(--text); border: 2px solid var(--steel-l); width: 100%; }
+textarea { font-weight: 400; resize: vertical; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--cyan); }
+input[aria-invalid="true"] { border-color: var(--bad); }
+.fields { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.scroll { overflow-x: auto; }
+table.t { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.t th { text-align: left; font: 700 12px var(--read); color: var(--muted); padding: 6px 5px; border-bottom: 2px solid var(--steel-l); white-space: nowrap; }
+table.t td { padding: 4px 5px; border-bottom: 1px solid var(--steel-d); vertical-align: top; }
+table.t td.num { text-align: right; white-space: nowrap; }
+#vstup td input, #vstup td select { padding: 6px 8px; font-size: 13px; }
+#vstup .c-ku { min-width: 170px; } #vstup .c-pc { width: 110px; } #vstup .c-m2 { width: 100px; } #vstup .c-typ { width: 170px; }
+.chip { font: 700 11px var(--read); padding: 1px 6px; border: 1px solid currentColor; white-space: nowrap; display: inline-block; }
+.chip.ok { color: var(--ok); } .chip.warn { color: var(--warn); } .chip.bad { color: var(--bad); }
+.ruc { color: var(--warn); font-style: italic; }
+.vys td input, .vys td textarea { font-size: 12px; padding: 4px 6px; min-width: 120px; }
+.vys td textarea { min-width: 210px; min-height: 50px; }
+.kn-box { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 10px; padding: 10px; background: var(--panel); border: 2px solid var(--steel-dd); }
+details.paste summary { cursor: pointer; font: 700 14px var(--read); color: var(--cyan); margin: 10px 0 6px; }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50; background: var(--gold); color: #2a1a00; font: 700 14px var(--read); padding: 10px 16px; border: 3px solid var(--steel-dd); max-width: 92vw; }
+.small-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+@media (max-width: 760px) { .fields { grid-template-columns: 1fr; } h1 { font-size: 19px; } }
+</style>
+</head>
+<body>
+<canvas id="scene-bg" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header class="panel">
+    <div class="top">
+      <span class="logo">SB<b>⚡</b>projekt</span>
+      <h1>Identifikátor pozemku</h1>
+      <a href="/" class="pm-link">← Projekt Manager</a>
+    </div>
+    <p class="msg" style="margin-top:8px">Soupis dotčených pozemků do části A (vyhl. 131/2024 Sb.) a přehled limitů území. Informativní podklad.</p>
+  </header>
+
+  <section class="panel">
+    <h2><span class="step">1</span>Stavba a katastr</h2>
+    <div class="fields">
+      <label class="f">Název stavby (do záhlaví Wordu)<input id="f-projekt" placeholder="např. Prachatice, ul. Dlouhá – kNN"></label>
+      <div class="f msg" id="kn-stav" style="align-self:end">Zjišťuji stav katastru…</div>
+    </div>
+    <div class="kn-box hidden" id="kn-klic">
+      <span class="msg">Klíč k REST API KN (ApiKey) se uloží jen v tomto počítači, mimo stránku.</span>
+      <input id="kn-klic-input" type="password" autocomplete="off" placeholder="vložte ApiKey" style="max-width:340px">
+      <button class="btn small" id="kn-klic-ulozit">Uložit klíč</button>
+      <button class="btn small danger hidden" id="kn-klic-smazat">Smazat klíč</button>
+      <a class="msg" href="https://registrace.cuzk.gov.cz/" target="_blank" rel="noopener">Kde klíč získat (zdarma)</a>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="step">2</span>Dotčené parcely</h2>
+    <div class="scroll">
+      <table class="t" id="vstup">
+        <thead><tr><th>Katastrální území (název nebo kód)</th><th>Parc. č.</th><th>Zábor trvalý m²</th><th>Zábor dočasný m²</th><th>Typ dotčení</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="actions" style="margin-top:10px">
+      <button class="btn ghost small" id="btn-pridat">+ Přidat řádek</button>
+      <span class="msg">Stavební parcelu pište „st. 123“, pozemkovou „456/2“.</span>
+    </div>
+    <details class="paste">
+      <summary>📋 Vložit seznam z Excelu nebo ze schránky</summary>
+      <p class="msg">Sloupce: k.ú. · p.č. · zábor trvalý · zábor dočasný · typ dotčení (stačí první dva). Zkopírujte buňky v Excelu a vložte sem.</p>
+      <textarea id="paste" rows="5" placeholder="Prachatice	st. 12	45	120	stavba&#10;Prachatice	456/2		300	zařízení staveniště"></textarea>
+      <div class="actions" style="margin-top:6px">
+        <button class="btn small" id="btn-vlozit">Přidat do tabulky</button>
+        <button class="btn ghost small" id="btn-nahradit">Nahradit tabulku</button>
+      </div>
+      <p class="msg err" id="paste-msg"></p>
+    </details>
+    <div class="actions" style="margin-top:14px">
+      <button class="btn gold" id="btn-nacist">🔎 Načíst údaje o parcelách</button>
+      <span class="msg" id="nacist-msg"></span>
+    </div>
+  </section>
+
+  <section class="panel hidden" id="panel-vysledky">
+    <h2><span class="step">3</span>Údaje o parcelách</h2>
+    <p class="msg">Žlutě jsou údaje, které ve veřejných zdrojích nejsou – doplňte je ručně (vlastník a LV jsou jen ve výpisu z katastru). Zapsané údaje zůstávají jen v tomto zařízení.</p>
+    <div class="scroll" style="margin-top:10px">
+      <table class="t vys" id="vysledky">
+        <thead><tr><th>K.ú.</th><th>Parc. č.</th><th>Výměra m²</th><th>Druh / využití</th><th>ZPF · BPEJ</th><th>Výška</th><th>LV</th><th>Vlastník / oprávněný (jméno, adresa, podíl)</th><th>Ochrana</th><th>Poznámka</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div id="lv-seznam" class="small-note"></div>
+  </section>
+
+  <section class="panel hidden" id="panel-export">
+    <h2><span class="step">4</span>Výstup</h2>
+    <div class="actions">
+      <button class="btn gold" id="btn-word">📄 Stáhnout Word (.docx)</button>
+      <span class="msg" id="export-msg"></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="actions">
+      <button class="btn danger small" id="btn-smazat">🗑️ Smazat uložená data a cache</button>
+      <span class="msg">Smaže zadané parcely, ručně zapsané vlastníky a uložené odpovědi služeb z tohoto zařízení.</span>
+    </div>
+  </section>
+</div>
+<div class="toast hidden" id="toast" role="status"></div>
+<script src="../scene-night.js"></script>
+<script>
+(function () {
+  'use strict';
+  const C = window.IPCore, Z = window.IPSources, D = window.IPDocx;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const today = () => new Date().toISOString().slice(0, 10);
+  const STAV_KEY = 'ipoz-stav';
+  let toastT = null;
+  const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.add('hidden'), 4500); };
+
+  // ── stav (jen v tomto zařízení) ──
+  let stav = { projekt: '', vstup: [], vysledky: [] };
+  try { const s = JSON.parse(localStorage.getItem(STAV_KEY)); if (s && Array.isArray(s.vstup)) stav = Object.assign(stav, s); } catch (e) {}
+  const uloz = () => { try { localStorage.setItem(STAV_KEY, JSON.stringify(stav)); } catch (e) {} };
+  const novyRadek = (r = {}) => ({ ku: r.ku || '', kuKod: r.kuKod || null, pc: r.pc || '', zaborTrvaly: r.zaborTrvaly || '', zaborDocasny: r.zaborDocasny || '', typ: r.typ || '', volby: null });
+  if (!stav.vstup.length) stav.vstup = [novyRadek(), novyRadek(), novyRadek()];
+  $('f-projekt').value = stav.projekt || '';
+  $('f-projekt').addEventListener('input', (e) => { stav.projekt = e.target.value; uloz(); });
+
+  // ── vstupní tabulka ──
+  function kreslitVstup() {
+    const typy = ['', ...C.TYPY_DOTCENI];
+    $('vstup').tBodies[0].innerHTML = stav.vstup.map((r, i) => `<tr data-i="${i}">
+      <td class="c-ku">${r.volby && r.volby.length > 1
+        ? `<select data-f="kuKod" aria-label="Vyberte k.ú."><option value="">Víc k.ú. „${esc(r.ku)}“ – vyberte…</option>${r.volby.map((v) => `<option value="${v.kod}" ${v.kod === r.kuKod ? 'selected' : ''}>${esc(v.nazev)} (${v.kod}), obec ${esc(v.obecNazev)}</option>`).join('')}</select>`
+        : `<input data-f="ku" value="${esc(r.ku)}" placeholder="Prachatice nebo 732630" aria-label="Katastrální území">`}</td>
+      <td class="c-pc"><input data-f="pc" value="${esc(r.pc)}" placeholder="st. 123" aria-label="Parcelní číslo"></td>
+      <td class="c-m2"><input data-f="zaborTrvaly" value="${esc(r.zaborTrvaly)}" inputmode="decimal" aria-label="Zábor trvalý"></td>
+      <td class="c-m2"><input data-f="zaborDocasny" value="${esc(r.zaborDocasny)}" inputmode="decimal" aria-label="Zábor dočasný"></td>
+      <td class="c-typ"><select data-f="typ" aria-label="Typ dotčení">${typy.map((t) => `<option value="${esc(t)}" ${t === r.typ ? 'selected' : ''}>${t || '—'}</option>`).join('')}</select></td>
+      <td><button class="btn ghost small" data-del="${i}" title="Odebrat řádek" aria-label="Odebrat řádek">✕</button></td></tr>`).join('');
+  }
+  $('vstup').addEventListener('input', (e) => {
+    const tr = e.target.closest('tr'); const f = e.target.dataset.f; if (!tr || !f) return;
+    const r = stav.vstup[+tr.dataset.i];
+    if (f === 'kuKod') r.kuKod = e.target.value ? Number(e.target.value) : null;
+    else { r[f] = e.target.value; if (f === 'ku') { r.kuKod = null; r.volby = null; } }
+    if (f === 'pc') e.target.removeAttribute('aria-invalid');
+    uloz();
+  });
+  $('vstup').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') e.target.dispatchEvent(new Event('input', { bubbles: true })); });
+  $('vstup').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-del]'); if (!b) return;
+    stav.vstup.splice(+b.dataset.del, 1); if (!stav.vstup.length) stav.vstup.push(novyRadek()); uloz(); kreslitVstup();
+  });
+  $('btn-pridat').addEventListener('click', () => { stav.vstup.push(novyRadek()); uloz(); kreslitVstup(); });
+  function vlozit(nahradit) {
+    const { radky, chyby } = C.parseVlozeno($('paste').value);
+    if (!radky.length) { $('paste-msg').textContent = 'Nic jsem nenašel. Vložte řádky s k.ú. a p.č.'; return; }
+    const prazdne = (r) => !r.ku.trim() && !r.pc.trim();
+    stav.vstup = (nahradit ? [] : stav.vstup.filter((r) => !prazdne(r))).concat(radky.map(novyRadek));
+    $('paste-msg').textContent = chyby.join(' ');
+    $('paste').value = ''; uloz(); kreslitVstup();
+    toast(`Přidáno ${radky.length} řádků.`);
+  }
+  $('btn-vlozit').addEventListener('click', () => vlozit(false));
+  $('btn-nahradit').addEventListener('click', () => vlozit(true));
+
+  // ── katastr s klíčem (jen Windows aplikace) ──
+  let kn = { dostupne: false };
+  async function obnovKN() {
+    kn = await Z.knStav();
+    const box = $('kn-klic');
+    if (!window.sbKatastr) {
+      $('kn-stav').innerHTML = '<span class="chip warn">bez klíče</span> Údaje z veřejného registru RÚIAN. LV, ochrana a plomby se načtou jen ve Windows aplikaci s klíčem ČÚZK.';
+      box.classList.add('hidden'); return;
+    }
+    box.classList.remove('hidden');
+    $('kn-klic-smazat').classList.toggle('hidden', !kn.maKlic);
+    $('kn-stav').innerHTML = kn.maKlic
+      ? `<span class="chip ok">katastr s klíčem</span> Dnes ${kn.volaniDnes || 0} z ${kn.limit} dotazů (limit hlídá aplikace).`
+      : '<span class="chip warn">bez klíče</span> Vložte ApiKey, nebo pokračujte jen s veřejnými údaji.';
+  }
+  $('kn-klic-ulozit').addEventListener('click', async () => {
+    const v = $('kn-klic-input').value.trim(); if (!v) return toast('Vložte klíč.');
+    const r = await window.sbKatastr.ulozKlic(v); $('kn-klic-input').value = '';
+    toast(r.ok ? 'Klíč uložen v tomto počítači.' : r.chyba); obnovKN();
+  });
+  $('kn-klic-smazat').addEventListener('click', async () => { await window.sbKatastr.smazKlic(); toast('Klíč smazán.'); obnovKN(); });
+
+  // ── načtení údajů ──
+  const SEIZ = 'Území ČR má převážně nízkou seizmicitu – ověřit dle ČSN EN 1998-1/NA';
+  const ZDROJ_NORMA = (n) => `${n} (mapa je součástí normy, veřejná služba neexistuje)`;
+  async function zpracuj(r) {
+    const p = C.parseParcela(r.pc);
+    const out = { stavebni: p.stavebni, kmen: p.kmen, podd: p.podd, pcText: p.text || r.pc, zaborTrvaly: r.zaborTrvaly, zaborDocasny: r.zaborDocasny, typ: r.typ, polozky: [], chyby: [], zdroje: [] };
+    if (p.chyba) { out.chyby.push(p.chyba); return out; }
+    // k.ú.
+    let ku;
+    if (r.kuKod && r.volby) ku = r.volby.find((v) => v.kod === r.kuKod);
+    if (!ku) {
+      const volby = await Z.najdiKU(r.ku);
+      if (volby.length > 1 && !r.kuKod) { r.volby = volby; out.chyby.push(`Název „${r.ku}“ má víc katastrálních území – vyberte to správné v tabulce a načtěte znovu.`); return out; }
+      ku = r.kuKod ? volby.find((v) => v.kod === r.kuKod) || volby[0] : volby[0];
+    }
+    Object.assign(out, { kuKod: ku.kod, kuNazev: ku.nazev, obec: ku.obecNazev });
+    // RÚIAN
+    let ruian = null;
+    try { ruian = await Z.parcelaRUIAN(ku.kod, p); }
+    catch (e) { out.chyby.push(e.message); }
+    if (ruian === null && !out.chyby.length) out.chyby.push(`Parcela ${p.text} v k.ú. ${ku.nazev} v RÚIAN neexistuje. Zkontrolujte číslo a typ (st. / pozemková).`);
+    if (ruian) { Object.assign(out, { vymera: ruian.vymera, druh: ruian.druh, druhKod: ruian.druhKod, vyuziti: ruian.vyuziti }); out.zdroje.push({ nazev: ruian.zdroj, datum: ruian.datum }); }
+    // KN s klíčem
+    if (kn.maKlic) {
+      try {
+        const k = await Z.parcelaKN(ku.kod, p);
+        if (k && !k.nenalezeno) {
+          Object.assign(out, { vymera: k.vymera, druh: k.druh || out.druh, vyuziti: k.vyuziti || out.vyuziti, lv: k.lv, ochrana: k.ochrana, bpejKN: k.bpej, plomby: k.plomby });
+          out.zdroje.push({ nazev: k.zdroj, datum: k.datum });
+        } else if (k && k.nenalezeno) out.chyby.push('Katastr (API KN): parcela nenalezena. ' + (k.zpravy || ''));
+      } catch (e) { out.chyby.push('Katastr (API KN): ' + e.message); }
+    }
+    // limity – fáze 1: ZPF, BPEJ, výška, seizmicita, sníh, vítr
+    const dnes = today();
+    const zpf = C.jeZPF(out.druh || out.druhKod);
+    out.polozky.push({ nazev: 'Zemědělský půdní fond', hodnota: zpf === null ? 'nedostupné – ověřit ručně' : zpf ? `ano (${out.druh})` : `ne (${out.druh})`, zdroj: out.lv ? Z.ZDROJ_KN : Z.ZDROJ_RUIAN, datum: dnes });
+    let bpej = out.bpejKN && out.bpejKN.length ? { hodnoty: out.bpejKN, zdroj: Z.ZDROJ_KN, datum: dnes } : null;
+    if (!bpej && ruian && ruian.rings && zpf) {
+      try { bpej = await Z.bpejRUIAN(ruian.rings); } catch (e) { out.polozky.push({ nazev: 'BPEJ', hodnota: 'nedostupné', zdroj: e.message, datum: dnes }); }
+    }
+    if (bpej) {
+      out.bpej = bpej.hodnoty;
+      out.polozky.push({ nazev: 'BPEJ (výměra v parcele)', hodnota: bpej.hodnoty.length ? bpej.hodnoty.map((b) => `${b.kod} (${C.fmtCislo(b.vymera)} m²)`).join(', ') : 'bez BPEJ', zdroj: bpej.zdroj, datum: bpej.datum });
+      if (bpej.hodnoty.length) out.polozky.push({ nazev: 'Třída ochrany ZPF', hodnota: 'ověřit ručně – převod BPEJ na třídu dle vyhl. 48/2011 Sb. se připravuje', zdroj: 'vyhl. č. 48/2011 Sb. ve znění vyhl. č. 364/2023 Sb.', datum: dnes });
+    }
+    if (ruian && ruian.rings) {
+      try { const v = await Z.vyska(Z.bodUvnitr(ruian.rings)); out.vyska = v.hodnota; out.polozky.push({ nazev: 'Nadmořská výška', hodnota: `${v.hodnota} m n. m. (Bpv)`, zdroj: v.zdroj, datum: v.datum }); }
+      catch (e) { out.polozky.push({ nazev: 'Nadmořská výška', hodnota: 'nedostupné', zdroj: Z.ZDROJ_DMR, datum: dnes }); }
+    }
+    out.polozky.push({ nazev: 'Seizmická oblast', hodnota: SEIZ, zdroj: ZDROJ_NORMA('ČSN EN 1998-1/NA'), datum: dnes });
+    const vys = out.vyska != null ? ` (nadmořská výška ${out.vyska} m n. m.)` : '';
+    out.polozky.push({ nazev: 'Sněhová oblast', hodnota: 'doplnit ručně z normy' + vys, zdroj: ZDROJ_NORMA('ČSN EN 1991-1-3/NA'), datum: dnes });
+    out.polozky.push({ nazev: 'Větrová oblast', hodnota: 'doplnit ručně z normy', zdroj: ZDROJ_NORMA('ČSN EN 1991-1-4/NA'), datum: dnes });
+    return out;
+  }
+
+  $('btn-nacist').addEventListener('click', async () => {
+    const btn = $('btn-nacist'); if (btn.disabled) return;
+    const radky = stav.vstup.filter((r) => r.ku.trim() || r.pc.trim());
+    if (!radky.length) return toast('Zadejte aspoň jednu parcelu.');
+    let chybaVstupu = false;
+    document.querySelectorAll('#vstup tbody tr').forEach((tr) => {
+      const r = stav.vstup[+tr.dataset.i]; if (!r.ku.trim() && !r.pc.trim()) return;
+      const bad = !!C.parseParcela(r.pc).chyba; chybaVstupu = chybaVstupu || bad || !r.ku.trim();
+      const inp = tr.querySelector('[data-f="pc"]'); if (inp) inp.setAttribute('aria-invalid', bad);
+    });
+    if (chybaVstupu) return toast('Zkontrolujte červeně označená parcelní čísla a vyplněná k.ú.');
+    btn.disabled = true;
+    await obnovKN();
+    const stare = new Map((stav.vysledky || []).map((v) => [v.kuKod + '|' + v.pcText, v]));
+    const vysledky = [];
+    for (let i = 0; i < radky.length; i++) {
+      $('nacist-msg').textContent = `Načítám ${i + 1} / ${radky.length}…`;
+      let v;
+      try { v = await zpracuj(radky[i]); }
+      catch (e) { v = { pcText: radky[i].pc, kuNazev: radky[i].ku, polozky: [], zdroje: [], chyby: [e.message] }; }
+      const s = stare.get(v.kuKod + '|' + v.pcText); // ručně zapsané údaje zůstanou
+      if (s) { v.vlastnik = s.vlastnik; v.poznamka = s.poznamka; if (!v.lv) v.lv = s.lv; }
+      vysledky.push(v);
+    }
+    stav.vysledky = vysledky; uloz(); kreslitVstup(); kreslitVysledky();
+    const n = vysledky.filter((v) => v.chyby.length).length;
+    $('nacist-msg').textContent = n ? `Hotovo, u ${n} parcel je potřeba něco zkontrolovat.` : 'Hotovo.';
+    btn.disabled = false; obnovKN();
+  });
+
+  function kreslitVysledky() {
+    const V = stav.vysledky || [];
+    $('panel-vysledky').classList.toggle('hidden', !V.length);
+    $('panel-export').classList.toggle('hidden', !V.length);
+    const ruc = (t) => `<span class="ruc">${esc(t)}</span>`;
+    $('vysledky').tBodies[0].innerHTML = V.map((v, i) => {
+      const zpf = C.jeZPF(v.druh || v.druhKod);
+      const bp = (v.bpej || []).map((b) => `${b.kod} (${C.fmtCislo(b.vymera)} m²)`).join('<br>');
+      const err = v.chyby.length ? `<div class="msg err" style="margin-top:4px">${v.chyby.map(esc).join('<br>')}</div>` : '';
+      return `<tr data-i="${i}">
+        <td>${esc(v.kuNazev || '')}<br><span class="msg">${esc(v.kuKod || '')}${v.obec ? ' · ' + esc(v.obec) : ''}</span></td>
+        <td><b>${esc(v.pcText)}</b>${err}</td>
+        <td class="num">${v.vymera != null ? C.fmtCislo(v.vymera) : ruc('—')}</td>
+        <td>${esc(v.druh || '')}${v.vyuziti ? '<br><span class="msg">' + esc(v.vyuziti) + '</span>' : ''}</td>
+        <td>${zpf === null ? '' : zpf ? '<span class="chip warn">ZPF</span>' : '<span class="chip ok">mimo ZPF</span>'}${bp ? '<br><span class="msg">' + bp + '</span>' : ''}</td>
+        <td class="num">${v.vyska != null ? v.vyska + ' m' : ''}</td>
+        <td><input data-f="lv" value="${esc(v.lv || '')}" placeholder="doplnit" style="min-width:70px;width:80px" aria-label="LV"></td>
+        <td><textarea data-f="vlastnik" placeholder="doplnit ručně – jméno, adresa, podíl" aria-label="Vlastník">${esc(v.vlastnik || '')}</textarea></td>
+        <td>${v.ochrana && v.ochrana.length ? esc(v.ochrana.join(', ')) : (kn.maKlic ? '—' : ruc('doplnit ručně'))}${v.plomby && v.plomby.length ? '<br><span class="chip bad">plomba ' + esc(v.plomby.join(', ')) + '</span>' : ''}</td>
+        <td><textarea data-f="poznamka" aria-label="Poznámka">${esc(v.poznamka || '')}</textarea></td></tr>`;
+    }).join('');
+    const lv = C.unikatniLV(V);
+    $('lv-seznam').innerHTML = lv.length
+      ? '<b>Výpisy LV ke stažení z Dálkového přístupu:</b> ' + lv.map((l) => `k.ú. ${esc(l.kuNazev)} (${l.kuKod}) – LV ${l.lv} [${l.parcely.map(esc).join(', ')}]`).join('; ')
+      : '';
+  }
+  $('vysledky').addEventListener('input', (e) => {
+    const tr = e.target.closest('tr'); const f = e.target.dataset.f; if (!tr || !f) return;
+    stav.vysledky[+tr.dataset.i][f] = f === 'lv' ? e.target.value.replace(/\D/g, '') : e.target.value; uloz();
+  });
+
+  // ── Word ──
+  let dlCap = null;
+  if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then((dl) => { dlCap = dl || null; }).catch(() => {});
+  $('btn-word').addEventListener('click', async () => {
+    const V = (stav.vysledky || []).filter((v) => v.kuKod && (v.vymera != null || v.lv));
+    if (!V.length) return toast('Žádná parcela se nenačetla – zkontrolujte zadání a načtěte znovu.');
+    const vynechano = (stav.vysledky || []).length - V.length;
+    const zdrojeMap = new Map();
+    V.forEach((v) => v.zdroje.concat(v.polozky.map((p) => ({ nazev: p.zdroj, datum: p.datum }))).forEach((z) => {
+      if (!z.nazev || /^Služba /.test(z.nazev)) return;
+      const k = z.nazev; if (!zdrojeMap.has(k) || zdrojeMap.get(k) > z.datum) zdrojeMap.set(k, z.datum);
+    }));
+    const model = {
+      projekt: stav.projekt, datum: today(), radky: V,
+      limity: V.map((v) => ({ kuNazev: v.kuNazev, kuKod: v.kuKod, stavebni: v.stavebni, kmen: v.kmen, podd: v.podd, pcText: v.pcText, polozky: v.polozky })),
+      zdroje: [...zdrojeMap.entries()].map(([nazev, datum]) => ({ nazev, datum }))
+    };
+    const bytes = D.vytvorDocx(model);
+    const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    const name = 'Soupis-pozemku-' + (stav.projekt || today()).replace(/[^\w.-]+/g, '_').slice(0, 60) + '.docx';
+    try {
+      if (dlCap) await dlCap.save({ filename: name, data: blob });
+      else { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
+      $('export-msg').textContent = 'Uloženo: ' + name + (vynechano ? ` · ${vynechano} nenalezených parcel ve výstupu není` : '');
+    } catch (e) { toast('Uložení se nepodařilo nebo bylo zrušeno.'); }
+  });
+
+  // ── smazání ──
+  $('btn-smazat').addEventListener('click', () => {
+    if (!confirm('Smazat zadané parcely, zapsané vlastníky a uložené odpovědi služeb z tohoto zařízení?')) return;
+    Z.cacheClear(); localStorage.removeItem(STAV_KEY);
+    stav = { projekt: '', vstup: [novyRadek(), novyRadek(), novyRadek()], vysledky: [] };
+    $('f-projekt').value = ''; kreslitVstup(); kreslitVysledky(); toast('Smazáno.');
+  });
+
+  kreslitVstup(); kreslitVysledky(); obnovKN();
+})();
+</script>
+</body>
+</html>

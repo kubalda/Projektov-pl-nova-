@@ -18,6 +18,7 @@
   ],
   "shortcuts": [
     { "name": "Kalkulačka uzemnění", "short_name": "Uzemnění", "url": "/kalkulacka/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Protokol vnějších vlivů", "short_name": "Vnější vlivy", "url": "/vnejsi-vlivy/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+    { "name": "Protokol vnějších vlivů", "short_name": "Vnější vlivy", "url": "/vnejsi-vlivy/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Identifikátor pozemku", "short_name": "Pozemky", "url": "/identifikator-pozemku/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }

@@ -1,9 +1,10 @@
 /* SB projekt – Electron obal pro Windows.
  * Stránky se servírují z vlastního protokolu app://local/, takže fungují absolutní cesty (/kalkulacka/, /icons/…),
  * localStorage a IndexedDB (offline paměť Firestore) mají stálý původ a přihlášení se pamatuje. */
-const { app, BrowserWindow, protocol, net, shell, Menu } = require('electron');
+const { app, BrowserWindow, protocol, net, shell, Menu, ipcMain, safeStorage } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
+const katastr = require('./katastr');
 
 const WWW = path.join(__dirname, '..', 'www');
 const ORIGIN = 'app://local';
@@ -20,7 +21,7 @@ function createWindow() {
     backgroundColor: '#0d1117',
     title: 'SB projekt',
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') }
   });
 
   // Odkazy na cizí weby (portály, mapy…) se otevřou v běžném prohlížeči, ne v okně appky
@@ -57,6 +58,14 @@ if (!gotLock) {
       }
       return net.fetch(pathToFileURL(file).toString());
     });
+
+    // REST API KN pro Identifikátor pozemku – klíč zůstává tady, stránka volá jen přes preload.js
+    const kn = katastr.vytvor({ dir: app.getPath('userData'), safeStorage, fetchFn: (url, opt) => net.fetch(url, opt) });
+    const jenNase = (e) => isInternal(e.senderFrame ? e.senderFrame.url : '');
+    ipcMain.handle('kn:stav', (e) => (jenNase(e) ? kn.stav() : null));
+    ipcMain.handle('kn:ulozKlic', (e, k) => (jenNase(e) ? kn.ulozKlic(k) : { ok: false, chyba: 'Nepovoleno.' }));
+    ipcMain.handle('kn:smazKlic', (e) => (jenNase(e) ? kn.smazKlic() : { ok: false }));
+    ipcMain.handle('kn:get', (e, cesta, par) => (jenNase(e) ? kn.get(cesta, par) : { ok: false, chyba: 'Nepovoleno.' }));
 
     Menu.setApplicationMenu(null);
     createWindow();
