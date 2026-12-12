@@ -59,6 +59,7 @@
       <div class="row">
         <label>Kvalita
           <select id="quality">
+            <option value="540-30">540p · 30 fps (starší televize)</option>
             <option value="720-30">720p · 30 fps (slabší Wi-Fi)</option>
             <option value="1080-30" selected>1080p · 30 fps</option>
             <option value="1080-60">1080p · 60 fps (filmy, hry)</option>
@@ -294,8 +295,8 @@ async function onSignal(from, data) {
 function settings() {
   const q = $('quality').value;
   const fps = q.endsWith('60') ? 60 : 30;
-  const height = q.startsWith('720') ? 720 : q.startsWith('1080') ? 1080 : null;
-  const bitrate = height === 720 ? 3e6 : height === 1080 ? (fps === 60 ? 9e6 : 6e6) : 15e6;
+  const height = q.startsWith('540') ? 540 : q.startsWith('720') ? 720 : q.startsWith('1080') ? 1080 : null;
+  const bitrate = height === 540 ? 1.5e6 : height === 720 ? 3e6 : height === 1080 ? (fps === 60 ? 9e6 : 6e6) : 15e6;
   return { fps, height, bitrate };
 }
 
