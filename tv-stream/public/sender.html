@@ -57,10 +57,19 @@
       <h2>2. Sdílení obrazovky</h2>
       <video id="preview" muted playsinline autoplay></video>
       <div class="row">
+        <label>Profil
+          <select id="profile">
+            <option value="low">Nejnižší zpoždění (hry, ovládání)</option>
+            <option value="balanced" selected>Vyvážený (doporučeno)</option>
+            <option value="quality">Nejvyšší kvalita (filmy, YouTube)</option>
+            <option value="custom">Vlastní</option>
+          </select>
+        </label>
         <label>Kvalita
           <select id="quality">
             <option value="540-30">540p · 30 fps (starší televize)</option>
             <option value="720-30">720p · 30 fps (slabší Wi-Fi)</option>
+            <option value="720-60">720p · 60 fps (hry, nízké zpoždění)</option>
             <option value="1080-30" selected>1080p · 30 fps</option>
             <option value="1080-60">1080p · 60 fps (filmy, hry)</option>
             <option value="native-60">Původní rozlišení · 60 fps</option>
@@ -93,13 +102,23 @@
             <option value="webaudio">Alternativní (zkus, když praská)</option>
           </select>
         </label>
+        <label>Ochrana proti přebuzení
+          <select id="protect">
+            <option value="on" selected>Zapnuto (rezerva −3 dB + limiter)</option>
+            <option value="off">Vypnuto (zvuk beze změny)</option>
+          </select>
+        </label>
         <div style="flex:1"></div>
         <button id="start">▶ Začít sdílet</button>
         <button id="stop" class="stop" style="display:none">■ Zastavit</button>
       </div>
       <div class="msg" id="msg"></div>
       <div class="stats" id="stats"></div>
-      <div class="row"><button id="rectest" class="small ghost" style="display:none">🎧 Test zvuku na počítači (8 s)</button></div>
+      <div class="stats" id="meter"></div>
+      <div class="row">
+        <button id="rectest" class="small ghost" style="display:none">🎧 Test zvuku na počítači (8 s)</button>
+        <button id="diag" class="small ghost">⬇ Stáhnout diagnostiku</button>
+      </div>
       <div id="recout"></div>
     </section>
   </div>
@@ -285,7 +304,7 @@ async function connectTv(id) {
 async function onSignal(from, data) {
   const tv = tvs.get(from);
   if (!tv) return;
-  if (data.stats) { tv.stats = data.stats; renderTvs(); return; }
+  if (data.stats) { tv.stats = data.stats; log('tv', { tv: tv.info.name, ...data.stats }); renderTvs(); return; }
   if (data.compatFailed) { tv.noCompat = true; if (stream) connectTv(from); return; }
   if (data.request === 'offer') {           // televize chce (znovu) navázat spojení
     if (approved.has(tv.info.ip) && stream) connectTv(from); else notifyTv(from);
@@ -309,7 +328,7 @@ function settings() {
   const q = $('quality').value;
   const fps = q.endsWith('60') ? 60 : 30;
   const height = q.startsWith('540') ? 540 : q.startsWith('720') ? 720 : q.startsWith('1080') ? 1080 : null;
-  const bitrate = height === 540 ? 1.5e6 : height === 720 ? 3e6 : height === 1080 ? (fps === 60 ? 9e6 : 6e6) : 15e6;
+  const bitrate = height === 540 ? 1.5e6 : height === 720 ? (fps === 60 ? 4.5e6 : 3e6) : height === 1080 ? (fps === 60 ? 9e6 : 6e6) : 15e6;
   return { fps, height, bitrate };
 }
 
@@ -359,6 +378,18 @@ async function startSharing() {
     return;
   }
 
+  rawStream = stream;
+  const rawAudio = stream.getAudioTracks()[0];
+  if (rawAudio) {
+    try {
+      const out = await setupAudio(rawAudio, $('protect').value === 'on');
+      stream = new MediaStream([...stream.getVideoTracks(), out]);
+    } catch (e) {
+      console.warn('zpracování zvuku', e);   // pošle se zvuk beze změny
+    }
+  }
+  log('start', { settings: currentSettings(), capture: trackInfo() });
+
   const vt = stream.getVideoTracks()[0];
   if (vt) {
     vt.contentHint = $('hint').value;
@@ -377,6 +408,7 @@ async function startSharing() {
   $('start').style.display = 'none';
   $('stop').style.display = '';
   $('quality').disabled = true;
+  $('protect').disabled = true;
 
   for (const [id, tv] of tvs) if (approved.has(tv.info.ip)) connectTv(id);
   renderTvs();
@@ -385,7 +417,12 @@ async function startSharing() {
 
 function stopSharing() {
   if (stream) stream.getTracks().forEach((t) => t.stop());
+  if (rawStream) rawStream.getTracks().forEach((t) => t.stop());
   stream = null;
+  rawStream = null;
+  if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+  $('meter').textContent = '';
+  log('stop', {});
   for (const [id, tv] of tvs) {
     if (tv.pc) { tv.pc.close(); tv.pc = null; }
     stopTvMedia(tv);
@@ -397,6 +434,7 @@ function stopSharing() {
   $('start').style.display = '';
   $('stop').style.display = 'none';
   $('quality').disabled = false;
+  $('protect').disabled = false;
   $('stats').textContent = '';
   clearInterval(statsTimer);
   renderTvs();
@@ -473,7 +511,7 @@ function startCompat(id) {
       .catch(() => {});
   };
   signal(id, { compat: { mime: tvMime, session }, buffer: bufferMs() });
-  rec.start(250);   // kousky po 250 ms
+  rec.start(bufferMs() <= 80 ? 100 : 250);   // menší kousky = menší zpoždění
   renderTvs();
 }
 
@@ -562,19 +600,166 @@ const lastBytes = new Map();
 async function updateStats() {
   const parts = [];
   for (const [id, tv] of tvs) {
+    if (tv.rec) { parts.push(`${tv.info.name}: kompatibilní režim · ${tv.format}`); continue; }
     if (!tv.pc || tv.pc.connectionState !== 'connected') continue;
     const r = await tv.pc.getStats();
+    let v = null, rtt = null, codec = null;
     r.forEach((s) => {
-      if (s.type === 'outbound-rtp' && s.kind === 'video') {
-        const prev = lastBytes.get(id) || { b: s.bytesSent, t: s.timestamp };
-        const mbps = ((s.bytesSent - prev.b) * 8 / Math.max(1, s.timestamp - prev.t) / 1000).toFixed(1);
-        lastBytes.set(id, { b: s.bytesSent, t: s.timestamp });
-        parts.push(`${tv.info.name}: ${s.frameWidth || '?'}×${s.frameHeight || '?'} @ ${Math.round(s.framesPerSecond || 0)} fps · ${mbps} Mb/s`);
-      }
+      if (s.type === 'outbound-rtp' && s.kind === 'video') v = s;
+      if (s.type === 'candidate-pair' && s.nominated && s.currentRoundTripTime != null) rtt = s.currentRoundTripTime;
     });
+    if (!v) continue;
+    if (v.codecId && r.get(v.codecId)) codec = r.get(v.codecId).mimeType.replace('video/', '');
+    const prev = lastBytes.get(id) || { b: v.bytesSent, t: v.timestamp };
+    const mbps = ((v.bytesSent - prev.b) * 8 / Math.max(1, v.timestamp - prev.t) / 1000).toFixed(1);
+    lastBytes.set(id, { b: v.bytesSent, t: v.timestamp });
+    // powerEfficientEncoder = kóduje hardware (u NVIDIA karty NVENC)
+    const hw = v.powerEfficientEncoder === true ? 'grafická karta (HW)' : v.powerEfficientEncoder === false ? 'procesor (SW)' : 'neznámé';
+    const limit = { cpu: 'brzdí procesor', bandwidth: 'brzdí síť', other: 'omezeno' }[v.qualityLimitationReason] || '';
+    const row = { tv: tv.info.name, w: v.frameWidth, h: v.frameHeight, fps: Math.round(v.framesPerSecond || 0), mbps: +mbps,
+      codec, encoder: v.encoderImplementation || null, hw: v.powerEfficientEncoder, rttMs: rtt != null ? Math.round(rtt * 1000) : null, limit: v.qualityLimitationReason };
+    log('send', row);
+    parts.push(`${tv.info.name}: ${v.frameWidth || '?'}×${v.frameHeight || '?'} @ ${row.fps} fps · ${mbps} Mb/s · ${codec || '?'} · kóduje ${hw}` +
+      (row.rttMs != null ? ` · síť ${row.rttMs} ms tam a zpět` : '') + (limit ? ` · ⚠ ${limit}` : ''));
   }
   $('stats').textContent = parts.join('   |   ');
 }
+
+// ---------- zpracování a měření zvuku na počítači ----------
+// Hlasitý zvuk z Windows může přesáhnout maximum (0 dBFS) a při kódování se ořízne = chrčení
+// při hlasité řeči. Rezerva −3 dB + limiter tomu zabrání; měřič počítá přebuzení zdroje.
+let rawStream = null, audioCtx = null;
+const meter = { clipWindows: 0, peakRaw: 0, peakOut: 0, windows: 0 };
+const METER_WORKLET = `
+class TvsMeter extends AudioWorkletProcessor {
+  constructor() { super(); this.peak = 0; this.clip = 0; this.n = 0; }
+  process(inputs) {
+    const inp = inputs[0];
+    for (let c = 0; c < inp.length; c++) {
+      const ch = inp[c];
+      for (let i = 0; i < ch.length; i++) { const a = Math.abs(ch[i]); if (a > this.peak) this.peak = a; if (a >= 0.999) this.clip++; }
+    }
+    this.n += 128;
+    if (this.n >= 9600) { this.port.postMessage({ peak: this.peak, clip: this.clip }); this.peak = 0; this.clip = 0; this.n = 0; }
+    return true;
+  }
+}
+registerProcessor('tvs-meter', TvsMeter);`;
+
+async function setupAudio(rawTrack, protect) {
+  const ctx = new AudioContext({ sampleRate: 48000, latencyHint: 'playback' });
+  audioCtx = ctx;
+  const src = ctx.createMediaStreamSource(new MediaStream([rawTrack]));
+  const sink = ctx.createGain();
+  sink.gain.value = 0;                 // měřiče musí být v grafu, ale nic nehrají
+  sink.connect(ctx.destination);
+  Object.assign(meter, { clipWindows: 0, peakRaw: 0, peakOut: 0, windows: 0 });
+
+  let rawMeter = null, outMeter = null;
+  try {
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([METER_WORKLET], { type: 'text/javascript' })));
+    rawMeter = new AudioWorkletNode(ctx, 'tvs-meter');
+    src.connect(rawMeter); rawMeter.connect(sink);
+    rawMeter.port.onmessage = (e) => {
+      meter.windows++;
+      meter.peakRaw = Math.max(meter.peakRaw * 0.9, e.data.peak);
+      if (e.data.clip > 0) { meter.clipWindows++; log('clip', { samples: e.data.clip, peak: e.data.peak }); }
+      showMeter(protect);
+    };
+  } catch (e) { console.warn('měřič zvuku', e); }
+
+  if (!protect) return rawTrack;
+
+  const headroom = ctx.createGain();
+  headroom.gain.value = Math.pow(10, -3 / 20);      // −3 dB rezerva
+  const limiter = ctx.createDynamicsCompressor();   // tvrdý limiter těsně pod maximem
+  limiter.threshold.value = -1.5;
+  limiter.knee.value = 0;
+  limiter.ratio.value = 20;
+  limiter.attack.value = 0.002;
+  limiter.release.value = 0.12;
+  const dest = ctx.createMediaStreamDestination();
+  dest.channelCount = 2;
+  src.connect(headroom); headroom.connect(limiter); limiter.connect(dest);
+  if (rawMeter) {
+    outMeter = new AudioWorkletNode(ctx, 'tvs-meter');
+    limiter.connect(outMeter); outMeter.connect(sink);
+    outMeter.port.onmessage = (e) => { meter.peakOut = Math.max(meter.peakOut * 0.9, e.data.peak); };
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+  return dest.stream.getAudioTracks()[0];
+}
+
+const dB = (x) => (x > 0 ? (20 * Math.log10(x)).toFixed(1) : '−∞');
+function showMeter(protect) {
+  const st = rawStream && rawStream.getAudioTracks()[0] ? rawStream.getAudioTracks()[0].getSettings() : {};
+  let t = `zvuk z PC (měřeno): ${st.sampleRate ? st.sampleRate / 1000 + ' kHz' : '? kHz'}, ${st.channelCount || '?'} kan. · špička zdroje ${dB(meter.peakRaw)} dBFS`;
+  if (protect) t += ` · po ochraně ${dB(meter.peakOut)} dBFS`;
+  t += ` · přebuzení zdroje: ${meter.clipWindows}×`;
+  if (meter.clipWindows > 0) t += protect ? ' (limiter ho drží pod maximem; když to pořád chrčí, sniž hlasitost v YouTube/aplikaci na ~80 % a zesil televizi)'
+                                          : ' – zapni „Ochranu proti přebuzení“';
+  $('meter').textContent = t;
+}
+
+// ---------- profily ----------
+const PROFILES = {
+  low:      { quality: '720-60',  hint: 'motion', buffer: '80',  mode: 'auto' },
+  balanced: { quality: '1080-30', hint: 'motion', buffer: '250', mode: 'auto' },
+  quality:  { quality: '1080-60', hint: 'motion', buffer: '500', mode: 'compat' },
+};
+const PROFILE_FIELDS = ['quality', 'hint', 'buffer', 'mode'];
+function applyProfile(name) {
+  const p = PROFILES[name];
+  if (!p) return;
+  for (const f of PROFILE_FIELDS) {
+    const el = $(f);
+    if (el.disabled && f === 'quality') continue;   // kvalitu nejde měnit během sdílení
+    if (el.value !== p[f]) { el.value = p[f]; el.dispatchEvent(new Event('change')); }
+  }
+  $('profile').value = name;
+}
+$('profile').onchange = () => { localStorage.setItem('tvstream.profile', $('profile').value); applyProfile($('profile').value); };
+for (const f of PROFILE_FIELDS) $(f).addEventListener('change', (e) => {
+  if (!e.isTrusted) return;                         // změna z profilu
+  $('profile').value = 'custom';
+  localStorage.setItem('tvstream.profile', 'custom');
+});
+
+// ---------- diagnostický záznam ----------
+const diagLog = [];
+function log(type, data) {
+  diagLog.push({ t: new Date().toISOString(), type, ...data });
+  if (diagLog.length > 5000) diagLog.splice(0, diagLog.length - 5000);
+}
+function currentSettings() {
+  const o = {};
+  for (const f of ['profile', 'quality', 'hint', 'buffer', 'mode', 'audiomode', 'protect']) o[f] = $(f).value;
+  return o;
+}
+function trackInfo() {
+  const r = {};
+  if (rawStream) for (const t of rawStream.getTracks()) r[t.kind] = t.getSettings();
+  return r;
+}
+$('diag').onclick = () => {
+  let outRate = null;
+  try { const c = new AudioContext(); outRate = c.sampleRate; c.close(); } catch (e) {}
+  const report = {
+    vytvořeno: new Date().toISOString(),
+    prohlížeč: navigator.userAgent,
+    výstupZvukuWindows_Hz: outRate,
+    nastavení: currentSettings(),
+    zachytávání: trackInfo(),
+    měřičZvuku: { ...meter },
+    televize: [...tvs.values()].map((tv) => ({ název: tv.info.name, ip: tv.info.ip, formáty: tv.info.caps, starší: tv.info.legacy,
+      režim: tv.rec ? 'kompatibilní' : tv.pc ? 'rychlý' : 'nepřipojeno', stav: tv.state, poslední: tv.stats || null })),
+    záznam: diagLog,
+  };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
+  a.download = 'tv-stream-diagnostika-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.json';
+  a.click();
+};
 
 // ---------- drobnosti ----------
 function showMsg(kind, text) { const m = $('msg'); m.className = 'msg show ' + kind; m.textContent = text; }
@@ -582,6 +767,12 @@ function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 $('start').onclick = startSharing;
 $('stop').onclick = stopSharing;
+// profil z minula (Vlastní = nechat jednotlivé volby, jak byly)
+{
+  const p = localStorage.getItem('tvstream.profile') || 'balanced';
+  if (p === 'custom') $('profile').value = 'custom'; else applyProfile(p);
+}
+
 window.addEventListener('beforeunload', () => { if (stream) stream.getTracks().forEach((t) => t.stop()); });
 </script>
 </body>

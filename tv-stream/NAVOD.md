@@ -18,6 +18,22 @@ Vše běží jen v domácí síti, nic nejde přes internet. **Do televize se ni
 4. Klikni na **Začít sdílet** → **Celá obrazovka** → zaškrtni **Sdílet také zvuk systému** → **Sdílet**.
 5. Na televizi případně stiskni **OK** na ovladači (spustí zvuk a celou obrazovku).
 
+## Profily
+- **Nejnižší zpoždění** – 720p · 60 fps, malá zásoba (hry, ovládání myší).
+- **Vyvážený** – 1080p · 30 fps (výchozí).
+- **Nejvyšší kvalita** – 1080p · 60 fps, kompatibilní režim, větší zásoba (filmy, YouTube).
+- **Vlastní** – nastaví se samo, jakmile změníš některou volbu ručně.
+
+## Ochrana proti přebuzení
+Zapnutá ve výchozím stavu: zvuk dostane rezervu −3 dB a limiter ho drží pod maximem, takže hlasitá
+řeč nechrčí. Pod náhledem je měřič (vzorkovací frekvence, špička v dBFS, počet přebuzení zdroje).
+Když měřič hlásí časté přebuzení, sniž hlasitost v YouTube / aplikaci na ~80 % a zesil televizi.
+
+## Diagnostika
+Tlačítko **Stáhnout diagnostiku** uloží soubor JSON s nastavením, měřením z počítače i televize
+a průběhem přenosu. U rychlého režimu je vidět i to, jestli obraz kóduje grafická karta (HW/NVENC),
+nebo procesor (SW).
+
 ## Režim přenosu
 - **Automaticky** (doporučeno) – televizím a TV přehrávačům (Xiaomi Mi TV Stick, Fire TV, Samsung, LG…)
   pošle běžné video, které přehrají svým hardwarovým přehrávačem; ostatním zařízením rychlý přenos.
