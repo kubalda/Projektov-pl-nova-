@@ -71,6 +71,14 @@
             <option value="detail">Text, prezentace (ostrost)</option>
           </select>
         </label>
+        <label>Zvuk
+          <select id="buffer">
+            <option value="80">Nejmenší zpoždění (může praskat)</option>
+            <option value="250" selected>Vyvážené</option>
+            <option value="500">Plynulý (zpoždění ½ s)</option>
+            <option value="1000">Nejplynulejší (zpoždění 1 s)</option>
+          </select>
+        </label>
         <div style="flex:1"></div>
         <button id="start">▶ Začít sdílet</button>
         <button id="stop" class="stop" style="display:none">■ Zastavit</button>
@@ -249,7 +257,7 @@ async function connectTv(id) {
 
   const offer = await pc.createOffer();
   await pc.setLocalDescription({ type: offer.type, sdp: tuneOpus(offer.sdp) });
-  signal(id, { sdp: pc.localDescription.toJSON ? pc.localDescription.toJSON() : { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+  signal(id, { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, buffer: bufferMs() });
 }
 
 async function onSignal(from, data) {
@@ -315,7 +323,7 @@ async function startSharing() {
   try {
     stream = await navigator.mediaDevices.getDisplayMedia({
       video,
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2, sampleRate: 48000 },
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       systemAudio: 'include',
       selfBrowserSurface: 'exclude',
       surfaceSwitching: 'include',
@@ -368,6 +376,14 @@ function stopSharing() {
 }
 
 // při změně typu obsahu za běhu
+// zásoba zvuku na televizi (větší = plynulejší, ale víc zpožděné)
+function bufferMs() { return Number($('buffer').value) || 250; }
+$('buffer').value = localStorage.getItem('tvstream.buffer') || '250';
+$('buffer').onchange = () => {
+  localStorage.setItem('tvstream.buffer', $('buffer').value);
+  for (const [id, tv] of tvs) if (tv.pc) signal(id, { buffer: bufferMs() });
+};
+
 $('hint').onchange = () => {
   if (!stream) return;
   const vt = stream.getVideoTracks()[0];

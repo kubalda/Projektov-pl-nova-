@@ -29,7 +29,7 @@ Vše běží jen v domácí síti, nic nejde přes internet. **Do televize se ni
 | Na televizi „Spojení selhalo“ | Router může mít zapnutou „izolaci klientů“ / síť pro hosty – připoj obě zařízení do hlavní sítě. |
 | Není zvuk | Při sdílení musí být vybrána **Celá obrazovka** a zaškrtnuté **Sdílet také zvuk systému**. Na televizi stiskni OK. |
 | Seká se to | Zvol kvalitu **720p · 30 fps**, nebo PC připoj kabelem. |
-| Zvuk praská nebo vypadává | Zvol nižší kvalitu (**720p · 30 fps**) – zvuk pak má víc místa v síti. Na televizi stiskni **i** a sleduj „výpadky“; mají být kolem 0 %. |
+| Zvuk praská nebo vypadává (třeba v pravidelných intervalech) | Na počítači u volby **Zvuk** nastav **Plynulý** nebo **Nejplynulejší** – televize si udělá větší zásobu a krátké výpadky Wi-Fi překlene. Pomůže i kvalita **720p · 30 fps** nebo PC na kabelu. Na televizi stiskni **i** a sleduj „výpadky“; mají být kolem 0 %. |
 | Zvuk je opožděný za počítačem | Malé zpoždění (zhruba 0,1–0,3 s) je při přenosu normální. Když slyšíš současně počítač i televizi, vypni reproduktory počítače přímo na nich. |
 | Obraz je zdeformovaný | Obnov stránku na televizi. Pokud to nepomůže, vypni v nastavení televize zvětšení / „Zoom“ a nastav poměr stran na „16:9“ nebo „Původní“. |
 | Prohlížeč televize stream neumí | Starší televize WebRTC nepodporují. Pomůže Android TV box / Fire TV Stick s prohlížečem, nebo vestavěné *Promítání* ve Windows (Win+K, Miracast) či Chromecast. |

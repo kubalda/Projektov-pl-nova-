@@ -115,11 +115,25 @@ function onSignal(data) {
     show('Připraveno ✓', 'Na počítači klikni na „Začít sdílet“.', true);
     return;
   }
+  if (typeof data.buffer === 'number') { bufferMs = data.buffer; applyBuffer(); }
   if (data.sdp && data.sdp.type === 'offer') { onOffer(data.sdp); return; }
   if (data.candidate) {
     if (pc && pc.remoteDescription) pc.addIceCandidate(data.candidate).catch(function () {});
     else pendingIce.push(data.candidate);
   }
+}
+
+// Zásoba zvuku a obrazu na televizi. Překlene krátké výpadky Wi-Fi, které jinak praskají
+// v pravidelných intervalech. Nastavuje se na počítači (volba „Zvuk“).
+var bufferMs = 250;
+function applyBuffer() {
+  if (!pc || !pc.getReceivers) return;
+  pc.getReceivers().forEach(function (r) {
+    try {
+      if ('jitterBufferTarget' in r) r.jitterBufferTarget = bufferMs;            // ms
+      else if ('playoutDelayHint' in r) r.playoutDelayHint = bufferMs / 1000;    // s (starší Chrome)
+    } catch (e) {}
+  });
 }
 
 function tuneOpus(sdp) {
@@ -143,7 +157,7 @@ function onOffer(offer) {
     if (e.candidate) signal({ candidate: e.candidate.toJSON ? e.candidate.toJSON() : { candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex } });
   };
   conn.ontrack = function (e) {
-    // vyrovnávací paměť nechává WebRTC řídit samo – nulová paměť přes Wi-Fi způsobuje praskání zvuku
+    applyBuffer();
     var s = (e.streams && e.streams[0]) || null;
     if (!s) { s = video.srcObject || new MediaStream(); s.addTrack(e.track); }
     if (video.srcObject !== s) video.srcObject = s;
@@ -258,17 +272,20 @@ function fitVideo() {
   if (!vw || !vh || !W || !H) return;
   var scale = Math.min(W / vw, H / vh);
   var w = Math.round(vw * scale), h = Math.round(vh * scale);
+  var key = w + 'x' + h + '@' + W + 'x' + H;
+  if (key === lastFit) return;     // nesahat na stránku, když se nic nezměnilo
+  lastFit = key;
   video.style.width = w + 'px';
   video.style.height = h + 'px';
   video.style.left = Math.round((W - w) / 2) + 'px';
   video.style.top = Math.round((H - h) / 2) + 'px';
 }
+var lastFit = '';
 video.addEventListener('loadedmetadata', fitVideo);
 video.addEventListener('resize', fitVideo);
 window.addEventListener('resize', fitVideo);
 document.addEventListener('fullscreenchange', fitVideo);
 document.addEventListener('webkitfullscreenchange', fitVideo);
-setInterval(fitVideo, 2000);
 
 // zabránit uspání obrazovky
 if (navigator.wakeLock) {
