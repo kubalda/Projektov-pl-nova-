@@ -43,6 +43,14 @@ nebo procesor (SW).
 
 Když zvuk praská, nastav ručně **Kompatibilní**.
 
+## Vestavěný prohlížeč televize Samsung (Tizen)
+Funguje i v prohlížeči, který je přímo v televizi Samsung (i starší modely, např. řada MU z roku 2017):
+1. Na televizi otevři aplikaci **Internet** a zadej adresu ze stránky na PC.
+2. Appka televizi pozná a sama zvolí **kompatibilní režim** (video H.264 pro hardwarový přehrávač televize).
+3. Dole na obrazovce televize je přehled, co televize umí (např. „MP4 H.264/AAC ✓“).
+4. Kdyby se na PC objevilo „Televize umí přehrát… tento prohlížeč neumí nahrát“, aktualizuj Chrome nebo Edge
+   na nejnovější verzi (Nápověda → O aplikaci) – starší verze neumí nahrávat do MP4 se zvukem AAC.
+
 ## Ovládání na televizi
 - **OK / Enter** – zapnout zvuk a celou obrazovku
 - **i** (na klávesnici) – ukazatel rozlišení a snímků za sekundu

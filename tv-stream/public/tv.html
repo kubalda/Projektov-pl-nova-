@@ -30,6 +30,7 @@
   <p id="title">Připojuji se…</p>
   <p id="sub"></p>
   <button id="play">▶ Spustit</button>
+  <p id="caps" style="position:absolute;bottom:2vh;left:0;right:0;font-size:1.8vh;color:#6f7b8f;margin:0"></p>
 </div>
 <div id="hud"></div>
 
@@ -71,13 +72,38 @@ function signal(data) {
 }
 
 // Formáty pro kompatibilní režim – pořadí musí odpovídat tabulce COMPAT v sender.html
-var COMPAT_MSE = ['video/mp4; codecs="avc1.640028,mp4a.40.2"', 'video/webm; codecs="vp9,opus"', 'video/webm; codecs="vp8,opus"', 'video/mp4; codecs="avc1.640028,opus"'];
+// Každý formát má víc zápisů – starší televize (např. Samsung Tizen 2017) některé varianty H.264 nepoznají.
+var H264 = ['avc1.640028', 'avc1.4d401f', 'avc1.42e01f', 'avc1.42E01E', 'avc1'];
+function variants(container, video, audio) {
+  var out = [];
+  for (var i = 0; i < video.length; i++) out.push(container + '; codecs="' + video[i] + (audio ? ',' + audio : '') + '"');
+  return out;
+}
+var COMPAT_NAMES = ['MP4 H.264/AAC', 'WebM VP9', 'WebM VP8', 'MP4 H.264/Opus'];
+var COMPAT_MSE = [
+  function (a) { return variants('video/mp4', H264, a ? 'mp4a.40.2' : ''); },
+  function (a) { return variants('video/webm', ['vp9', 'vp09.00.40.08'], a ? 'opus' : ''); },
+  function (a) { return variants('video/webm', ['vp8'], a ? 'opus' : ''); },
+  function (a) { return variants('video/mp4', H264, a ? 'opus' : ''); }
+];
 var MS = window.MediaSource || window.WebKitMediaSource;
+function supportedMime(i, audio) {
+  if (!MS || !MS.isTypeSupported) return null;
+  var list = COMPAT_MSE[i](audio);
+  for (var k = 0; k < list.length; k++) { try { if (MS.isTypeSupported(list[k])) return list[k]; } catch (e) {} }
+  return null;
+}
 function compatCaps() {
   var out = [];
-  if (!MS || !MS.isTypeSupported) return out;
-  for (var i = 0; i < COMPAT_MSE.length; i++) { try { if (MS.isTypeSupported(COMPAT_MSE[i])) out.push(i); } catch (e) {} }
+  for (var i = 0; i < COMPAT_MSE.length; i++) if (supportedMime(i, true)) out.push(i);
   return out;
+}
+// přehled pro uživatele (dole na obrazovce televize)
+function capsText() {
+  var parts = [];
+  for (var i = 0; i < COMPAT_MSE.length; i++) parts.push(COMPAT_NAMES[i] + (supportedMime(i, true) ? ' ✓' : ' ✗'));
+  return 'Přehrávač: ' + parts.join(' · ') + ' · WebRTC ' + (window.RTCPeerConnection ? '✓' : '✗') +
+    ' · ' + (isLegacy() ? 'kompatibilní režim' : 'rychlý režim');
 }
 // Televizní prohlížeče (a staré Chromy) přehrávají WebRTC softwarově a zvuk jim praská –
 // těm počítač automaticky pošle běžné video pro vestavěný přehrávač.
@@ -91,6 +117,7 @@ function isLegacy() {
   return !!(m && Number(m[1]) < 90);
 }
 
+try { document.getElementById('caps').textContent = capsText(); } catch (e) {}
 if (!window.EventSource || !window.fetch || (!window.RTCPeerConnection && !compatCaps().length)) {
   show('Tento prohlížeč neumí přehrávat stream', 'Zkus jiný prohlížeč na televizi (např. Chrome, Firefox nebo TV Bro na Android TV), nebo použij Chromecast / Miracast.', false);
 } else {
@@ -99,7 +126,7 @@ if (!window.EventSource || !window.fetch || (!window.RTCPeerConnection && !compa
 
 function connect() {
   var es = new EventSource('/events?role=tv&name=' + encodeURIComponent(deviceName()) +
-    '&caps=' + compatCaps().join(',') + '&legacy=' + (isLegacy() ? 1 : 0));
+    '&caps=' + compatCaps().join(',') + '&legacy=' + (isLegacy() ? 1 : 0) + '&rtc=' + (window.RTCPeerConnection ? 1 : 0));
   es.onerror = function () { closePc(); show('Spojení s počítačem se přerušilo', 'Zkouším to znovu… Běží na počítači TV Stream?', true); };
   es.onmessage = function (ev) {
     var m = JSON.parse(ev.data);
@@ -133,6 +160,11 @@ function onSignal(data) {
   if (data.status === 'approval') {
     closePc();
     show('Povol připojení na počítači', 'Na počítači v okně TV Stream klikni u této televize na „Povolit“.', true);
+    return;
+  }
+  if (data.status === 'noformat') {
+    closePc();
+    show('Tento prohlížeč neumí přehrát vysílání', 'Na počítači aktualizuj Chrome nebo Edge na nejnovější verzi a začni sdílet znovu.', false);
     return;
   }
   if (data.status === 'idle') {
@@ -175,11 +207,13 @@ function startCompat(info) {
   compatStarted = false;
   var my = new MS();
   mse = my;
-  video.src = URL.createObjectURL(my);
+  video.src = (window.URL || window.webkitURL).createObjectURL(my);
   my.addEventListener('sourceopen', function () {
     if (mse !== my) return;
     try {
-      sbuf = my.addSourceBuffer(info.mime);
+      // formát v zápisu, který tahle televize opravdu zná
+      var mime = (typeof info.format === 'number' && supportedMime(info.format, info.audio !== false)) || info.mime;
+      sbuf = my.addSourceBuffer(mime);
     } catch (e) {
       // televize formát nakonec neumí – požádat počítač o rychlý režim
       signal({ compatFailed: true });
@@ -264,6 +298,7 @@ function tuneOpus(sdp) {
 }
 
 function onOffer(offer) {
+  if (!window.RTCPeerConnection) { show('Tento prohlížeč neumí rychlý režim', 'Na počítači nastav „Režim přenosu → Kompatibilní“.', false); return; }
   closePc();
   show('Navazuji spojení…', '', true);
   var conn = new RTCPeerConnection({ iceServers: [] });

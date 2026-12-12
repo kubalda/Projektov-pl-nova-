@@ -101,7 +101,7 @@ function json(res, code, obj) {
 }
 
 function tvInfo(tv) {
-  return { id: tv.id, name: tv.name, ip: tv.ip, caps: tv.caps, legacy: tv.legacy };
+  return { id: tv.id, name: tv.name, ip: tv.ip, caps: tv.caps, legacy: tv.legacy, rtc: tv.rtc };
 }
 
 // ---------- SSE (server -> prohlížeč) ----------
@@ -137,8 +137,9 @@ function openEvents(req, res, url) {
     const caps = String(url.searchParams.get('caps') || '').split(',').filter(Boolean).map(Number)
       .filter((n) => Number.isInteger(n) && n >= 0 && n < 16);
     const legacy = url.searchParams.get('legacy') === '1';
+    const rtc = url.searchParams.get('rtc') !== '0';
     const tv = { id, res, name, ip: cleanIp(req.socket.remoteAddress), localIp: cleanIp(req.socket.localAddress),
-      caps, legacy, media: null, waiters: [] };
+      caps, legacy, rtc, media: null, waiters: [] };
     tvs.set(id, tv);
     sse(res, { type: 'hello', id, senderOnline: !!sender });
     if (sender) sse(sender.res, { type: 'tv-joined', tv: tvInfo(tv) });

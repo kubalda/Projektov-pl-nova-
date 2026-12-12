@@ -236,7 +236,7 @@ function renderTvs() {
   for (const [id, tv] of tvs) {
     const ok = approved.has(tv.info.ip);
     const li = document.createElement('li');
-    li.innerHTML = `<div class="who"><b>${esc(tv.info.name)}</b><span>${esc(tv.info.ip)} · ${ok ? esc(stream ? tv.state : 'povoleno, čeká na sdílení') : 'žádá o připojení'}</span>${statsHtml(tv)}</div>`;
+    li.innerHTML = `<div class="who"><b>${esc(tv.info.name)}</b><span>${esc(tv.info.ip)} · ${ok ? esc(stream ? tv.state : 'povoleno, čeká na sdílení') : 'žádá o připojení'}</span>${formatHint(tv)}${statsHtml(tv)}</div>`;
     const b = document.createElement('button');
     b.className = 'small' + (ok ? ' ghost' : '');
     b.textContent = ok ? 'Odpojit' : 'Povolit';
@@ -268,6 +268,12 @@ async function connectTv(id) {
 
   stopTvMedia(tv);
   if (useCompat(tv)) { startCompat(id); return; }
+  if (tv.info.rtc === false) {                 // starý prohlížeč bez WebRTC a bez společného formátu
+    tv.state = 'nelze přehrát – viz upozornění';
+    signal(id, { status: 'noformat' });
+    renderTvs();
+    return;
+  }
 
   const pc = new RTCPeerConnection({ iceServers: [] });   // jen místní síť
   tv.pc = pc;
@@ -458,22 +464,37 @@ $('audiomode').onchange = () => {
 // Obrazovka se nahrává do běžného formátu videa a televize ho přehraje svým vestavěným
 // přehrávačem s hardwarovým dekódováním – stejně jako YouTube. Zpoždění je 1–2 s.
 // Pořadí musí odpovídat tabulce v tv.html: [formát nahrávání, formát pro přehrávač TV]
+// [varianty pro nahrávání, formát pro televizi (záložní zápis), název]
 const COMPAT = [
-  ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4; codecs="avc1.640028,mp4a.40.2"', 'MP4 H.264/AAC'],
-  ['video/webm;codecs=vp9,opus', 'video/webm; codecs="vp9,opus"', 'WebM VP9'],
-  ['video/webm;codecs=vp8,opus', 'video/webm; codecs="vp8,opus"', 'WebM VP8'],
-  ['video/mp4;codecs=avc1,opus', 'video/mp4; codecs="avc1.640028,opus"', 'MP4 H.264/Opus'],
+  [['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc3,mp4a.40.2'],
+    'video/mp4; codecs="avc1.640028,mp4a.40.2"', 'MP4 H.264/AAC'],
+  [['video/webm;codecs=vp9,opus'], 'video/webm; codecs="vp9,opus"', 'WebM VP9'],
+  [['video/webm;codecs=vp8,opus'], 'video/webm; codecs="vp8,opus"', 'WebM VP8'],
+  [['video/mp4;codecs=avc1,opus', 'video/mp4;codecs=avc1.42E01F,opus'], 'video/mp4; codecs="avc1.640028,opus"', 'MP4 H.264/Opus'],
 ];
 const noAudio = (mime) => mime.replace(/,\s*(mp4a\.40\.2|opus)/, '');
 
+// formát nahrávání, který umí tento prohlížeč (null = neumí)
+function recMime(i, audio) {
+  if (!window.MediaRecorder || !COMPAT[i]) return null;
+  for (const m of COMPAT[i][0]) { const x = audio ? m : noAudio(m); if (MediaRecorder.isTypeSupported(x)) return x; }
+  return null;
+}
+
 function pickFormat(tv) {
-  if (!window.MediaRecorder || !tv.info.caps) return -1;
-  const audio = stream && stream.getAudioTracks().length;
-  for (const i of tv.info.caps) {
-    const f = COMPAT[i];
-    if (f && MediaRecorder.isTypeSupported(audio ? f[0] : noAudio(f[0]))) return i;
-  }
+  if (!tv.info.caps) return -1;
+  const audio = stream ? stream.getAudioTracks().length > 0 : true;
+  for (const i of tv.info.caps) if (recMime(i, audio)) return i;
   return -1;
+}
+
+// starší televize bez společného formátu = upozornit hned, ne až když nic nehraje
+function formatHint(tv) {
+  if (!tv.info.legacy && tv.info.rtc !== false) return '';
+  if (pickFormat(tv) >= 0) return '';
+  const tvCan = (tv.info.caps || []).map((i) => COMPAT[i] && COMPAT[i][2]).filter(Boolean).join(', ') || 'žádný';
+  return `<span style="display:block;color:var(--warn)">⚠ Televize umí přehrát: ${esc(tvCan)}. Tento prohlížeč ani jeden z nich neumí nahrát – ` +
+    `aktualizuj Chrome / Edge na nejnovější verzi (Nápověda → O aplikaci).</span>`;
 }
 
 function useCompat(tv) {
@@ -487,12 +508,15 @@ function startCompat(id) {
   if (!tv || !stream) return;
   const fi = pickFormat(tv);
   const audio = stream.getAudioTracks().length > 0;
-  const recMime = audio ? COMPAT[fi][0] : noAudio(COMPAT[fi][0]);
+  const recType = recMime(fi, audio);
   const tvMime = audio ? COMPAT[fi][1] : noAudio(COMPAT[fi][1]);
   const session = Date.now();
   let rec;
   try {
-    rec = new MediaRecorder(stream, { mimeType: recMime, videoBitsPerSecond: settings().bitrate, audioBitsPerSecond: 192000 });
+    // MP4 z Chromu posílá data jen po klíčových snímcích – bez častých klíčových snímků by
+    // televize čekala na první kousek celé sekundy.
+    rec = new MediaRecorder(stream, { mimeType: recType, videoBitsPerSecond: settings().bitrate, audioBitsPerSecond: 192000,
+      videoKeyFrameIntervalDuration: /mp4/.test(recType) ? 500 : 2000 });
   } catch (e) {
     console.warn('MediaRecorder', e);
     tv.noCompat = true;
@@ -510,7 +534,7 @@ function startCompat(id) {
     chain = chain.then(() => fetch(`/media?from=${myId}&to=${id}&session=${session}&seq=${n}`, { method: 'POST', body: e.data }))
       .catch(() => {});
   };
-  signal(id, { compat: { mime: tvMime, session }, buffer: bufferMs() });
+  signal(id, { compat: { mime: tvMime, format: fi, audio, session }, buffer: bufferMs() });
   rec.start(bufferMs() <= 80 ? 100 : 250);   // menší kousky = menší zpoždění
   renderTvs();
 }
