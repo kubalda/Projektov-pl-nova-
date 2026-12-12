@@ -80,6 +80,13 @@
             <option value="1000">Nejplynulejší (zpoždění 1 s)</option>
           </select>
         </label>
+        <label>Režim přenosu
+          <select id="mode">
+            <option value="auto" selected>Automaticky (doporučeno)</option>
+            <option value="webrtc">Rychlý – moderní TV</option>
+            <option value="compat">Kompatibilní – starší TV (zpoždění 1–2 s)</option>
+          </select>
+        </label>
         <label>Přehrávání zvuku na TV
           <select id="audiomode">
             <option value="video" selected>Standardní</option>
@@ -171,6 +178,7 @@ function addTv(info) {
 function dropTv(id) {
   const tv = tvs.get(id);
   if (!tv) return;
+  stopTvMedia(tv);
   if (tv.pc) tv.pc.close();
   tvs.delete(id);
   renderTvs();
@@ -196,6 +204,7 @@ function revoke(id) {
   if (!tv) return;
   approved.delete(tv.info.ip); saveApproved();
   if (tv.pc) { tv.pc.close(); tv.pc = null; }
+  stopTvMedia(tv);
   tv.state = 'čeká';
   signal(id, { status: 'approval' });
   renderTvs();
@@ -236,7 +245,10 @@ async function connectTv(id) {
   const tv = tvs.get(id);
   if (!tv) return;
   if (!stream) { notifyTv(id); return; }
-  if (tv.pc) tv.pc.close();
+  if (tv.pc) { tv.pc.close(); tv.pc = null; }
+
+  stopTvMedia(tv);
+  if (useCompat(tv)) { startCompat(id); return; }
 
   const pc = new RTCPeerConnection({ iceServers: [] });   // jen místní síť
   tv.pc = pc;
@@ -274,6 +286,7 @@ async function onSignal(from, data) {
   const tv = tvs.get(from);
   if (!tv) return;
   if (data.stats) { tv.stats = data.stats; renderTvs(); return; }
+  if (data.compatFailed) { tv.noCompat = true; if (stream) connectTv(from); return; }
   if (data.request === 'offer') {           // televize chce (znovu) navázat spojení
     if (approved.has(tv.info.ip) && stream) connectTv(from); else notifyTv(from);
     return;
@@ -375,6 +388,7 @@ function stopSharing() {
   stream = null;
   for (const [id, tv] of tvs) {
     if (tv.pc) { tv.pc.close(); tv.pc = null; }
+    stopTvMedia(tv);
     tv.state = 'čeká';
     notifyTv(id);
   }
@@ -394,7 +408,7 @@ function bufferMs() { return Number($('buffer').value) || 250; }
 $('buffer').value = localStorage.getItem('tvstream.buffer') || '250';
 $('buffer').onchange = () => {
   localStorage.setItem('tvstream.buffer', $('buffer').value);
-  for (const [id, tv] of tvs) if (tv.pc) signal(id, { buffer: bufferMs() });
+  for (const [id, tv] of tvs) if (tv.pc || tv.rec) signal(id, { buffer: bufferMs() });
 };
 $('audiomode').value = localStorage.getItem('tvstream.audiomode') || 'video';
 $('audiomode').onchange = () => {
@@ -402,11 +416,92 @@ $('audiomode').onchange = () => {
   for (const [id, tv] of tvs) if (tv.pc) signal(id, { audioMode: $('audiomode').value });
 };
 
+// ---------- kompatibilní režim (starší televize) ----------
+// Obrazovka se nahrává do běžného formátu videa a televize ho přehraje svým vestavěným
+// přehrávačem s hardwarovým dekódováním – stejně jako YouTube. Zpoždění je 1–2 s.
+// Pořadí musí odpovídat tabulce v tv.html: [formát nahrávání, formát pro přehrávač TV]
+const COMPAT = [
+  ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4; codecs="avc1.640028,mp4a.40.2"', 'MP4 H.264/AAC'],
+  ['video/webm;codecs=vp9,opus', 'video/webm; codecs="vp9,opus"', 'WebM VP9'],
+  ['video/webm;codecs=vp8,opus', 'video/webm; codecs="vp8,opus"', 'WebM VP8'],
+  ['video/mp4;codecs=avc1,opus', 'video/mp4; codecs="avc1.640028,opus"', 'MP4 H.264/Opus'],
+];
+const noAudio = (mime) => mime.replace(/,\s*(mp4a\.40\.2|opus)/, '');
+
+function pickFormat(tv) {
+  if (!window.MediaRecorder || !tv.info.caps) return -1;
+  const audio = stream && stream.getAudioTracks().length;
+  for (const i of tv.info.caps) {
+    const f = COMPAT[i];
+    if (f && MediaRecorder.isTypeSupported(audio ? f[0] : noAudio(f[0]))) return i;
+  }
+  return -1;
+}
+
+function useCompat(tv) {
+  const mode = $('mode').value;
+  if (mode === 'webrtc' || tv.noCompat || pickFormat(tv) < 0) return false;
+  return mode === 'compat' || !!tv.info.legacy;
+}
+
+function startCompat(id) {
+  const tv = tvs.get(id);
+  if (!tv || !stream) return;
+  const fi = pickFormat(tv);
+  const audio = stream.getAudioTracks().length > 0;
+  const recMime = audio ? COMPAT[fi][0] : noAudio(COMPAT[fi][0]);
+  const tvMime = audio ? COMPAT[fi][1] : noAudio(COMPAT[fi][1]);
+  const session = Date.now();
+  let rec;
+  try {
+    rec = new MediaRecorder(stream, { mimeType: recMime, videoBitsPerSecond: settings().bitrate, audioBitsPerSecond: 192000 });
+  } catch (e) {
+    console.warn('MediaRecorder', e);
+    tv.noCompat = true;
+    connectTv(id);
+    return;
+  }
+  tv.rec = rec;
+  tv.format = COMPAT[fi][2];
+  tv.state = 'vysílá se ✓ (kompatibilní režim)';
+  let seq = 0;
+  let chain = Promise.resolve();
+  rec.ondataavailable = (e) => {
+    if (!e.data || !e.data.size || tv.rec !== rec) return;
+    const n = seq++;
+    chain = chain.then(() => fetch(`/media?from=${myId}&to=${id}&session=${session}&seq=${n}`, { method: 'POST', body: e.data }))
+      .catch(() => {});
+  };
+  signal(id, { compat: { mime: tvMime, session }, buffer: bufferMs() });
+  rec.start(250);   // kousky po 250 ms
+  renderTvs();
+}
+
+function stopTvMedia(tv) {
+  if (tv.rec) {
+    const r = tv.rec;
+    tv.rec = null;
+    try { if (r.state !== 'inactive') r.stop(); } catch (e) { /* nevadí */ }
+  }
+}
+
+$('mode').value = localStorage.getItem('tvstream.mode') || 'auto';
+$('mode').onchange = () => {
+  localStorage.setItem('tvstream.mode', $('mode').value);
+  for (const tv of tvs.values()) tv.noCompat = false;
+  if (stream) for (const [id, tv] of tvs) if (approved.has(tv.info.ip)) connectTv(id);
+};
+
 // ---------- diagnostika zvuku ----------
 // Měření, které posílá televize: kde vzniká praskání?
 function statsHtml(tv) {
   const st = tv.stats;
-  if (!st || !stream || !tv.pc || tv.pc.connectionState !== 'connected') return '';
+  if (!st || !stream) return '';
+  if (tv.rec) {
+    if (!st.compat) return '';
+    return `<span style="display:block;margin-top:4px">kompatibilní režim · ${esc(tv.format)} · zpoždění ${st.lag} s${st.dropped ? ' · zahozené snímky ' + st.dropped : ''}</span>`;
+  }
+  if (st.compat || !tv.pc || tv.pc.connectionState !== 'connected') return '';
   let verdict;
   if (st.lost > 0 || st.conc >= 0.5) verdict = '⚠ výpadky v síti – zvol nižší kvalitu nebo PC na kabel';
   else if (st.stretch >= 1) verdict = '⚠ televize dorovnává rychlost zvuku – zkus „Alternativní“ přehrávání';

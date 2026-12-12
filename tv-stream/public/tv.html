@@ -58,7 +58,7 @@ function show(title, sub, busy) {
 
 function deviceName() {
   var ua = navigator.userAgent;
-  var known = [['Tizen', 'Samsung TV'], ['Web0S', 'LG TV'], ['webOS', 'LG TV'], ['BRAVIA', 'Sony TV'], ['Android TV', 'Android TV'],
+  var known = [['MiTV', 'Xiaomi Mi TV Stick'], ['MIBOX', 'Xiaomi Mi Box'], ['Tizen', 'Samsung TV'], ['Web0S', 'LG TV'], ['webOS', 'LG TV'], ['BRAVIA', 'Sony TV'], ['Android TV', 'Android TV'],
     ['AFT', 'Fire TV'], ['CrKey', 'Chromecast'], ['PlayStation', 'PlayStation'], ['Xbox', 'Xbox'], ['VIDAA', 'Hisense TV'],
     ['Philips', 'Philips TV'], ['Android', 'Android'], ['iPhone', 'iPhone'], ['iPad', 'iPad'], ['Macintosh', 'Mac'], ['Windows', 'Windows PC'], ['Linux', 'Linux']];
   for (var i = 0; i < known.length; i++) if (ua.indexOf(known[i][0]) >= 0) return known[i][1];
@@ -70,14 +70,36 @@ function signal(data) {
     body: JSON.stringify({ from: myId, to: 'sender', data: data }) }).catch(function () {});
 }
 
-if (!window.RTCPeerConnection || !window.EventSource || !window.fetch) {
+// Formáty pro kompatibilní režim – pořadí musí odpovídat tabulce COMPAT v sender.html
+var COMPAT_MSE = ['video/mp4; codecs="avc1.640028,mp4a.40.2"', 'video/webm; codecs="vp9,opus"', 'video/webm; codecs="vp8,opus"', 'video/mp4; codecs="avc1.640028,opus"'];
+var MS = window.MediaSource || window.WebKitMediaSource;
+function compatCaps() {
+  var out = [];
+  if (!MS || !MS.isTypeSupported) return out;
+  for (var i = 0; i < COMPAT_MSE.length; i++) { try { if (MS.isTypeSupported(COMPAT_MSE[i])) out.push(i); } catch (e) {} }
+  return out;
+}
+// Televizní prohlížeče (a staré Chromy) přehrávají WebRTC softwarově a zvuk jim praská –
+// těm počítač automaticky pošle běžné video pro vestavěný přehrávač.
+function isLegacy() {
+  var ua = navigator.userAgent;
+  if (!window.RTCPeerConnection) return true;
+  if (/Tizen|Web0S|webOS|NetCast|SMART-TV|SmartTV|VIDAA|HbbTV/i.test(ua)) return true;
+  // Android TV přehrávače (Xiaomi Mi TV Stick / Mi Box, Fire TV, Chromecast, Android TV obecně) – slabé procesory
+  if (/MiTV|MIBOX|AFT[A-Z]|Android TV|AndroidTV|BRAVIA|CrKey|GoogleTV|; ?TV\b/i.test(ua)) return true;
+  var m = ua.match(/Chrome\/(\d+)/);
+  return !!(m && Number(m[1]) < 90);
+}
+
+if (!window.EventSource || !window.fetch || (!window.RTCPeerConnection && !compatCaps().length)) {
   show('Tento prohlížeč neumí přehrávat stream', 'Zkus jiný prohlížeč na televizi (např. Chrome, Firefox nebo TV Bro na Android TV), nebo použij Chromecast / Miracast.', false);
 } else {
   connect();
 }
 
 function connect() {
-  var es = new EventSource('/events?role=tv&name=' + encodeURIComponent(deviceName()));
+  var es = new EventSource('/events?role=tv&name=' + encodeURIComponent(deviceName()) +
+    '&caps=' + compatCaps().join(',') + '&legacy=' + (isLegacy() ? 1 : 0));
   es.onerror = function () { closePc(); show('Spojení s počítačem se přerušilo', 'Zkouším to znovu… Běží na počítači TV Stream?', true); };
   es.onmessage = function (ev) {
     var m = JSON.parse(ev.data);
@@ -97,6 +119,7 @@ function connect() {
 }
 
 function closePc() {
+  stopCompat();
   if (pc) { try { pc.close(); } catch (e) {} }
   pc = null;
   pendingIce = [];
@@ -119,6 +142,7 @@ function onSignal(data) {
   }
   if (typeof data.buffer === 'number') { bufferMs = data.buffer; applyBuffer(); }
   if (data.audioMode) { audioMode = data.audioMode; if (video.srcObject && !video.paused) applyAudioMode(); }
+  if (data.compat) { startCompat(data.compat); return; }
   if (data.sdp && data.sdp.type === 'offer') { onOffer(data.sdp); return; }
   if (data.candidate) {
     if (pc && pc.remoteDescription) pc.addIceCandidate(data.candidate).catch(function () {});
@@ -138,6 +162,95 @@ function applyBuffer() {
     } catch (e) {}
   });
 }
+
+// ---------- kompatibilní režim: běžné video přes vestavěný přehrávač ----------
+var mse = null, sbuf = null, compatSession = 0, compatSeq = 0, compatQueue = [], compatXhr = null, compatStarted = false;
+
+function startCompat(info) {
+  closePc();
+  show('Navazuji spojení…', 'Kompatibilní režim pro tuto televizi', true);
+  compatSession = info.session;
+  compatSeq = 0;
+  compatQueue = [];
+  compatStarted = false;
+  var my = new MS();
+  mse = my;
+  video.src = URL.createObjectURL(my);
+  my.addEventListener('sourceopen', function () {
+    if (mse !== my) return;
+    try {
+      sbuf = my.addSourceBuffer(info.mime);
+    } catch (e) {
+      // televize formát nakonec neumí – požádat počítač o rychlý režim
+      signal({ compatFailed: true });
+      return;
+    }
+    sbuf.addEventListener('updateend', feedCompat);
+    fetchNext(my);
+  });
+}
+
+function stopCompat() {
+  if (!mse) return;
+  mse = null;
+  sbuf = null;
+  compatQueue = [];
+  if (compatXhr) { try { compatXhr.abort(); } catch (e) {} compatXhr = null; }
+  try { video.removeAttribute('src'); video.load(); } catch (e) {}
+}
+
+function fetchNext(my) {
+  if (mse !== my) return;
+  var x = new XMLHttpRequest();
+  compatXhr = x;
+  x.open('GET', '/media?id=' + myId + '&session=' + compatSession + '&seq=' + compatSeq);
+  x.responseType = 'arraybuffer';
+  x.timeout = 30000;
+  x.onload = function () {
+    if (mse !== my) return;
+    if (x.status === 200) { compatQueue.push(x.response); compatSeq++; feedCompat(); fetchNext(my); }
+    else if (x.status === 204) fetchNext(my);
+    else if (x.status === 410) signal({ request: 'offer' });           // zaostali jsme – začít znovu
+    else setTimeout(function () { fetchNext(my); }, 1000);
+  };
+  x.onerror = x.ontimeout = function () { if (mse === my) setTimeout(function () { fetchNext(my); }, 1000); };
+  x.send();
+}
+
+function feedCompat() {
+  if (!sbuf || sbuf.updating) return;
+  var b = video.buffered;
+  // první data: začít přehrávat
+  if (!compatStarted && b.length && b.end(b.length - 1) - b.start(0) > 0.3) {
+    compatStarted = true;
+    try { video.currentTime = b.start(0); } catch (e) {}
+    tryPlay();
+  }
+  // uvolnit staré video z paměti televize
+  if (b.length && video.currentTime - b.start(0) > 30) {
+    try { sbuf.remove(b.start(0), video.currentTime - 10); return; } catch (e) {}
+  }
+  if (!compatQueue.length) return;
+  try {
+    sbuf.appendBuffer(compatQueue[0]);
+    compatQueue.shift();
+  } catch (e) {
+    if (e.name === 'QuotaExceededError' && b.length) { try { sbuf.remove(b.start(0), video.currentTime - 2); } catch (x) {} }
+    else signal({ request: 'offer' });
+  }
+}
+
+// držet se „naživo“: když se nahromadí zpoždění (hodiny TV a PC jdou trochu jinak), skočit dopředu
+setInterval(function () {
+  if (!mse || !compatStarted) return;
+  var b = video.buffered;
+  if (!b.length) return;
+  var end = b.end(b.length - 1);
+  var maxLag = 1.5 + bufferMs / 500;      // „Vyvážené“ ≈ 2 s, „Nejplynulejší“ ≈ 3,5 s
+  if (end - video.currentTime > maxLag) { try { video.currentTime = end - 0.5; } catch (e) {} }
+  else if (video.currentTime < b.start(0)) { try { video.currentTime = b.start(0); } catch (e) {} }
+  if (video.paused && overlay.classList.contains('hidden')) video.play().catch(function () {});
+}, 1000);
 
 function tuneOpus(sdp) {
   var m = sdp.match(/a=rtpmap:(\d+) opus\/48000\/2/i);
@@ -316,6 +429,12 @@ document.addEventListener('webkitfullscreenchange', fitVideo);
 // ---------- měření pro počítač (každé 2 s) ----------
 var prevA = null;
 setInterval(function () {
+  if (mse && compatStarted) {
+    var b = video.buffered, q = video.getVideoPlaybackQuality ? video.getVideoPlaybackQuality() : null;
+    signal({ stats: { compat: 1, lag: b.length ? Math.round((b.end(b.length - 1) - video.currentTime) * 10) / 10 : 0,
+      dropped: q ? q.droppedVideoFrames : (video.webkitDroppedFrameCount || 0) } });
+    return;
+  }
   if (!pc || pc.connectionState !== 'connected') { prevA = null; return; }
   pc.getStats().then(function (r) {
     var a = null, v = null;

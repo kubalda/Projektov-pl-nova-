@@ -18,6 +18,15 @@ Vše běží jen v domácí síti, nic nejde přes internet. **Do televize se ni
 4. Klikni na **Začít sdílet** → **Celá obrazovka** → zaškrtni **Sdílet také zvuk systému** → **Sdílet**.
 5. Na televizi případně stiskni **OK** na ovladači (spustí zvuk a celou obrazovku).
 
+## Režim přenosu
+- **Automaticky** (doporučeno) – televizím a TV přehrávačům (Xiaomi Mi TV Stick, Fire TV, Samsung, LG…)
+  pošle běžné video, které přehrají svým hardwarovým přehrávačem; ostatním zařízením rychlý přenos.
+- **Rychlý – moderní TV** – WebRTC, nejmenší zpoždění, ale slabší televize/přehrávače ho rozbalují
+  procesorem a zvuk pak může praskat.
+- **Kompatibilní – starší TV** – plynulý obraz i zvuk, zpoždění zhruba 0,5–2 s.
+
+Když zvuk praská, nastav ručně **Kompatibilní**.
+
 ## Ovládání na televizi
 - **OK / Enter** – zapnout zvuk a celou obrazovku
 - **i** (na klávesnici) – ukazatel rozlišení a snímků za sekundu

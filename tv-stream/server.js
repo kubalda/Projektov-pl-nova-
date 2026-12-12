@@ -59,6 +59,20 @@ function rewriteMdns(data, ip) {
   return copy;
 }
 
+function readBuffer(req, limit) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) { reject(new Error('too large')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
 function readBody(req, limit = 256 * 1024) {
   return new Promise((resolve, reject) => {
     let size = 0;
@@ -87,7 +101,7 @@ function json(res, code, obj) {
 }
 
 function tvInfo(tv) {
-  return { id: tv.id, name: tv.name, ip: tv.ip };
+  return { id: tv.id, name: tv.name, ip: tv.ip, caps: tv.caps, legacy: tv.legacy };
 }
 
 // ---------- SSE (server -> prohlížeč) ----------
@@ -119,7 +133,12 @@ function openEvents(req, res, url) {
     log('Vysílač (počítač) připojen');
   } else {
     const name = String(url.searchParams.get('name') || 'Televize').slice(0, 60);
-    const tv = { id, res, name, ip: cleanIp(req.socket.remoteAddress), localIp: cleanIp(req.socket.localAddress) };
+    // caps = formáty, které televize umí přehrát vestavěným přehrávačem (kompatibilní režim)
+    const caps = String(url.searchParams.get('caps') || '').split(',').filter(Boolean).map(Number)
+      .filter((n) => Number.isInteger(n) && n >= 0 && n < 16);
+    const legacy = url.searchParams.get('legacy') === '1';
+    const tv = { id, res, name, ip: cleanIp(req.socket.remoteAddress), localIp: cleanIp(req.socket.localAddress),
+      caps, legacy, media: null, waiters: [] };
     tvs.set(id, tv);
     sse(res, { type: 'hello', id, senderOnline: !!sender });
     if (sender) sse(sender.res, { type: 'tv-joined', tv: tvInfo(tv) });
@@ -137,6 +156,8 @@ function openEvents(req, res, url) {
     } else if (tvs.has(id)) {
       const tv = tvs.get(id);
       tvs.delete(id);
+      tv.media = null;
+      tv.waiters.forEach((w) => w.cancel());
       if (sender) sse(sender.res, { type: 'tv-left', id });
       log(`Televize odpojena: ${tv.name} (${tv.ip})`);
     }
@@ -165,6 +186,65 @@ async function handleSignal(req, res) {
   return json(res, 403, { error: 'unknown peer' });
 }
 
+// ---------- kompatibilní režim: video po kouscích přes HTTP ----------
+// Počítač nahrává obrazovku do běžného formátu videa (MP4/WebM) a posílá kousky sem,
+// televize si je stahuje a přehrává vestavěným (hardwarovým) přehrávačem.
+const MAX_CHUNKS = 400;   // ~100 s při kouscích po 250 ms; víc znamená, že televize nestíhá
+
+async function handleMediaPost(req, res, url) {
+  if (!isLoopback(req)) { res.writeHead(403); return res.end(); }
+  let buf;
+  try { buf = await readBuffer(req, 32 * 1024 * 1024); } catch { res.writeHead(413); return res.end(); }
+  const from = url.searchParams.get('from');
+  const session = Number(url.searchParams.get('session'));
+  const seq = Number(url.searchParams.get('seq'));
+  if (!sender || from !== sender.id) return json(res, 403, { error: 'not sender' });
+  const tv = tvs.get(url.searchParams.get('to'));
+  if (!tv) return json(res, 404, { error: 'tv gone' });
+  if (!Number.isInteger(seq) || seq < 0) return json(res, 400, { error: 'bad seq' });
+
+  if (!tv.media || tv.media.session !== session) {
+    if (tv.media && session < tv.media.session) return json(res, 409, { error: 'old session' });
+    tv.media = { session, chunks: new Map() };
+  }
+  const m = tv.media;
+  m.chunks.set(seq, buf);
+  if (m.chunks.size > MAX_CHUNKS) m.chunks.delete(Math.min(...m.chunks.keys()));
+  tv.waiters = tv.waiters.filter((w) => !w.check());
+  json(res, 200, { ok: true });
+}
+
+function handleMediaGet(req, res, url) {
+  const tv = tvs.get(url.searchParams.get('id'));
+  if (!tv) { res.writeHead(404); return res.end(); }
+  const session = Number(url.searchParams.get('session'));
+  const seq = Number(url.searchParams.get('seq'));
+
+  const check = () => {
+    const m = tv.media;
+    if (m && m.session === session) {
+      const buf = m.chunks.get(seq);
+      if (buf) {
+        for (const k of m.chunks.keys()) if (k < seq) m.chunks.delete(k);   // stažené kousky už nejsou potřeba
+        res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': buf.length, 'Cache-Control': 'no-store' });
+        res.end(buf);
+        return true;
+      }
+      if (m.chunks.size && seq < Math.min(...m.chunks.keys())) { res.writeHead(410); res.end(); return true; }  // televize zaostala
+    } else if (m && m.session > session) { res.writeHead(410); res.end(); return true; }                        // nové vysílání
+    return false;
+  };
+  if (check()) return;
+
+  const w = {
+    check: () => { if (!check()) return false; clearTimeout(w.timer); return true; },
+    cancel: () => { clearTimeout(w.timer); if (!res.writableEnded) { res.writeHead(204); res.end(); } },
+  };
+  w.timer = setTimeout(() => { tv.waiters = tv.waiters.filter((x) => x !== w); w.cancel(); }, 15000);
+  tv.waiters.push(w);
+  req.on('close', () => { clearTimeout(w.timer); tv.waiters = tv.waiters.filter((x) => x !== w); });
+}
+
 // ---------- HTTP ----------
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -181,6 +261,8 @@ const server = http.createServer((req, res) => {
   }
   if (req.method === 'GET' && p === '/events') return openEvents(req, res, url);
   if (req.method === 'POST' && p === '/signal') return handleSignal(req, res);
+  if (req.method === 'POST' && p === '/media') return handleMediaPost(req, res, url);
+  if (req.method === 'GET' && p === '/media') return handleMediaGet(req, res, url);
   if (req.method === 'GET' && p === '/favicon.ico') { res.writeHead(204); return res.end(); }
 
   res.writeHead(404); res.end('Nenalezeno');
