@@ -102,6 +102,8 @@ function closePc() {
   pendingIce = [];
   video.srcObject = null;
   hud.style.display = 'none';
+  if (asrc) { try { asrc.disconnect(); } catch (e) {} asrc = null; }
+  prevA = null;
 }
 
 function onSignal(data) {
@@ -116,6 +118,7 @@ function onSignal(data) {
     return;
   }
   if (typeof data.buffer === 'number') { bufferMs = data.buffer; applyBuffer(); }
+  if (data.audioMode) { audioMode = data.audioMode; if (video.srcObject && !video.paused) applyAudioMode(); }
   if (data.sdp && data.sdp.type === 'offer') { onOffer(data.sdp); return; }
   if (data.candidate) {
     if (pc && pc.remoteDescription) pc.addIceCandidate(data.candidate).catch(function () {});
@@ -185,6 +188,27 @@ function onOffer(offer) {
     .catch(function (err) { show('Chyba spojení', String(err && err.message || err), false); });
 }
 
+// Alternativní přehrávání zvuku přes Web Audio s větší výstupní vyrovnávací pamětí –
+// na některých televizích hraje čistěji než zvuk přímo z prvku <video>.
+var audioMode = 'video', actx = null, asrc = null;
+function applyAudioMode() {
+  var s = video.srcObject;
+  var C = window.AudioContext || window.webkitAudioContext;
+  if (audioMode === 'webaudio' && C && s && s.getAudioTracks().length) {
+    try {
+      if (!actx) actx = new C({ latencyHint: 'playback' });
+      if (asrc) asrc.disconnect();
+      asrc = actx.createMediaStreamSource(s);
+      asrc.connect(actx.destination);
+      if (actx.state === 'suspended') actx.resume();
+      video.muted = true;        // zvuk teď hraje Web Audio
+      return;
+    } catch (e) { /* neumí – zpět na standardní */ }
+  }
+  if (asrc) { try { asrc.disconnect(); } catch (e) {} asrc = null; }
+  video.muted = false;
+}
+
 function tryPlay() {
   video.muted = false;
   var p = video.play();
@@ -202,6 +226,7 @@ function tryPlay() {
 }
 
 function onPlaying() {
+  applyAudioMode();
   overlay.classList.add('hidden');
   document.body.classList.add('playing');
   goFullscreen();
@@ -232,7 +257,8 @@ function goFullscreen() {
 // OK / Enter / klik: odztlumit a celá obrazovka
 function userAction() {
   if (playBtn.style.display !== 'none' && !overlay.classList.contains('hidden')) return; // řeší tlačítko
-  if (video.muted && video.srcObject) { video.muted = false; video.play().catch(function () {}); hud.style.display = 'none'; }
+  if (actx && actx.state === 'suspended') actx.resume();
+  if (video.muted && video.srcObject && !asrc) { video.muted = false; video.play().catch(function () {}); hud.style.display = 'none'; }
   goFullscreen();
 }
 document.addEventListener('keydown', function (e) {
@@ -286,6 +312,31 @@ video.addEventListener('resize', fitVideo);
 window.addEventListener('resize', fitVideo);
 document.addEventListener('fullscreenchange', fitVideo);
 document.addEventListener('webkitfullscreenchange', fitVideo);
+
+// ---------- měření pro počítač (každé 2 s) ----------
+var prevA = null;
+setInterval(function () {
+  if (!pc || pc.connectionState !== 'connected') { prevA = null; return; }
+  pc.getStats().then(function (r) {
+    var a = null, v = null;
+    r.forEach(function (s) { if (s.type === 'inbound-rtp') { if (s.kind === 'audio') a = s; else if (s.kind === 'video') v = s; } });
+    if (!a) return;
+    var cur = { recv: a.totalSamplesReceived || 0, conc: a.concealedSamples || 0, acc: a.removedSamplesForAcceleration || 0,
+      dec: a.insertedSamplesForDeceleration || 0, lost: a.packetsLost || 0, jbd: a.jitterBufferDelay || 0, jbe: a.jitterBufferEmittedCount || 0 };
+    var p = prevA; prevA = cur;
+    if (!p) return;
+    var n = cur.recv - p.recv;
+    if (n <= 0) return;
+    var pct = function (x) { return Math.round(1000 * x / n) / 10; };
+    signal({ stats: {
+      conc: pct(cur.conc - p.conc),
+      stretch: pct(cur.acc - p.acc + cur.dec - p.dec),
+      lost: Math.max(0, cur.lost - p.lost),
+      buf: cur.jbe > p.jbe ? Math.round((cur.jbd - p.jbd) / (cur.jbe - p.jbe) * 1000) : 0,
+      fps: v ? Math.round(v.framesPerSecond || 0) : 0
+    } });
+  }).catch(function () {});
+}, 2000);
 
 // zabránit uspání obrazovky
 if (navigator.wakeLock) {

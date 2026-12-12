@@ -79,12 +79,20 @@
             <option value="1000">Nejplynulejší (zpoždění 1 s)</option>
           </select>
         </label>
+        <label>Přehrávání zvuku na TV
+          <select id="audiomode">
+            <option value="video" selected>Standardní</option>
+            <option value="webaudio">Alternativní (zkus, když praská)</option>
+          </select>
+        </label>
         <div style="flex:1"></div>
         <button id="start">▶ Začít sdílet</button>
         <button id="stop" class="stop" style="display:none">■ Zastavit</button>
       </div>
       <div class="msg" id="msg"></div>
       <div class="stats" id="stats"></div>
+      <div class="row"><button id="rectest" class="small ghost" style="display:none">🎧 Test zvuku na počítači (8 s)</button></div>
+      <div id="recout"></div>
     </section>
   </div>
 
@@ -101,6 +109,7 @@
         <li>Zaškrtni <b>Sdílet také zvuk systému</b>.</li>
         <li>Klikni na <b>Sdílet</b>.</li>
       </ol>
+      <div class="msg" id="srWarn"></div>
       <p style="color:var(--muted);font-size:13px;margin:10px 0 0">Funguje v Chrome a Edge ve Windows. Na Macu jde zvuk jen ze sdílené záložky prohlížeče.</p>
     </section>
   </div>
@@ -198,7 +207,7 @@ function renderTvs() {
   for (const [id, tv] of tvs) {
     const ok = approved.has(tv.info.ip);
     const li = document.createElement('li');
-    li.innerHTML = `<div class="who"><b>${esc(tv.info.name)}</b><span>${esc(tv.info.ip)} · ${ok ? esc(stream ? tv.state : 'povoleno, čeká na sdílení') : 'žádá o připojení'}</span></div>`;
+    li.innerHTML = `<div class="who"><b>${esc(tv.info.name)}</b><span>${esc(tv.info.ip)} · ${ok ? esc(stream ? tv.state : 'povoleno, čeká na sdílení') : 'žádá o připojení'}</span>${statsHtml(tv)}</div>`;
     const b = document.createElement('button');
     b.className = 'small' + (ok ? ' ghost' : '');
     b.textContent = ok ? 'Odpojit' : 'Povolit';
@@ -257,12 +266,13 @@ async function connectTv(id) {
 
   const offer = await pc.createOffer();
   await pc.setLocalDescription({ type: offer.type, sdp: tuneOpus(offer.sdp) });
-  signal(id, { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, buffer: bufferMs() });
+  signal(id, { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, buffer: bufferMs(), audioMode: $('audiomode').value });
 }
 
 async function onSignal(from, data) {
   const tv = tvs.get(from);
   if (!tv) return;
+  if (data.stats) { tv.stats = data.stats; renderTvs(); return; }
   if (data.request === 'offer') {           // televize chce (znovu) navázat spojení
     if (approved.has(tv.info.ip) && stream) connectTv(from); else notifyTv(from);
     return;
@@ -349,6 +359,7 @@ async function startSharing() {
   }
 
   $('preview').srcObject = stream;
+  $('rectest').style.display = at ? '' : 'none';
   $('start').style.display = 'none';
   $('stop').style.display = '';
   $('quality').disabled = true;
@@ -367,6 +378,7 @@ function stopSharing() {
     notifyTv(id);
   }
   $('preview').srcObject = null;
+  $('rectest').style.display = 'none';
   $('start').style.display = '';
   $('stop').style.display = 'none';
   $('quality').disabled = false;
@@ -382,6 +394,63 @@ $('buffer').value = localStorage.getItem('tvstream.buffer') || '250';
 $('buffer').onchange = () => {
   localStorage.setItem('tvstream.buffer', $('buffer').value);
   for (const [id, tv] of tvs) if (tv.pc) signal(id, { buffer: bufferMs() });
+};
+$('audiomode').value = localStorage.getItem('tvstream.audiomode') || 'video';
+$('audiomode').onchange = () => {
+  localStorage.setItem('tvstream.audiomode', $('audiomode').value);
+  for (const [id, tv] of tvs) if (tv.pc) signal(id, { audioMode: $('audiomode').value });
+};
+
+// ---------- diagnostika zvuku ----------
+// Měření, které posílá televize: kde vzniká praskání?
+function statsHtml(tv) {
+  const st = tv.stats;
+  if (!st || !stream || !tv.pc || tv.pc.connectionState !== 'connected') return '';
+  let verdict;
+  if (st.lost > 0 || st.conc >= 0.5) verdict = '⚠ výpadky v síti – zvol nižší kvalitu nebo PC na kabel';
+  else if (st.stretch >= 1) verdict = '⚠ televize dorovnává rychlost zvuku – zkus „Alternativní“ přehrávání';
+  else verdict = '✓ televize přijímá zvuk čistě – když přesto praská, vzniká to už na počítači (test níže) nebo v reproduktorech TV';
+  return `<span style="display:block;margin-top:4px">zvuk: výpadky ${st.conc} % · dorovnávání ${st.stretch} % · ztracené pakety ${st.lost} · zásoba ${st.buf} ms · obraz ${st.fps} fps</span>` +
+    `<span style="display:block;color:${verdict[0] === '✓' ? 'var(--ok)' : 'var(--warn)'}">${verdict}</span>`;
+}
+
+// Windows na 44,1 kHz + zachytávání zvuku v Chrome (48 kHz) = pravidelné cvakání
+(function checkSampleRate() {
+  try {
+    const C = window.AudioContext || window.webkitAudioContext;
+    const ctx = new C();
+    const sr = ctx.sampleRate;
+    ctx.close();
+    if (sr && sr !== 48000) {
+      const w = $('srWarn');
+      w.className = 'msg warn show';
+      w.innerHTML = `Zvuk počítače běží na <b>${(sr / 1000).toLocaleString('cs-CZ')} kHz</b>. To při sdílení často způsobuje pravidelné praskání.<br>` +
+        `Nastav <b>48 000 Hz</b>: Nastavení Windows → Systém → Zvuk → klikni na své reproduktory → <b>Formát</b> → „24 bitů, 48000 Hz“ ` +
+        `(Windows 10: Ovládací panely → Zvuk → Reproduktory → Vlastnosti → Upřesnit). Pak tuto stránku obnov (F5) a začni sdílet znovu.`;
+    }
+  } catch (e) { /* nevadí */ }
+})();
+
+// Nahraje 8 s zachyceného zvuku a pustí ho na počítači – praská už tady, nebo až na TV?
+$('rectest').onclick = async () => {
+  const at = stream && stream.getAudioTracks()[0];
+  if (!at || !window.MediaRecorder) return;
+  const b = $('rectest');
+  b.disabled = true;
+  const rec = new MediaRecorder(new MediaStream([at]));
+  const chunks = [];
+  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  const done = new Promise((r) => { rec.onstop = r; });
+  rec.start();
+  for (let i = 8; i > 0; i--) { b.textContent = `🎧 Nahrávám… ${i} s`; await new Promise((r) => setTimeout(r, 1000)); }
+  rec.stop();
+  await done;
+  const url = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType }));
+  $('recout').innerHTML = `<p style="color:var(--muted);font-size:14px">Pozastav YouTube, ztlum televizi a pusť si nahrávku <b>na počítači</b>.<br>` +
+    `Praská i tady → problém vzniká na počítači (nastav 48 000 Hz, viz vpravo). Je čistá → problém je na televizi (zkus „Alternativní“ přehrávání).</p>` +
+    `<audio controls src="${url}" style="width:100%"></audio>`;
+  b.disabled = false;
+  b.textContent = '🎧 Test zvuku na počítači (8 s)';
 };
 
 $('hint').onchange = () => {
