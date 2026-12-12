@@ -208,8 +208,8 @@ function tuneOpus(sdp) {
   const pt = m[1];
   const re = new RegExp('a=fmtp:' + pt + ' ([^\\r\\n]*)');
   return sdp.replace(re, (line, params) => {
-    const p = params.split(';').filter((x) => !/^(stereo|sprop-stereo|maxaveragebitrate)=/.test(x.trim()));
-    p.push('stereo=1', 'sprop-stereo=1', 'maxaveragebitrate=256000');
+    const p = params.split(';').filter((x) => !/^(stereo|sprop-stereo|maxaveragebitrate|useinbandfec|usedtx)=/.test(x.trim()));
+    p.push('stereo=1', 'sprop-stereo=1', 'maxaveragebitrate=192000', 'useinbandfec=1', 'usedtx=0');
     return 'a=fmtp:' + pt + ' ' + p.join(';');
   });
 }
@@ -277,7 +277,7 @@ function settings() {
   const q = $('quality').value;
   const fps = q.endsWith('60') ? 60 : 30;
   const height = q.startsWith('720') ? 720 : q.startsWith('1080') ? 1080 : null;
-  const bitrate = height === 720 ? 4e6 : height === 1080 ? (fps === 60 ? 12e6 : 8e6) : 20e6;
+  const bitrate = height === 720 ? 3e6 : height === 1080 ? (fps === 60 ? 9e6 : 6e6) : 15e6;
   return { fps, height, bitrate };
 }
 
@@ -292,7 +292,10 @@ async function applyBitrate(pc) {
       p.encodings[0].maxFramerate = fps;
       p.degradationPreference = $('hint').value === 'detail' ? 'maintain-resolution' : 'balanced';
     } else {
-      p.encodings[0].maxBitrate = 256000;
+      // zvuk má při zahlcené Wi-Fi přednost před obrazem
+      p.encodings[0].maxBitrate = 192000;
+      p.encodings[0].priority = 'high';
+      p.encodings[0].networkPriority = 'high';
     }
     try { await s.setParameters(p); } catch (e) { console.warn('setParameters', e); }
   }
@@ -306,7 +309,8 @@ async function startSharing() {
   }
   const { fps, height } = settings();
   const video = { frameRate: { ideal: fps, max: fps }, cursor: 'always' };
-  if (height) { video.height = { ideal: height, max: height }; video.width = { ideal: Math.round(height * 16 / 9), max: Math.round(height * 16 / 9) }; }
+  // jen výška – šířku dopočítá prohlížeč podle monitoru, takže se obraz nezdeformuje (16:10, 21:9, 4:3…)
+  if (height) video.height = { ideal: height, max: height };
 
   try {
     stream = await navigator.mediaDevices.getDisplayMedia({
@@ -328,7 +332,9 @@ async function startSharing() {
     vt.contentHint = $('hint').value;
     vt.addEventListener('ended', stopSharing);
   }
-  if (!stream.getAudioTracks().length) {
+  const at = stream.getAudioTracks()[0];
+  if (at) at.contentHint = 'music';   // bez úprav pro řeč – čistší zvuk
+  if (!at) {
     showMsg('warn', 'Sdílí se jen obraz, bez zvuku. Pro zvuk zastav sdílení, začni znovu, vyber „Celá obrazovka“ a zaškrtni „Sdílet také zvuk systému“.');
   } else {
     showMsg('ok', 'Sdílí se obraz i zvuk.');
