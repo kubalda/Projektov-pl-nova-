@@ -1,0 +1,35 @@
+# TV Stream – obraz a zvuk z PC do televize
+
+Počítač sdílí obrazovku i se zvukem a televize ji přehrává ve svém webovém prohlížeči.
+Vše běží jen v domácí síti, nic nejde přes internet. **Do televize se nic neinstaluje.**
+
+## Co je potřeba
+- **Počítač:** Windows, [Node.js](https://nodejs.org) (verze 18 nebo novější), prohlížeč Chrome nebo Edge.
+- **Televize:** chytrá TV s webovým prohlížečem (Samsung Internet, LG Web Browser, Android TV s Chrome / TV Bro…).
+- PC i televize musí být **ve stejné síti** (stejná Wi-Fi / router).
+
+## Spuštění
+1. Na PC dvakrát klikni na **`Spustit TV Stream.bat`** (nebo `node server.js`).
+   - Když se Windows zeptá na bránu firewall, povol přístup pro **soukromé sítě**.
+   - Automaticky se otevře stránka `http://localhost:8080`.
+2. Na televizi otevři prohlížeč a zadej adresu, kterou ukazuje stránka na PC, např. `http://192.168.1.15:8080`.
+   Tip: ulož si ji na televizi do záložek.
+3. Na PC u televize klikni na **Povolit** (příště už si to pamatuje).
+4. Klikni na **Začít sdílet** → **Celá obrazovka** → zaškrtni **Sdílet také zvuk systému** → **Sdílet**.
+5. Na televizi případně stiskni **OK** na ovladači (spustí zvuk a celou obrazovku).
+
+## Ovládání na televizi
+- **OK / Enter** – zapnout zvuk a celou obrazovku
+- **i** (na klávesnici) – ukazatel rozlišení a snímků za sekundu
+
+## Když něco nejde
+| problém | řešení |
+|---|---|
+| Televize stránku nenačte | Zkontroluj stejnou Wi-Fi a povol Node.js ve firewallu Windows (soukromá síť). Zkus i druhou adresu ze stránky na PC. |
+| Na televizi „Spojení selhalo“ | Router může mít zapnutou „izolaci klientů“ / síť pro hosty – připoj obě zařízení do hlavní sítě. |
+| Není zvuk | Při sdílení musí být vybrána **Celá obrazovka** a zaškrtnuté **Sdílet také zvuk systému**. Na televizi stiskni OK. |
+| Seká se to | Zvol kvalitu **720p · 30 fps**, nebo PC připoj kabelem. |
+| Prohlížeč televize stream neumí | Starší televize WebRTC nepodporují. Pomůže Android TV box / Fire TV Stick s prohlížečem, nebo vestavěné *Promítání* ve Windows (Win+K, Miracast) či Chromecast. |
+
+Port lze změnit: `node server.js --port 8090`.
+Vysílat lze jen z počítače, na kterém server běží; ostatní zařízení se smí jen dívat, a to až po povolení.

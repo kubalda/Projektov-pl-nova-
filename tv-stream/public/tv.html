@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV Stream – televize</title>
+<style>
+  html, body { margin:0; height:100%; background:#000; color:#fff; overflow:hidden; font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
+  video { position:fixed; top:0; left:0; width:100%; height:100%; object-fit:contain; background:#000; }
+  #overlay { position:fixed; top:0; left:0; right:0; bottom:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:radial-gradient(circle at 50% 40%, #1b2433, #05070a 70%); padding:5vh 5vw; box-sizing:border-box; }
+  #overlay.hidden { display:none; }
+  .logo { font-size:4.5vh; font-weight:700; letter-spacing:.04em; margin-bottom:4vh; opacity:.85; }
+  #title { font-size:5vh; font-weight:600; margin:0 0 2vh; }
+  #sub { font-size:3vh; color:#a8b3c4; max-width:70vw; line-height:1.4; margin:0; }
+  .spinner { width:7vh; height:7vh; border:.8vh solid rgba(255,255,255,.15); border-top-color:#3d8bfd; border-radius:50%; animation:spin 1s linear infinite; margin-bottom:4vh; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #play { display:none; font-size:4vh; font-weight:700; padding:2.5vh 6vh; border-radius:2vh; border:0; background:#3d8bfd; color:#fff; margin-top:4vh; cursor:pointer; }
+  #play:focus { outline:.6vh solid #fff; outline-offset:.6vh; }
+  #hud { position:fixed; left:2vw; bottom:2vh; font-size:2.2vh; background:rgba(0,0,0,.6); padding:1vh 1.5vw; border-radius:1vh; color:#cfd6e2; display:none; }
+  body.playing { cursor:none; }
+</style>
+</head>
+<body>
+<video id="video" playsinline autoplay></video>
+
+<div id="overlay">
+  <div class="logo">📺 TV Stream</div>
+  <div class="spinner" id="spinner"></div>
+  <p id="title">Připojuji se…</p>
+  <p id="sub"></p>
+  <button id="play">▶ Spustit</button>
+</div>
+<div id="hud"></div>
+
+<script>
+'use strict';
+var video = document.getElementById('video');
+var overlay = document.getElementById('overlay');
+var titleEl = document.getElementById('title');
+var subEl = document.getElementById('sub');
+var spinner = document.getElementById('spinner');
+var playBtn = document.getElementById('play');
+var hud = document.getElementById('hud');
+
+var myId = null;
+var pc = null;
+var pendingIce = [];
+
+function show(title, sub, busy) {
+  overlay.classList.remove('hidden');
+  document.body.classList.remove('playing');
+  titleEl.textContent = title;
+  subEl.textContent = sub || '';
+  spinner.style.display = busy ? '' : 'none';
+  playBtn.style.display = 'none';
+}
+
+function deviceName() {
+  var ua = navigator.userAgent;
+  var known = [['Tizen', 'Samsung TV'], ['Web0S', 'LG TV'], ['webOS', 'LG TV'], ['BRAVIA', 'Sony TV'], ['Android TV', 'Android TV'],
+    ['AFT', 'Fire TV'], ['CrKey', 'Chromecast'], ['PlayStation', 'PlayStation'], ['Xbox', 'Xbox'], ['VIDAA', 'Hisense TV'],
+    ['Philips', 'Philips TV'], ['Android', 'Android'], ['iPhone', 'iPhone'], ['iPad', 'iPad'], ['Macintosh', 'Mac'], ['Windows', 'Windows PC'], ['Linux', 'Linux']];
+  for (var i = 0; i < known.length; i++) if (ua.indexOf(known[i][0]) >= 0) return known[i][1];
+  return 'Televize';
+}
+
+function signal(data) {
+  return fetch('/signal', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: myId, to: 'sender', data: data }) }).catch(function () {});
+}
+
+if (!window.RTCPeerConnection || !window.EventSource || !window.fetch) {
+  show('Tento prohlížeč neumí přehrávat stream', 'Zkus jiný prohlížeč na televizi (např. Chrome, Firefox nebo TV Bro na Android TV), nebo použij Chromecast / Miracast.', false);
+} else {
+  connect();
+}
+
+function connect() {
+  var es = new EventSource('/events?role=tv&name=' + encodeURIComponent(deviceName()));
+  es.onerror = function () { closePc(); show('Spojení s počítačem se přerušilo', 'Zkouším to znovu… Běží na počítači TV Stream?', true); };
+  es.onmessage = function (ev) {
+    var m = JSON.parse(ev.data);
+    if (m.type === 'hello') {
+      myId = m.id;
+      if (m.senderOnline) show('Čekám na počítač…', '', true);
+      else show('Počítač je připravený, ale nevysílá', 'Na počítači otevři http://localhost' + (location.port ? ':' + location.port : '') + ' v Chrome nebo Edge.', true);
+    } else if (m.type === 'sender-online') {
+      show('Čekám na počítač…', '', true);
+    } else if (m.type === 'sender-offline') {
+      closePc();
+      show('Vysílání na počítači bylo zavřeno', 'Na počítači otevři http://localhost' + (location.port ? ':' + location.port : '') + ' v Chrome nebo Edge.', true);
+    } else if (m.type === 'signal') {
+      onSignal(m.data);
+    }
+  };
+}
+
+function closePc() {
+  if (pc) { try { pc.close(); } catch (e) {} }
+  pc = null;
+  pendingIce = [];
+  video.srcObject = null;
+  hud.style.display = 'none';
+}
+
+function onSignal(data) {
+  if (data.status === 'approval') {
+    closePc();
+    show('Povol připojení na počítači', 'Na počítači v okně TV Stream klikni u této televize na „Povolit“.', true);
+    return;
+  }
+  if (data.status === 'idle') {
+    closePc();
+    show('Připraveno ✓', 'Na počítači klikni na „Začít sdílet“.', true);
+    return;
+  }
+  if (data.sdp && data.sdp.type === 'offer') { onOffer(data.sdp); return; }
+  if (data.candidate) {
+    if (pc && pc.remoteDescription) pc.addIceCandidate(data.candidate).catch(function () {});
+    else pendingIce.push(data.candidate);
+  }
+}
+
+function tuneOpus(sdp) {
+  var m = sdp.match(/a=rtpmap:(\d+) opus\/48000\/2/i);
+  if (!m) return sdp;
+  var pt = m[1];
+  return sdp.replace(new RegExp('a=fmtp:' + pt + ' ([^\\r\\n]*)'), function (line, params) {
+    var p = params.split(';').filter(function (x) { return !/^(stereo|sprop-stereo|maxaveragebitrate)=/.test(x.trim()); });
+    p.push('stereo=1', 'sprop-stereo=1', 'maxaveragebitrate=256000');
+    return 'a=fmtp:' + pt + ' ' + p.join(';');
+  });
+}
+
+function onOffer(offer) {
+  closePc();
+  show('Navazuji spojení…', '', true);
+  var conn = new RTCPeerConnection({ iceServers: [] });
+  pc = conn;
+
+  conn.onicecandidate = function (e) {
+    if (e.candidate) signal({ candidate: e.candidate.toJSON ? e.candidate.toJSON() : { candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex } });
+  };
+  conn.ontrack = function (e) {
+    // co nejmenší zpoždění
+    try { e.receiver.playoutDelayHint = 0; } catch (x) {}
+    try { e.receiver.jitterBufferTarget = 0; } catch (x) {}
+    var s = (e.streams && e.streams[0]) || null;
+    if (!s) { s = video.srcObject || new MediaStream(); s.addTrack(e.track); }
+    if (video.srcObject !== s) video.srcObject = s;
+    tryPlay();
+  };
+  conn.onconnectionstatechange = function () {
+    if (pc !== conn) return;
+    var st = conn.connectionState;
+    if (st === 'failed') {
+      show('Spojení selhalo', 'Televize a počítač musí být ve stejné síti. Zkouším znovu…', true);
+      setTimeout(function () { if (pc === conn) signal({ request: 'offer' }); }, 2000);
+    } else if (st === 'disconnected') {
+      show('Spojení přerušeno', 'Zkouším znovu…', true);
+    }
+  };
+
+  conn.setRemoteDescription({ type: 'offer', sdp: offer.sdp })
+    .then(function () {
+      var list = pendingIce; pendingIce = [];
+      return Promise.all(list.map(function (c) { return conn.addIceCandidate(c).catch(function () {}); }));
+    })
+    .then(function () { return conn.createAnswer(); })
+    .then(function (ans) { return conn.setLocalDescription({ type: 'answer', sdp: tuneOpus(ans.sdp) }); })
+    .then(function () { signal({ sdp: { type: 'answer', sdp: conn.localDescription.sdp } }); })
+    .catch(function (err) { show('Chyba spojení', String(err && err.message || err), false); });
+}
+
+function tryPlay() {
+  video.muted = false;
+  var p = video.play();
+  if (p && p.then) {
+    p.then(onPlaying).catch(function () {
+      // prohlížeč nedovolí přehrát zvuk bez stisku tlačítka
+      overlay.classList.remove('hidden');
+      titleEl.textContent = 'Vše je připraveno';
+      subEl.textContent = 'Stiskni OK na ovladači pro spuštění se zvukem.';
+      spinner.style.display = 'none';
+      playBtn.style.display = '';
+      playBtn.focus();
+    });
+  } else onPlaying();
+}
+
+function onPlaying() {
+  overlay.classList.add('hidden');
+  document.body.classList.add('playing');
+  goFullscreen();
+}
+
+playBtn.onclick = function () {
+  video.muted = false;
+  video.play().then(onPlaying).catch(function () {
+    // poslední možnost: přehrát aspoň bez zvuku
+    video.muted = true;
+    video.play().then(function () {
+      onPlaying();
+      hud.textContent = 'Zvuk je ztlumený – stiskni OK pro zapnutí zvuku';
+      hud.style.display = '';
+    });
+  });
+  goFullscreen();
+};
+
+function goFullscreen() {
+  var el = document.documentElement;
+  var fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+  if (fn && !document.fullscreenElement && !document.webkitFullscreenElement) {
+    try { var r = fn.call(el); if (r && r.catch) r.catch(function () {}); } catch (e) {}
+  }
+}
+
+// OK / Enter / klik: odztlumit a celá obrazovka
+function userAction() {
+  if (playBtn.style.display !== 'none' && !overlay.classList.contains('hidden')) return; // řeší tlačítko
+  if (video.muted && video.srcObject) { video.muted = false; video.play().catch(function () {}); hud.style.display = 'none'; }
+  goFullscreen();
+}
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' || e.keyCode === 13 || e.key === ' ') userAction();
+  if (e.key === 'i' || e.key === 'Info') toggleStats();
+});
+document.addEventListener('click', function (e) { if (e.target !== playBtn) userAction(); });
+
+// statistiky (klávesa i)
+var statsOn = false, statsTimer = null;
+function toggleStats() {
+  statsOn = !statsOn;
+  clearInterval(statsTimer);
+  if (!statsOn) { hud.style.display = 'none'; return; }
+  hud.style.display = '';
+  statsTimer = setInterval(function () {
+    if (!pc) return;
+    pc.getStats().then(function (r) {
+      var txt = '';
+      r.forEach(function (s) {
+        if (s.type === 'inbound-rtp' && s.kind === 'video') txt = (s.frameWidth || '?') + '×' + (s.frameHeight || '?') + ' @ ' + Math.round(s.framesPerSecond || 0) + ' fps · ztracené pakety: ' + (s.packetsLost || 0);
+      });
+      hud.textContent = txt;
+    });
+  }, 1000);
+}
+
+// zabránit uspání obrazovky
+if (navigator.wakeLock) {
+  var lock = function () { navigator.wakeLock.request('screen').catch(function () {}); };
+  lock();
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') lock(); });
+}
+</script>
+</body>
+</html>

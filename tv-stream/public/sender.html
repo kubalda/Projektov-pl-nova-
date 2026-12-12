@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV Stream – vysílání z PC</title>
+<style>
+  :root { --bg:#0f1218; --panel:#181d26; --line:#2a313d; --text:#e8ecf2; --muted:#93a0b4; --accent:#3d8bfd; --ok:#2fbf71; --warn:#f0b429; --err:#ef5350; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:1100px; margin:0 auto; padding:24px; display:grid; gap:18px; grid-template-columns: 1fr 340px; }
+  header { grid-column:1/-1; display:flex; align-items:center; gap:12px; }
+  header h1 { font-size:22px; margin:0; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--muted); }
+  .dot.on { background:var(--ok); box-shadow:0 0 10px var(--ok); }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 12px; font-weight:600; }
+  .url { font:600 22px/1.3 ui-monospace, Consolas, monospace; color:#fff; background:#0b0e13; border:1px dashed var(--line); padding:10px 12px; border-radius:8px; margin:6px 0; user-select:all; word-break:break-all; }
+  .url small { display:block; font:12px system-ui, sans-serif; color:var(--muted); }
+  video { width:100%; aspect-ratio:16/9; background:#000; border-radius:8px; display:block; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
+  select { background:#0b0e13; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:inherit; }
+  button { font:600 15px system-ui, sans-serif; border:0; border-radius:8px; padding:11px 18px; cursor:pointer; background:var(--accent); color:#fff; }
+  button.stop { background:var(--err); }
+  button.small { padding:6px 12px; font-size:13px; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--text); }
+  button:disabled { opacity:.5; cursor:default; }
+  .msg { padding:10px 12px; border-radius:8px; margin-top:12px; font-size:14px; display:none; }
+  .msg.show { display:block; }
+  .msg.warn { background:#3a2f10; color:#ffd77a; }
+  .msg.err { background:#3a1414; color:#ff9e9e; }
+  .msg.ok { background:#10301f; color:#8ee6b3; }
+  ul { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+  li { border:1px solid var(--line); border-radius:8px; padding:10px; display:flex; gap:8px; align-items:center; }
+  li .who { flex:1; min-width:0; }
+  li .who b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  li .who span { font-size:12px; color:var(--muted); }
+  .empty { color:var(--muted); font-size:14px; }
+  ol { margin:0; padding-left:20px; color:var(--muted); font-size:14px; }
+  ol li { display:list-item; border:0; padding:2px 0; }
+  .stats { font:12px ui-monospace, Consolas, monospace; color:var(--muted); margin-top:8px; min-height:1em; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header><span class="dot" id="dot"></span><h1>TV Stream – vysílání z počítače</h1></header>
+
+  <div style="display:grid; gap:18px; align-content:start">
+    <section>
+      <h2>1. Na televizi otevři v prohlížeči</h2>
+      <div id="urls"><div class="empty">Načítám adresu…</div></div>
+    </section>
+
+    <section>
+      <h2>2. Sdílení obrazovky</h2>
+      <video id="preview" muted playsinline autoplay></video>
+      <div class="row">
+        <label>Kvalita
+          <select id="quality">
+            <option value="720-30">720p · 30 fps (slabší Wi-Fi)</option>
+            <option value="1080-30" selected>1080p · 30 fps</option>
+            <option value="1080-60">1080p · 60 fps (filmy, hry)</option>
+            <option value="native-60">Původní rozlišení · 60 fps</option>
+          </select>
+        </label>
+        <label>Obsah
+          <select id="hint">
+            <option value="motion" selected>Video, filmy, hry (plynulost)</option>
+            <option value="detail">Text, prezentace (ostrost)</option>
+          </select>
+        </label>
+        <div style="flex:1"></div>
+        <button id="start">▶ Začít sdílet</button>
+        <button id="stop" class="stop" style="display:none">■ Zastavit</button>
+      </div>
+      <div class="msg" id="msg"></div>
+      <div class="stats" id="stats"></div>
+    </section>
+  </div>
+
+  <div style="display:grid; gap:18px; align-content:start">
+    <section>
+      <h2>Televize</h2>
+      <ul id="tvs"><li class="empty" style="border:0;padding:0">Zatím žádná. Otevři na televizi adresu vlevo.</li></ul>
+    </section>
+    <section>
+      <h2>Jak na zvuk</h2>
+      <ol>
+        <li>Klikni na <b>Začít sdílet</b>.</li>
+        <li>Vyber záložku <b>Celá obrazovka</b>.</li>
+        <li>Zaškrtni <b>Sdílet také zvuk systému</b>.</li>
+        <li>Klikni na <b>Sdílet</b>.</li>
+      </ol>
+      <p style="color:var(--muted);font-size:13px;margin:10px 0 0">Funguje v Chrome a Edge ve Windows. Na Macu jde zvuk jen ze sdílené záložky prohlížeče.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const APPROVED_KEY = 'tvstream.approved';
+const approved = new Set(JSON.parse(localStorage.getItem(APPROVED_KEY) || '[]'));
+const saveApproved = () => localStorage.setItem(APPROVED_KEY, JSON.stringify([...approved]));
+
+let myId = null;
+let stream = null;
+const tvs = new Map();   // id -> { info, pc, state, pendingIce: [] }
+
+// ---------- signalizace ----------
+function signal(to, data) {
+  return fetch('/signal', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: myId, to, data }) }).catch(() => {});
+}
+
+const es = new EventSource('/events?role=sender');
+es.onopen = () => $('dot').classList.add('on');
+es.onerror = () => $('dot').classList.remove('on');
+es.onmessage = (ev) => {
+  const m = JSON.parse(ev.data);
+  if (m.type === 'hello') {
+    myId = m.id;
+    showUrls(m.lan, m.port);
+    for (const t of [...tvs.keys()]) dropTv(t);
+    m.tvs.forEach(addTv);
+  } else if (m.type === 'tv-joined') addTv(m.tv);
+  else if (m.type === 'tv-left') dropTv(m.id);
+  else if (m.type === 'signal') onSignal(m.from, m.data);
+  else if (m.type === 'replaced') {
+    es.close();
+    stopSharing();
+    showMsg('err', 'Vysílání převzalo jiné okno prohlížeče. Toto okno můžeš zavřít.');
+  }
+};
+
+function showUrls(lan, port) {
+  const box = $('urls');
+  if (!lan.length) { box.innerHTML = '<div class="msg err show">Počítač není připojený k síti. Připoj ho ke stejné Wi-Fi / síti jako televizi.</div>'; return; }
+  box.innerHTML = lan.map((a, i) =>
+    `<div class="url">http://${a.address}${port === 80 ? '' : ':' + port}<small>${i === 0 ? 'nejspíš tahle' : 'jiný síťový adaptér'} · ${esc(a.name)}</small></div>`
+  ).join('');
+}
+
+// ---------- televize ----------
+function addTv(info) {
+  tvs.set(info.id, { info, pc: null, state: 'čeká', pendingIce: [] });
+  if (approved.has(info.ip)) connectTv(info.id); else notifyTv(info.id);
+  renderTvs();
+}
+
+function dropTv(id) {
+  const tv = tvs.get(id);
+  if (!tv) return;
+  if (tv.pc) tv.pc.close();
+  tvs.delete(id);
+  renderTvs();
+}
+
+function notifyTv(id) {
+  const tv = tvs.get(id);
+  if (!tv) return;
+  if (!approved.has(tv.info.ip)) signal(id, { status: 'approval' });
+  else if (!stream) signal(id, { status: 'idle' });
+}
+
+function approve(id) {
+  const tv = tvs.get(id);
+  if (!tv) return;
+  approved.add(tv.info.ip); saveApproved();
+  connectTv(id);
+  renderTvs();
+}
+
+function revoke(id) {
+  const tv = tvs.get(id);
+  if (!tv) return;
+  approved.delete(tv.info.ip); saveApproved();
+  if (tv.pc) { tv.pc.close(); tv.pc = null; }
+  tv.state = 'čeká';
+  signal(id, { status: 'approval' });
+  renderTvs();
+}
+
+function renderTvs() {
+  const ul = $('tvs');
+  if (!tvs.size) { ul.innerHTML = '<li class="empty" style="border:0;padding:0">Zatím žádná. Otevři na televizi adresu vlevo.</li>'; return; }
+  ul.innerHTML = '';
+  for (const [id, tv] of tvs) {
+    const ok = approved.has(tv.info.ip);
+    const li = document.createElement('li');
+    li.innerHTML = `<div class="who"><b>${esc(tv.info.name)}</b><span>${esc(tv.info.ip)} · ${ok ? esc(stream ? tv.state : 'povoleno, čeká na sdílení') : 'žádá o připojení'}</span></div>`;
+    const b = document.createElement('button');
+    b.className = 'small' + (ok ? ' ghost' : '');
+    b.textContent = ok ? 'Odpojit' : 'Povolit';
+    b.onclick = () => (ok ? revoke(id) : approve(id));
+    li.appendChild(b);
+    ul.appendChild(li);
+  }
+}
+
+// ---------- WebRTC ----------
+function tuneOpus(sdp) {
+  // stereo a vyšší datový tok pro zvuk
+  const m = sdp.match(/a=rtpmap:(\d+) opus\/48000\/2/i);
+  if (!m) return sdp;
+  const pt = m[1];
+  const re = new RegExp('a=fmtp:' + pt + ' ([^\\r\\n]*)');
+  return sdp.replace(re, (line, params) => {
+    const p = params.split(';').filter((x) => !/^(stereo|sprop-stereo|maxaveragebitrate)=/.test(x.trim()));
+    p.push('stereo=1', 'sprop-stereo=1', 'maxaveragebitrate=256000');
+    return 'a=fmtp:' + pt + ' ' + p.join(';');
+  });
+}
+
+async function connectTv(id) {
+  const tv = tvs.get(id);
+  if (!tv) return;
+  if (!stream) { notifyTv(id); return; }
+  if (tv.pc) tv.pc.close();
+
+  const pc = new RTCPeerConnection({ iceServers: [] });   // jen místní síť
+  tv.pc = pc;
+  tv.pendingIce = [];
+  tv.state = 'připojuji…';
+  renderTvs();
+
+  for (const track of stream.getTracks()) pc.addTrack(track, stream);
+
+  // preferuj kodek, který televize nejspíš umí hardwarově (H.264), pak VP8
+  try {
+    const vt = pc.getTransceivers().find((t) => t.sender.track && t.sender.track.kind === 'video');
+    const caps = RTCRtpSender.getCapabilities && RTCRtpSender.getCapabilities('video');
+    if (vt && caps && vt.setCodecPreferences) {
+      const rank = (c) => (/h264/i.test(c.mimeType) ? 0 : /vp8/i.test(c.mimeType) ? 1 : 2);
+      vt.setCodecPreferences([...caps.codecs].sort((a, b) => rank(a) - rank(b)));
+    }
+  } catch (e) { /* nevadí */ }
+
+  pc.onicecandidate = (e) => { if (e.candidate) signal(id, { candidate: e.candidate.toJSON() }); };
+  pc.onconnectionstatechange = () => {
+    const s = pc.connectionState;
+    tv.state = { connected: 'vysílá se ✓', connecting: 'připojuji…', failed: 'spojení selhalo', disconnected: 'přerušeno', closed: 'ukončeno' }[s] || s;
+    renderTvs();
+    if (s === 'connected') applyBitrate(pc);
+    if (s === 'failed' && tv.pc === pc) setTimeout(() => { if (tv.pc === pc && stream) connectTv(id); }, 2000);
+  };
+
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription({ type: offer.type, sdp: tuneOpus(offer.sdp) });
+  signal(id, { sdp: pc.localDescription.toJSON ? pc.localDescription.toJSON() : { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+}
+
+async function onSignal(from, data) {
+  const tv = tvs.get(from);
+  if (!tv) return;
+  if (data.request === 'offer') {           // televize chce (znovu) navázat spojení
+    if (approved.has(tv.info.ip) && stream) connectTv(from); else notifyTv(from);
+    return;
+  }
+  const pc = tv.pc;
+  if (!pc) return;
+  try {
+    if (data.sdp && data.sdp.type === 'answer') {
+      await pc.setRemoteDescription({ type: 'answer', sdp: tuneOpus(data.sdp.sdp) });
+      for (const c of tv.pendingIce) await pc.addIceCandidate(c).catch(() => {});
+      tv.pendingIce = [];
+    } else if (data.candidate) {
+      if (pc.remoteDescription) await pc.addIceCandidate(data.candidate).catch(() => {});
+      else tv.pendingIce.push(data.candidate);
+    }
+  } catch (e) { console.warn(e); }
+}
+
+function settings() {
+  const q = $('quality').value;
+  const fps = q.endsWith('60') ? 60 : 30;
+  const height = q.startsWith('720') ? 720 : q.startsWith('1080') ? 1080 : null;
+  const bitrate = height === 720 ? 4e6 : height === 1080 ? (fps === 60 ? 12e6 : 8e6) : 20e6;
+  return { fps, height, bitrate };
+}
+
+async function applyBitrate(pc) {
+  const { fps, bitrate } = settings();
+  for (const s of pc.getSenders()) {
+    if (!s.track) continue;
+    const p = s.getParameters();
+    if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+    if (s.track.kind === 'video') {
+      p.encodings[0].maxBitrate = bitrate;
+      p.encodings[0].maxFramerate = fps;
+      p.degradationPreference = $('hint').value === 'detail' ? 'maintain-resolution' : 'balanced';
+    } else {
+      p.encodings[0].maxBitrate = 256000;
+    }
+    try { await s.setParameters(p); } catch (e) { console.warn('setParameters', e); }
+  }
+}
+
+// ---------- sdílení ----------
+async function startSharing() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    showMsg('err', 'Tento prohlížeč neumí sdílet obrazovku. Otevři http://localhost:' + location.port + ' v Chrome nebo Edge.');
+    return;
+  }
+  const { fps, height } = settings();
+  const video = { frameRate: { ideal: fps, max: fps }, cursor: 'always' };
+  if (height) { video.height = { ideal: height, max: height }; video.width = { ideal: Math.round(height * 16 / 9), max: Math.round(height * 16 / 9) }; }
+
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({
+      video,
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2, sampleRate: 48000 },
+      systemAudio: 'include',
+      selfBrowserSurface: 'exclude',
+      surfaceSwitching: 'include',
+      monitorTypeSurfaces: 'include',
+    });
+  } catch (e) {
+    stream = null;
+    if (e.name !== 'NotAllowedError') showMsg('err', 'Sdílení se nepodařilo spustit: ' + e.message);
+    return;
+  }
+
+  const vt = stream.getVideoTracks()[0];
+  if (vt) {
+    vt.contentHint = $('hint').value;
+    vt.addEventListener('ended', stopSharing);
+  }
+  if (!stream.getAudioTracks().length) {
+    showMsg('warn', 'Sdílí se jen obraz, bez zvuku. Pro zvuk zastav sdílení, začni znovu, vyber „Celá obrazovka“ a zaškrtni „Sdílet také zvuk systému“.');
+  } else {
+    showMsg('ok', 'Sdílí se obraz i zvuk.');
+  }
+
+  $('preview').srcObject = stream;
+  $('start').style.display = 'none';
+  $('stop').style.display = '';
+  $('quality').disabled = true;
+
+  for (const [id, tv] of tvs) if (approved.has(tv.info.ip)) connectTv(id);
+  renderTvs();
+  statsTimer = setInterval(updateStats, 1000);
+}
+
+function stopSharing() {
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null;
+  for (const [id, tv] of tvs) {
+    if (tv.pc) { tv.pc.close(); tv.pc = null; }
+    tv.state = 'čeká';
+    notifyTv(id);
+  }
+  $('preview').srcObject = null;
+  $('start').style.display = '';
+  $('stop').style.display = 'none';
+  $('quality').disabled = false;
+  $('stats').textContent = '';
+  clearInterval(statsTimer);
+  renderTvs();
+}
+
+// při změně typu obsahu za běhu
+$('hint').onchange = () => {
+  if (!stream) return;
+  const vt = stream.getVideoTracks()[0];
+  if (vt) vt.contentHint = $('hint').value;
+  for (const tv of tvs.values()) if (tv.pc) applyBitrate(tv.pc);
+};
+
+// ---------- statistiky ----------
+let statsTimer = null;
+const lastBytes = new Map();
+async function updateStats() {
+  const parts = [];
+  for (const [id, tv] of tvs) {
+    if (!tv.pc || tv.pc.connectionState !== 'connected') continue;
+    const r = await tv.pc.getStats();
+    r.forEach((s) => {
+      if (s.type === 'outbound-rtp' && s.kind === 'video') {
+        const prev = lastBytes.get(id) || { b: s.bytesSent, t: s.timestamp };
+        const mbps = ((s.bytesSent - prev.b) * 8 / Math.max(1, s.timestamp - prev.t) / 1000).toFixed(1);
+        lastBytes.set(id, { b: s.bytesSent, t: s.timestamp });
+        parts.push(`${tv.info.name}: ${s.frameWidth || '?'}×${s.frameHeight || '?'} @ ${Math.round(s.framesPerSecond || 0)} fps · ${mbps} Mb/s`);
+      }
+    });
+  }
+  $('stats').textContent = parts.join('   |   ');
+}
+
+// ---------- drobnosti ----------
+function showMsg(kind, text) { const m = $('msg'); m.className = 'msg show ' + kind; m.textContent = text; }
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+$('start').onclick = startSharing;
+$('stop').onclick = stopSharing;
+window.addEventListener('beforeunload', () => { if (stream) stream.getTracks().forEach((t) => t.stop()); });
+</script>
+</body>
+</html>
