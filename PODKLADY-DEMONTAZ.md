@@ -38,9 +38,10 @@ Poslední aktualizace: 9. 12. 2026
 | **Kabelová vedení vn** (AXEKVCEY, papírové NKBA/ANKTOYPV) | 🟡 | 2 | 0 | – |
 | Chráničky a krycí desky kabelů | 🟡 | 3 | 0 | – |
 | Trafostanice (transformátory, rozvaděče, skelety, stožárové TS, akumulátory) | 🟡 | 7 | 0 | – |
-| Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | – |
+| Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | KL ČEZd A411.002D–010D, 105B uvádějí typy a rozměry skříní SS / SR / SD, ale **ne hmotnost** – chybí údaj výrobce (DCK Holoubkov, ESTA Ivančice) |
+| Betonová střešní deska pilíře BSD 670–1700 | ✅ 100 % | 1 | 1 | KL ČEZd A411.101B |
 | Zemní a stavební práce, obaly, kácení | 🟡 | 13 | 0 | – |
-| **Celkem** | | **121** | **83** | |
+| **Celkem** | | **122** | **84** | |
 
 ## Kódy odpadů a nakládání s nimi
 
@@ -77,6 +78,8 @@ Originály všech dokumentů jsou uložené v soukromém repozitáři **kubalda/
 | 12/2026 | KL ČEZd A202.291F, 292G, 293C, 294B, 295B – žebříky provozní, stupačka, třmen svorníkový, objímka kotevní, tyč kotevní | nové položky Žebřík provozní k ÚO (2,3 m 35 kg / 4,0 m 48,5 kg) a Stupačka (2,5 kg); třmeny doplněny o 270/280 a 350/390; objímka a tyč kotevní potvrzují hodnoty PNE 34 8401 |
 | 12/2026 | KL ČEZd A201.501F – betonové patky pro dřevěné sloupy (16. 6. 2023) | hmotnosti EZP 20/40/60 H, kód 17 01 01 |
 | 12/2026 | KL ČEZd A204.002F, 003G, 005E, 006E, 007E – podpěrné keramické izolátory vn (Elektroporcelán) a A204.010C – podpěrné kompozitní izolátory vn (DRIBO) | hmotnosti 5 keramických (5,9–20,5 kg; VPA 180/8a 15,3 kg z výkresu výrobce, tabulka KL ji neuvádí) a 2 kompozitních (2,0 / 2,6 kg); celá ČR; kód 17 01 03 / 17 02 03 |
+| 12/2026 | KL ČEZd A411.002D, 003F, 004C, 005E, 006G, 007B, 008D, 009F, 010D, 105B – kabelové skříně SS, SR, SD do zdi a v pilíři (DCK, ESTA) | typy, rozměry, regiony; hmotnost KL neuvádí → v programu zatím orientačně (červená) |
+| 12/2026 | KL ČEZd A411.101B – betonová střešní deska pilíře (Marwel) | hmotnosti 9 rozměrů 38–98 kg, kód 17 01 01 |
 | 12/2026 | VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů | způsob nakládání, požadavky investora, limit 4 t keram. izolátorů, PCB u transformátorů |
 
 ## Co by pomohlo nejvíc (podle toho, co se demontuje nejčastěji)
