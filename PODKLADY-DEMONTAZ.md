@@ -39,10 +39,11 @@ Poslední aktualizace: 9. 12. 2026
 | Mechanické ochrany kabelů – trubky PVC tř. 4 a N450 (dopočet z rozměrů), desky DEKAB, pás DEKAB FLEX, fólie výstražná, betonové desky KD a žlaby KZ, žlaby ZEKAN, kryty KVTP | ✅ 100 % | 9 | 9 | KL ČEZd A421.001D, 003E–009A, A418.001E |
 | Chránička korugovaná PE (Koruhard, Koruflex) | 🟡 | 1 | 0 | KL ČEZd A421.002G – typy ano, hmotnost ani tloušťku stěny neuvádí |
 | Trafostanice (transformátory, rozvaděče, skelety, stožárové TS, akumulátory) | 🟡 | 7 | 0 | – |
-| Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | KL ČEZd A411.002D–010D, 105B uvádějí typy a rozměry skříní SS / SR / SD, ale **ne hmotnost** – chybí údaj výrobce (DCK Holoubkov, ESTA Ivančice) |
+| Kabelové skříně DCK – SS, SR, SD do zdi, v pilíři, SR betonové (7 položek, 66 typů) | ✅ 100 % | 7 | 7 | typy KL ČEZd A411.002D–010D; hmotnost Technický katalog DCK Holoubkov (DCK_technicky.pdf) |
+| Kabelové skříně ESTA (Morava), elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | ESTA hmotnost neuvádí (argos.cz má jen skříně SP/ER, bez hmotnosti) |
 | Betonová střešní deska pilíře BSD 670–1700 | ✅ 100 % | 1 | 1 | KL ČEZd A411.101B |
 | Zemní a stavební práce, obaly, kácení | 🟡 | 13 | 0 | – |
-| **Celkem** | | **129** | **93** | |
+| **Celkem** | | **136** | **100** | |
 
 ## Kódy odpadů a nakládání s nimi
 
@@ -82,6 +83,7 @@ Originály všech dokumentů jsou uložené v soukromém repozitáři **kubalda/
 | 12/2026 | KL ČEZd A411.002D, 003F, 004C, 005E, 006G, 007B, 008D, 009F, 010D, 105B – kabelové skříně SS, SR, SD do zdi a v pilíři (DCK, ESTA) | typy, rozměry, regiony; hmotnost KL neuvádí → v programu zatím orientačně (červená) |
 | 12/2026 | KL ČEZd A411.101B – betonová střešní deska pilíře (Marwel) | hmotnosti 9 rozměrů 38–98 kg, kód 17 01 01 |
 | 12/2026 | KL ČEZd A421.001D, 002G, 003E, 004E, 005E, 006E, 007E, 008E, 009A a A418.001E – mechanické ochrany kabelů | hmotnosti desek, pásů, fólie, žlabů a krytů (KD/KZ v KL jako orientační); PVC trubky dopočet z Ø a stěny × 1 400 kg/m³ (u PVC 50 opraven překlep stěny 2,4 → 2,9 mm); korugované chráničky bez hmotnosti |
+| 12/2026 | DCK Holoubkov – Technický katalog (dck.cz → podpora → katalogy, DCK_technicky.pdf) | hmotnosti skříní SS, SR, SD (do zdi, v pilíři, betonové KVW4) pro typy z KL A411 |
 | 12/2026 | VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů | způsob nakládání, požadavky investora, limit 4 t keram. izolátorů, PCB u transformátorů |
 
 ## Co by pomohlo nejvíc (podle toho, co se demontuje nejčastěji)
