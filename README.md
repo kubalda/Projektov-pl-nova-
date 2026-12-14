@@ -18,6 +18,7 @@
 | složka / soubor | obsah |
 |---|---|
 | `web/` | zdrojové soubory plánovače (hlavní stránka, kalkulačka, vnější vlivy, portály) |
+| `web/trafostanice/`, `web/scene-dilna.js` | Trafostanice – sestav si výkres DTS z katalogu (karta v Portálech vedle Výpočtu uzemnění), na pozadí pixel-art dílna |
 | `scripts/build-www.js` | sestaví `www/` pro aplikace (vloží knihovny pro běh bez internetu) |
 | `electron/` | obal pro Windows |
 | `capacitor.config.json`, `android-extras/`, `scripts/android-setup.js` | obal pro Android |
