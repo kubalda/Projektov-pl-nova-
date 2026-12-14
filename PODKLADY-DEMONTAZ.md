@@ -36,12 +36,13 @@ Poslední aktualizace: 9. 12. 2026
 | Uzemnění (pásek, tyče) – ve skupině Kabelová vedení | 🟡 | 2 | 0 | – |
 | **Kabelová vedení nn** (AYKY, CYKY) | 🟡 | 2 | 0 | – |
 | **Kabelová vedení vn** (AXEKVCEY, papírové NKBA/ANKTOYPV) | 🟡 | 2 | 0 | – |
-| Chráničky a krycí desky kabelů | 🟡 | 3 | 0 | – |
+| Mechanické ochrany kabelů – trubky PVC tř. 4 a N450 (dopočet z rozměrů), desky DEKAB, pás DEKAB FLEX, fólie výstražná, betonové desky KD a žlaby KZ, žlaby ZEKAN, kryty KVTP | ✅ 100 % | 9 | 9 | KL ČEZd A421.001D, 003E–009A, A418.001E |
+| Chránička korugovaná PE (Koruhard, Koruflex) | 🟡 | 1 | 0 | KL ČEZd A421.002G – typy ano, hmotnost ani tloušťku stěny neuvádí |
 | Trafostanice (transformátory, rozvaděče, skelety, stožárové TS, akumulátory) | 🟡 | 7 | 0 | – |
 | Skříně, elektroměry, pojistkové spodky nn | 🟡 | 4 | 0 | KL ČEZd A411.002D–010D, 105B uvádějí typy a rozměry skříní SS / SR / SD, ale **ne hmotnost** – chybí údaj výrobce (DCK Holoubkov, ESTA Ivančice) |
 | Betonová střešní deska pilíře BSD 670–1700 | ✅ 100 % | 1 | 1 | KL ČEZd A411.101B |
 | Zemní a stavební práce, obaly, kácení | 🟡 | 13 | 0 | – |
-| **Celkem** | | **122** | **84** | |
+| **Celkem** | | **129** | **93** | |
 
 ## Kódy odpadů a nakládání s nimi
 
@@ -80,6 +81,7 @@ Originály všech dokumentů jsou uložené v soukromém repozitáři **kubalda/
 | 12/2026 | KL ČEZd A204.002F, 003G, 005E, 006E, 007E – podpěrné keramické izolátory vn (Elektroporcelán) a A204.010C – podpěrné kompozitní izolátory vn (DRIBO) | hmotnosti 5 keramických (5,9–20,5 kg; VPA 180/8a 15,3 kg z výkresu výrobce, tabulka KL ji neuvádí) a 2 kompozitních (2,0 / 2,6 kg); celá ČR; kód 17 01 03 / 17 02 03 |
 | 12/2026 | KL ČEZd A411.002D, 003F, 004C, 005E, 006G, 007B, 008D, 009F, 010D, 105B – kabelové skříně SS, SR, SD do zdi a v pilíři (DCK, ESTA) | typy, rozměry, regiony; hmotnost KL neuvádí → v programu zatím orientačně (červená) |
 | 12/2026 | KL ČEZd A411.101B – betonová střešní deska pilíře (Marwel) | hmotnosti 9 rozměrů 38–98 kg, kód 17 01 01 |
+| 12/2026 | KL ČEZd A421.001D, 002G, 003E, 004E, 005E, 006E, 007E, 008E, 009A a A418.001E – mechanické ochrany kabelů | hmotnosti desek, pásů, fólie, žlabů a krytů (KD/KZ v KL jako orientační); PVC trubky dopočet z Ø a stěny × 1 400 kg/m³ (u PVC 50 opraven překlep stěny 2,4 → 2,9 mm); korugované chráničky bez hmotnosti |
 | 12/2026 | VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů | způsob nakládání, požadavky investora, limit 4 t keram. izolátorů, PCB u transformátorů |
 
 ## Co by pomohlo nejvíc (podle toho, co se demontuje nejčastěji)
