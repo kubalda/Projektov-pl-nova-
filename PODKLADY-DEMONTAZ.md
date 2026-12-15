@@ -85,6 +85,7 @@ Originály všech dokumentů jsou uložené v soukromém repozitáři **kubalda/
 | 12/2026 | KL ČEZd A411.101B – betonová střešní deska pilíře (Marwel) | hmotnosti 9 rozměrů 38–98 kg, kód 17 01 01 |
 | 12/2026 | KL ČEZd A421.001D, 002G, 003E, 004E, 005E, 006E, 007E, 008E, 009A a A418.001E – mechanické ochrany kabelů | hmotnosti desek, pásů, fólie, žlabů a krytů (KD/KZ v KL jako orientační); PVC trubky dopočet z Ø a stěny × 1 400 kg/m³ (u PVC 50 opraven překlep stěny 2,4 → 2,9 mm); korugované chráničky bez hmotnosti |
 | 12/2026 | DCK Holoubkov – Technický katalog (dck.cz → podpora → katalogy, DCK_technicky.pdf) | hmotnosti skříní SS, SR, SD (do zdi, v pilíři, betonové KVW4) pro typy z KL A411 |
+| 12/2026 | DCK Holoubkov – list „SR + SD s pojistkovými odpínači“ (2 str.) | 30 typů SR/SD se svislými pojistkovými odpínači (x32, x52, x54) do zdi i v pilíři – doplněny jako další typy skříní DCK (Východ), zelená |
 | 12/2026 | kvelektro.cz – Pojistkové rozvaděče (e-shop, 20 produktů) | jen 2 skříně ESTA: SS 100/NKE2P a SS 200/NVE2P, obě „9 000 g“ – u pilíře 1 930 mm nevěrohodné; u DCK e-shop uvádí ≈ 1,05 × katalog (hmotnost s obalem). **Nepoužito**, ESTA počítána hmotností DCK |
 | 12/2026 | VP_A k ČEZd_ME_0343 – Seznam předpokládaného vzniku odpadů | způsob nakládání, požadavky investora, limit 4 t keram. izolátorů, PCB u transformátorů |
 
