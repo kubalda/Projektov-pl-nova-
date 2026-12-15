@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projekt Manager</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0b1026">
+<script>
+  // Spuštěno z ikony na ploše (okno aplikace) → rovnou otevřít Projekt Manager
+  (function () {
+    var app = /[?&]app=1/.test(location.search) ||
+      ['standalone', 'window-controls-overlay', 'minimal-ui', 'fullscreen'].some(function (m) { return matchMedia('(display-mode: ' + m + ')').matches; });
+    if (app) location.replace('https://claude.ai/artifact/WZkuAWj8gAiESQxnLoTKdz');
+  })();
+</script>
+<style>
+  :root { --night:#0b1026; --steel:#1c2342; --steel-l:#2b3562; --steel-dd:#070a1a; --text:#e8ecff; --muted:#9aa3cf; --gold:#f2c14e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--night); color: var(--text); font: 16px/1.5 Inter, system-ui, sans-serif; }
+  .box { max-width: 520px; width: 100%; background: var(--steel); border: 3px solid var(--steel-dd); box-shadow: 0 6px 0 var(--steel-dd); padding: 28px 24px; text-align: center; }
+  img.logo { width: 120px; height: 120px; }
+  h1 { margin: 12px 0 4px; font-size: 26px; }
+  p { color: var(--muted); margin: 6px 0; }
+  .btn { display: inline-block; margin: 14px 6px 0; padding: 12px 18px; font: 700 16px Inter, system-ui, sans-serif; border: 3px solid var(--steel-dd); cursor: pointer; text-decoration: none; }
+  .btn.main { background: var(--gold); color: #2a1a00; }
+  .btn.sec { background: var(--steel-l); color: var(--text); }
+  .hidden { display: none; }
+  ol { text-align: left; color: var(--text); padding-left: 22px; margin: 14px 0 0; }
+  li { margin: 4px 0; }
+  .ok { color: #6fdc7f; font-weight: 700; margin-top: 12px; }
+</style>
+</head>
+<body>
+<main class="box">
+  <img class="logo" src="icon-192.png" alt="SB">
+  <h1>Projekt Manager</h1>
+  <p>Ikona na plochu s logem SB. Po spuštění se otevře Projekt Manager i s Kalkulačkou uzemnění, Vnějšími vlivy a Trafostanicí.</p>
+  <button class="btn main hidden" id="install">📌 Přidat ikonu na plochu</button>
+  <a class="btn sec" href="https://claude.ai/artifact/WZkuAWj8gAiESQxnLoTKdz">Otevřít Projekt Manager</a>
+  <div class="ok hidden" id="done">✔ Hotovo – ikona SB je na ploše.</div>
+  <ol id="manual">
+    <li><b>Chrome:</b> vpravo v adresním řádku ikona <b>Nainstalovat</b> (počítač se šipkou), nebo ⋮ → <i>Odeslat, uložit a sdílet</i> → <i>Nainstalovat stránku jako aplikaci</i>.</li>
+    <li><b>Edge:</b> ⋯ → <i>Aplikace</i> → <i>Nainstalovat tuto stránku jako aplikaci</i>.</li>
+    <li>V prohlížeči musíš být přihlášený na claude.ai.</li>
+  </ol>
+</main>
+<script>
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  var deferred = null, btn = document.getElementById('install');
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; btn.classList.remove('hidden'); });
+  btn.addEventListener('click', function () {
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.then(function () { deferred = null; btn.classList.add('hidden'); });
+  });
+  window.addEventListener('appinstalled', function () { btn.classList.add('hidden'); document.getElementById('done').classList.remove('hidden'); });
+</script>
+</body>
+</html>
