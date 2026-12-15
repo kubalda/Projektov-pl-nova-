@@ -260,20 +260,31 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
   });
 
   // ── uložení protokolu do PDF ──
+  // knihovny pro PDF: nejdřív kopie v Projekt Manageru (../vendor/pdf), jinak z CDN
   const LIBS = [
-    ['html2canvas', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'],
-    ['jspdf', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'],
+    ['html2canvas', 'html2canvas.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'],
+    ['jspdf', 'jspdf.umd.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'],
   ];
+  const loadScript = (src) => new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc);
+  });
   let libsLoad = null;
-  const loadLibs = () => libsLoad || (libsLoad = Promise.all(LIBS.map(([g, src]) => new Promise((res, rej) => {
-    if (window[g]) return res();
-    const sc = document.createElement('script'); sc.src = src;
-    sc.onload = () => window[g] ? res() : rej(new Error('pdf-lib'));
-    sc.onerror = () => rej(new Error('pdf-lib'));
-    document.head.appendChild(sc);
-  }))).catch((e) => { libsLoad = null; throw e; }));
+  const loadLibs = () => libsLoad || (libsLoad = (async () => {
+    for (const [g, local, cdn] of LIBS) {
+      if (window[g]) continue;
+      try { await loadScript('../vendor/pdf/' + local); } catch (e) { /* zkusit CDN */ }
+      if (!window[g]) { try { await loadScript(cdn); } catch (e) { /* níže */ } }
+      if (!window[g]) throw new Error('pdf-lib');
+    }
+  })().catch((e) => { libsLoad = null; throw e; }));
+  // uvnitř Projekt Manageru: přepínání programů i ukládání souborů zajišťuje Projekt Manager
+  const SHELL = (() => { try { return window.parent !== window && window.parent.pmShell ? window.parent.pmShell : null; } catch (e) { return null; } })();
+  if (SHELL) {
+    document.querySelectorAll('.pm-link').forEach((a) => a.remove());
+    if (SHELL.pdfOnly) $('btn-print').classList.add('hidden');
+  }
   let dlCap = null;
-  if (window.claude && typeof window.claude.use === 'function') {
+  if (!SHELL && window.claude && typeof window.claude.use === 'function') {
     window.claude.use('downloads').then((dl) => { dlCap = dl || null; if (dlCap) $('btn-print').classList.add('hidden'); }).catch(() => {});
   }
   // celý protokol vždy na jednu stranu A4 – při delším obsahu se zmenší
@@ -304,7 +315,8 @@ label.f input[aria-invalid="true"] { border-color: var(--bad); }
     const name = 'Protokol-vnejsi-vlivy-' + (d.cislo || 'projekt').replace(/[^\w.-]+/g, '_') + '.pdf';
     try {
       const blob = await makePDF(d);
-      if (dlCap) { await dlCap.save({ filename: name, data: blob }); }
+      if (SHELL) { await SHELL.saveFile(name, blob); }
+      else if (dlCap) { await dlCap.save({ filename: name, data: blob }); }
       else {
         const url = URL.createObjectURL(blob); const a = document.createElement('a');
         a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
