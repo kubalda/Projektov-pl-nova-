@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Sestaví webovou verzi Vnějších vlivů pro GitHub Pages (větev gh-pages).
 
-Na GitHub jde jen protokol vnějších vlivů. Projekt Manager zůstává na claude.ai
+Na GitHub jde protokol vnějších vlivů a spouštěč Projekt Manageru (pm/) s ikonou SB. Projekt Manager zůstává na claude.ai
 (data ve sdílené databázi stránky), proto se sem nekopíruje – ani app.js, ani Firebase.
 Použití:  npm run www && python3 scripts/build-pages.py <výstupní složka>
 """
-import os, shutil, sys
+import json, os, shutil, sys
 
 PM = 'https://claude.ai/artifact/WZkuAWj8gAiESQxnLoTKdz'
 CALC = 'https://kubalda.github.io/Kalkula-ka-uzemn-n-/'
@@ -45,5 +45,25 @@ open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(
     '<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><title>Protokol vnějších vlivů</title>'
     '<meta http-equiv="refresh" content="0; url=vnejsi-vlivy/"></head>'
     '<body><a href="vnejsi-vlivy/">Protokol vnějších vlivů</a></body></html>\n')
+# Spouštěč Projekt Manageru (pm/): instaluje se jako aplikace s ikonou SB a po spuštění otevře PM na claude.ai.
+# Zástupce vytvořený přímo z claude.ai by měl ikonu claude.ai – tady si ikonu určujeme sami (manifest).
+PMD = os.path.join(OUT, 'pm')
+os.makedirs(PMD, exist_ok=True)
+for f in ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon-48.png', 'apple-touch-icon.png']:
+    shutil.copy(os.path.join(WWW, 'icons', f), os.path.join(PMD, f))
+open(os.path.join(PMD, 'manifest.webmanifest'), 'w', encoding='utf-8').write(json.dumps({
+    'name': 'Projekt Manager', 'short_name': 'Projekt Manager', 'id': './', 'start_url': './?app=1', 'scope': './',
+    'display': 'standalone', 'background_color': '#0b1026', 'theme_color': '#0b1026', 'lang': 'cs',
+    'description': 'SB projekt – Projekt Manager (Kalkulačka uzemnění, Vnější vlivy, Trafostanice)',
+    'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
+              {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
+              {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}],
+}, ensure_ascii=False, indent=2))
+open(os.path.join(PMD, 'sw.js'), 'w', encoding='utf-8').write(
+    "// jen kvůli instalaci jako aplikace – nic se neukládá do mezipaměti\n"
+    "self.addEventListener('install', () => self.skipWaiting());\n"
+    "self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));\n"
+    "self.addEventListener('fetch', () => {});\n")
+open(os.path.join(PMD, 'index.html'), 'w', encoding='utf-8').write(open(os.path.join(ROOT, 'scripts', 'pm-launcher.html'), encoding='utf-8').read().replace('{{PM}}', PM))
 open(os.path.join(OUT, '.nojekyll'), 'w').close()
 print('Hotovo ->', OUT)
