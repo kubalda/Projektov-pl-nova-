@@ -1595,5 +1595,8 @@ function fitApp(){ const a = document.querySelector('.app'), R = document.docume
 fitApp(); addEventListener('resize', fitApp); addEventListener('load', fitApp); if(window.ResizeObserver) new ResizeObserver(fitApp).observe(document.querySelector('header') || document.body);
 </script>
 <script src="../scene-dilna.js"></script>
+<script>/* uvnitř Projekt Manageru: přepínání programů dělá Projekt Manager */
+try { if (window.parent !== window && window.parent.pmShell) document.querySelectorAll('.pm-link').forEach(function (a) { a.remove(); }); } catch (e) {}
+</script>
 </body>
 </html>

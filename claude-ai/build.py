@@ -1,7 +1,7 @@
 """Sestaví verzi Projekt Manageru pro claude.ai ze složky www/ (spouští se uvnitř kopie www/).
 Použití:  cp -r www/. /cesta/kopie/ && cd /cesta/kopie && python3 <repo>/claude-ai/build.py <repo>/claude-ai
 Poté odstranit <!DOCTYPE>/<html>/<head> z index.html (viz README) a publikovat na
-https://claude.ai/artifact/WZkuAWj8gAiESQxnLoTKdz se všemi soubory a capabilities {db: {}}.
+https://claude.ai/artifact/WZkuAWj8gAiESQxnLoTKdz se všemi soubory a capabilities {db: {}, downloads: {}}.
 """
 import os, re, sys, json
 S = sys.argv[1]
@@ -43,8 +43,7 @@ banner = '''<div id="test-banner" data-state="ok" role="status" style="position:
 <style>#test-banner{display:none}#test-banner[data-state="err"]{display:flex;background:#ff8a80}#test-banner[data-state="warn"]{display:flex;background:#ffd180}</style>'''
 assert '<body class="night">' in s and '<title>Projektový Plánovač</title>' in s
 s = s.replace('<body class="night">', '<body class="night">\n' + banner, 1).replace('<title>Projektový Plánovač</title>', '<title>Projekt Manager 2.0</title>')
-# Vnější vlivy běží jako webová stránka na GitHub Pages (scripts/build-pages.py)
-s = s.replace('<a href="vnejsi-vlivy/index.html" class="portal-card"', '<a href="https://kubalda.github.io/Projektov-pl-nova-/vnejsi-vlivy/" target="_blank" rel="noopener" class="portal-card"')
+# Kalkulačka, Vnější vlivy a Trafostanice se otevírají uvnitř Projekt Manageru (app.js → openApp)
 open(p, 'w', encoding='utf-8').write(s)
 left = []
 for dp, dn, fn in os.walk('.'):

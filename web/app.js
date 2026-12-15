@@ -207,7 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const chinaModal = document.getElementById('china-gallery-modal');
     const closeChinaBtn = document.getElementById('close-china-btn');
 
-    const navButtons = document.querySelectorAll('.nav-btn');
+    const navButtons = document.querySelectorAll('.top-nav .nav-btn');
     const customTasksSort = document.getElementById('custom-tasks-sort');
 
     if (customTasksSort) {
@@ -383,6 +383,64 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    // ---- Programy z Portálů v jednom okně ----
+    // Každý program je samostatná stránka (kalkulacka/, vnejsi-vlivy/, trafostanice/) a dá se upravovat zvlášť;
+    // tady se jen otevře v rámečku uvnitř Projekt Manageru. Rámeček zůstává načtený, takže při přepínání
+    // se nic neztratí. Programy si přes window.pmShell nechají od Projekt Manageru uložit soubory (PDF).
+    const inClaude = !!(window.claude && typeof window.claude.use === 'function');
+    let dlCapP = null;
+    const getDl = () => dlCapP || (dlCapP = inClaude ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null));
+    if (inClaude) getDl();
+    window.pmShell = {
+        pdfOnly: inClaude, // na claude.ai nefunguje tisk – programy ukládají rovnou PDF
+        async saveFile(name, blob) {
+            if (inClaude) {
+                const d = await getDl();
+                if (!d) throw new Error('Ukládání souborů není povolené');
+                // soubor přichází z rámečku programu (jiný „svět“ JavaScriptu) – převést na Blob tohoto okna
+                const data = new Blob([await new Response(blob).arrayBuffer()], { type: blob.type || 'application/octet-stream' });
+                return d.save({ filename: name, data });
+            }
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+        },
+        open: (name) => openApp(name),
+    };
+    const APPS = { 'kalkulacka': 'kalkulacka/index.html', 'vnejsi-vlivy': 'vnejsi-vlivy/index.html', 'trafostanice': 'trafostanice/index.html' };
+    const appView = document.getElementById('app-view');
+    const appFrames = document.getElementById('app-frames');
+    const appFrame = {};
+    function openApp(name) {
+        if (!APPS[name]) return closeApp();
+        if (!appFrame[name]) {
+            const f = document.createElement('iframe');
+            f.src = APPS[name];
+            f.title = name;
+            f.className = 'app-frame';
+            appFrames.appendChild(f);
+            appFrame[name] = f;
+        }
+        Object.entries(appFrame).forEach(([k, f]) => f.classList.toggle('hidden', k !== name));
+        appView.querySelectorAll('.app-bar .nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.app === name));
+        appView.classList.remove('hidden');
+        document.body.classList.add('app-open');
+        try { history.replaceState(null, '', '#' + name); } catch (e) { /* nevadí */ }
+    }
+    function closeApp() {
+        appView.classList.add('hidden');
+        document.body.classList.remove('app-open');
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* nevadí */ }
+    }
+    appView.querySelectorAll('.app-bar .nav-btn').forEach((b) => b.addEventListener('click', () => openApp(b.dataset.app)));
+    document.querySelectorAll('.portal-card[data-app]').forEach((card) => card.addEventListener('click', (e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; // otevřít zvlášť jde dál
+        e.preventDefault();
+        openApp(card.dataset.app);
+    }));
+    if (APPS[location.hash.slice(1)] && sessionStorage.getItem('planner_logged_in') === 'true') openApp(location.hash.slice(1));
 
     // ---- Eventy Timeline ----
     const prevYearBtn = document.getElementById('prev-year-btn');

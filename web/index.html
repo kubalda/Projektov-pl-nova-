@@ -18,7 +18,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <link rel="stylesheet" href="styles.css?v=11">
-    <link rel="stylesheet" href="theme-night.css?v=2">
+    <link rel="stylesheet" href="theme-night.css?v=3">
 </head>
 <body class="night">
     <canvas id="scene-bg" aria-hidden="true"></canvas>
@@ -45,6 +45,16 @@
             <p>Frodo dosáhl Hory Osudu a je 10:45. Běžte jíst, práce počká!</p>
             <button class="primary-btn" id="ninja-dismiss-btn" style="font-size: 1.2rem; margin-top: 1rem; padding: 1rem 2rem;">Zavřít a neobědvat</button>
         </div>
+    </div>
+    <!-- Programy z Portálů běží uvnitř Projekt Manageru (jedno okno, přepínání lištou nahoře) -->
+    <div class="app-view hidden" id="app-view">
+        <nav class="app-bar" id="app-bar" aria-label="Programy">
+            <button class="nav-btn app-home" data-app="">← Projekt Manager</button>
+            <button class="nav-btn" data-app="kalkulacka">🧮 Kalkulačka uzemnění</button>
+            <button class="nav-btn" data-app="vnejsi-vlivy">⚡ Vnější vlivy</button>
+            <button class="nav-btn" data-app="trafostanice">🏗️ Trafostanice</button>
+        </nav>
+        <div class="app-frames" id="app-frames"></div>
     </div>
     <div class="app-container">
         <header>
@@ -154,17 +164,17 @@
                         <h3>Podnikové normy</h3>
                         <p>CSRES Data</p>
                     </a>
-                    <a href="https://kubalda.github.io/Kalkula-ka-uzemn-n-/" target="_blank" rel="noopener" class="portal-card" style="background: rgba(46,160,67,0.1); border: 1px solid var(--accent-color);">
+                    <a href="/kalkulacka/" data-app="kalkulacka" class="portal-card" style="background: rgba(46,160,67,0.1); border: 1px solid var(--accent-color);">
                         <div class="portal-icon">🧮</div>
                         <h3>Výpočet uzemnění</h3>
                         <p>Kalkulačka ČEZd TST 0017</p>
                     </a>
-                    <a href="/trafostanice/" class="portal-card" style="background: rgba(242,193,78,0.1); border: 1px solid rgba(242,193,78,0.5);">
+                    <a href="/trafostanice/" data-app="trafostanice" class="portal-card" style="background: rgba(242,193,78,0.1); border: 1px solid rgba(242,193,78,0.5);">
                         <div class="portal-icon">🏗️</div>
                         <h3>Trafostanice</h3>
                         <p>Sestav si výkres DTS z katalogu</p>
                     </a>
-                    <a href="/vnejsi-vlivy/" class="portal-card" style="background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.5);">
+                    <a href="/vnejsi-vlivy/" data-app="vnejsi-vlivy" class="portal-card" style="background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.5);">
                         <div class="portal-icon">⚡</div>
                         <h3>Vnější vlivy</h3>
                         <p>Protokol PNE 33 0000-2</p>
@@ -561,6 +571,6 @@
     </div>
 
     <script src="scene-night.js?v=2"></script>
-    <script src="app.js?v=11"></script>
+    <script src="app.js?v=12"></script>
 </body>
 </html>

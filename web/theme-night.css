@@ -255,3 +255,17 @@ body.night { background: var(--night); background-image: none; font-family: var(
     --col-todo: #c9d3f2; --col-contracts: #d3a8ff; --col-office: #ffb66b; --col-expr: #ff8585; --col-done: #6fdc7f;
 }
 :root[data-scene="day"] .night .modal { background: rgba(10, 30, 70, 0.55); }
+
+/* ---- Programy z Portálů v jednom okně ---- */
+.app-view { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; background: var(--night); }
+.app-view.hidden { display: none; }
+.app-bar { display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; padding: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
+  background: var(--steel); border-bottom: 3px solid var(--steel-dd); box-shadow: 0 3px 0 rgba(0,0,0,.35); scrollbar-width: none; }
+.app-bar::-webkit-scrollbar { display: none; }
+.app-bar .nav-btn { flex: 0 0 auto; padding: 8px 12px; font: 700 13px var(--read); white-space: nowrap; cursor: pointer; }
+.app-bar .app-home { background: var(--steel-l); color: var(--text-primary) !important; }
+.app-frames { flex: 1; position: relative; min-height: 0; }
+.app-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--night); }
+.app-frame.hidden { display: none; }
+body.app-open { overflow: hidden; }
+@media (max-width: 600px) { .app-bar .nav-btn { padding: 7px 10px; font-size: 12px; } }
